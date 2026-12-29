@@ -1,6 +1,7 @@
-import { page } from "./game";
-import { read, key, tone } from "./base";
+import { page } from "../game";
+import { read, key, tone } from "../base";
 import { slide, spawn, stuck, type Direction } from "./rules.ts";
+import "./style.css";
 function fresh() {
   const cells = Array(16).fill(0) as number[];
   spawn(cells);

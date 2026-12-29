@@ -1,0 +1,89 @@
+.game.minesweeper {
+  width: min(100%, 570px, max(310px, calc(100dvh - 380px)));
+  min-width: 0;
+}
+.minesweeper #board {
+  background: #539ae2;
+  overflow: auto;
+  touch-action: pan-x pan-y;
+  padding: 7px;
+  display: block;
+  max-height: max(265px, calc(100dvh - 365px));
+  border-radius: 18px;
+  -webkit-touch-callout: none;
+}
+.mineGrid {
+  display: grid;
+  gap: 0;
+}
+.mineGrid button {
+  background: #a6d9ff;
+  border: 1.5px solid var(--ink);
+  border-radius: 18%;
+  aspect-ratio: 1;
+  box-shadow:
+    inset 0 -4px #68adeb,
+    inset 0 3px #def3ff;
+  transform: none;
+  padding: 0;
+  color: #242033;
+  font: bold clamp(17px, 5cqw, 25px) Arial;
+  touch-action: pan-x pan-y;
+}
+.mineGrid button.open {
+  background: #fff9ed;
+  box-shadow: none;
+  border-color: #c5c7c8;
+}
+.mineGrid .open[data-n="1"] {
+  color: #275cb7;
+}
+.mineGrid .open[data-n="2"] {
+  color: #097451;
+}
+.mineGrid .open[data-n="3"] {
+  color: #bc3046;
+}
+.mineGrid button.marked {
+  background: #ffdd67;
+  box-shadow: inset 0 -3px #ffb456;
+}
+.mineGrid button.exploded {
+  background: #ff8364;
+  box-shadow: none;
+}
+.mineBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+.levels {
+  display: flex;
+  gap: 7px;
+}
+.mineBar button {
+  padding: 7px 13px;
+}
+.levels button:disabled,
+#flag[aria-pressed="true"] {
+  background: #8ac8ff;
+  color: var(--ink);
+}
+#flag[aria-pressed="true"] {
+  background: #ffdb69;
+}
+@media (max-width: 600px) {
+  .mineBar button {
+    padding: 7px 9px;
+  }
+  .mineBar {
+    font-size: 14px;
+  }
+  .minesweeper #board {
+    padding: 4px;
+  }
+  .mineGrid button {
+    font-size: 18px;
+  }
+}

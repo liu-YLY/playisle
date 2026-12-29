@@ -1,11 +1,12 @@
+import { catalog } from "./src/catalog.ts";
 export default {
+  appType: "mpa",
   build: {
     rollupOptions: {
       input: [
         "index.html",
-        "play/catch-cat/index.html",
-        "play/2048/index.html",
         "credits/index.html",
+        ...catalog.map((game) => "play/" + game.id + "/index.html"),
       ],
     },
   },

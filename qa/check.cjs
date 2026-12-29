@@ -16,13 +16,13 @@ const assert = require("node:assert/strict");
         if (r.status() >= 400) errors.push(r.url());
       });
       p.setDefaultTimeout(3000);
-      const url = "http://127.0.0.1:4173/",
+      const url = process.env.PLAYISLE_URL || "http://127.0.0.1:4173/",
         go = (path = "") => p.goto(url + path),
         click = async (s) => p.locator(s)[mobile ? "tap" : "click"](),
         snap = async (n) => {
           assert.equal(
-            await p.evaluate(() => document.body.scrollWidth),
-            width,
+            await p.evaluate(() => document.documentElement.scrollWidth),
+            await p.evaluate(() => document.documentElement.clientWidth),
           );
           await p.screenshot({
             path: __dirname + "/" + n + width + ".png",
@@ -41,6 +41,102 @@ const assert = require("node:assert/strict");
         );
       await go();
       await snap("home");
+      assert.equal(await p.locator(".wall a").count(), 5);
+      const resume = () => click("dialog button:first-child");
+      await click(".mint");
+      await p.waitForSelector("#start");
+      await snap("snake");
+      await click("#start");
+      if (mobile) {
+        const c = await p.context().newCDPSession(p);
+        const { x, y } = await p.locator("canvas").boundingBox();
+        for (const [type, touchPoints] of [
+          ["touchStart", [{ x: x + 100, y: y + 150 }]],
+          ["touchMove", [{ x: x + 100, y: y + 70 }]],
+          ["touchEnd", []],
+        ])
+          await c.send("Input.dispatchTouchEvent", { type, touchPoints });
+      } else await p.keyboard.press("ArrowUp");
+      await p.waitForTimeout(2150);
+      await click("#pause");
+      const run = (slug) =>
+        p.evaluate(
+          (id) =>
+            JSON.parse(
+              localStorage.getItem("arcade:v1:" + id + ":classic:run"),
+            ),
+          slug,
+        );
+      const snake = await run("snake");
+      assert.equal(snake.dir, "Up");
+      assert(snake.body[0] < 208);
+      await p.waitForTimeout(250);
+      assert.deepEqual(await run("snake"), snake);
+      await p.reload();
+      await resume();
+      await p.waitForSelector("#count:visible");
+      await click("#restart");
+      await resume();
+      await p.waitForSelector("#start:visible");
+      await click(".homeLink");
+      await click(".blue");
+      await p.waitForSelector(".mineGrid");
+      await snap("mines");
+      const first = ".mineGrid button:first-child";
+      if (mobile) {
+        const c = await p.context().newCDPSession(p);
+        const { x, y } = await p.locator(first).boundingBox();
+        await c.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [{ x: x + 10, y: y + 10 }],
+        });
+        await p.waitForTimeout(610);
+        await c.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+      } else await p.locator(first).click({ button: "right" });
+      assert.equal(await text("#left"), "余雷 9");
+      assert.equal((await run("minesweeper")).mines.length, 0);
+      await click("#flag");
+      await click(first);
+      await click("#flag");
+      await click(first);
+      assert.equal((await run("minesweeper")).open[0], true);
+      await click(".levels button:last-child");
+      await p.waitForSelector(".mineGrid button:nth-child(256)");
+      await snap("medium");
+      await click(".levels button:first-child");
+      await resume();
+      await p.waitForTimeout(1150);
+      await click("#pause");
+      const frozen = await text("#score");
+      assert.notEqual(frozen, "00:00");
+      await p.waitForTimeout(1050);
+      assert.equal(await text("#score"), frozen);
+      await resume();
+      const mine = (await run("minesweeper")).mines[0];
+      await click(".mineGrid button:nth-child(" + (mine + 1) + ")");
+      assert.match(await text("dialog h2"), /地雷/);
+      await click("dialog button:last-child");
+      await click(".coral");
+      await p.waitForSelector(".fifteen");
+      await snap("fifteen");
+      await save("fifteen", {
+        tiles: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0, 13, 14, 15],
+        steps: 8,
+        ms: 1000,
+      });
+      await p.reload();
+      await resume();
+      await click("#board button:nth-child(10)");
+      assert.equal(await text("#score"), "8");
+      await click("#board button:nth-child(15)");
+      assert.match(await text("dialog h2"), /归位/);
+      assert.equal(await text("#best"), "9");
+      assert.equal(await run("fifteen"), null);
+      await click("dialog button:last-child");
+
       await click(".purple");
       await p.waitForSelector(".occupied");
       await snap("cat");

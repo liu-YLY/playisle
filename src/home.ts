@@ -1,24 +1,39 @@
-import { header, read, key, $, games, type Game } from "./base";
-function card(id: Game) {
-  const cat = id === "catch-cat",
-    best = read(key(id, "best"), 0),
-    saved = read(key(id, "run"), null);
-  return `<a class="card ${cat ? "purple" : "yellow"}" href="/play/${id}/">
- <span class="tag">${saved ? "继续游戏" : cat ? "★ 今日推荐" : "经典益智"}</span>
- <img src="/${cat ? "cat" : "numbers"}.svg" alt="">
- <div><h2>${games[id]}</h2><p>${best ? (cat ? "最少 " + best + " 步" : "最高 " + best + " 分") : cat ? "堵住出路，别让小猫溜走！" : "滑动方块，合成 2048"}</p></div><b>↗</b></a>`;
+import { header, read, key, $ } from "./base";
+import { catalog, formatTime, type Game } from "./catalog";
+import "./home.css";
+function card(game: (typeof catalog)[number], index: number) {
+  const { id, title, art, color, metric } = game;
+  const mode = read<string>(id + ":mode", "classic");
+  const best = read(key(id, "best", mode), 0);
+  const saved = read(key(id, "run", mode), null);
+  const record =
+    metric === "time"
+      ? (mode === "medium" ? "中级 " : "初级 ") + formatTime(best)
+      : metric === "moves"
+        ? "最少 " + best + " 步"
+        : "最高 " + best + " 分";
+  const tag = saved ? "继续游戏" : index === 0 ? "★ 本期推荐" : "";
+  return `<a class="card ${color}" href="/play/${id}/">${tag ? '<span class="tag">' + tag + "</span>" : ""}
+ <img src="/${art}.svg" alt=""><div><h2>${title}</h2>${best ? "<p>" + record + "</p>" : index === 0 ? "<p>吃掉苹果，挑战更长的自己！</p>" : ""}</div><b>↗</b></a>`;
 }
 function render() {
   header();
-  const recent = read<Game | null>("recent", null);
+  const recent = catalog.find(
+    (g) => g.id === read<Game | null>("recent", null),
+  );
+  $(".tools").insertAdjacentHTML(
+    "afterbegin",
+    '<button class="dice"><img src="/dice.svg" alt="">随机玩</button>',
+  );
   $("main").insertAdjacentHTML(
     "beforeend",
-    `<section class="wall">${card("catch-cat")}${card("2048")}
- <button class="card dice"><img src="/dice.svg" alt=""><div><h2>手气不错</h2><p>随机选一款</p></div><b>↗</b></button></section>
- <footer>${recent ? `<a href="/play/${recent}/">最近玩过 · ${games[recent]} ↗</a>` : "<span>进度保存在本机浏览器</span>"}<a href="/credits/">关于小玩岛</a></footer>`,
+    `<section class="wall">${catalog.map(card).join("")}</section>
+ <footer>${recent ? `<a href="/play/${recent.id}/">最近玩过 · ${recent.title} ↗</a>` : "<span>进度保存在本机浏览器</span>"}<a href="/credits/">关于小玩岛</a></footer>`,
   );
   $(".dice").onclick = () =>
-    location.assign(Math.random() < 0.5 ? "/play/2048/" : "/play/catch-cat/");
+    location.assign(
+      "/play/" + catalog[Math.floor(Math.random() * catalog.length)].id + "/",
+    );
 }
 render();
 window.onpageshow = (e) => {

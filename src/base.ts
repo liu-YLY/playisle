@@ -1,9 +1,9 @@
 import "./style.css";
 export const $ = <T extends HTMLElement = HTMLElement>(s: string) =>
   document.querySelector<T>(s)!;
-export const games = { "catch-cat": "围住小猫", "2048": "2048" };
-export type Game = keyof typeof games;
-export const key = (id: Game, kind: string) => id + ":classic:" + kind;
+import type { Game } from "./catalog";
+export const key = (id: Game, kind: string, mode = "classic") =>
+  id + ":" + mode + ":" + kind;
 const prefix = "arcade:v1:";
 function warn() {
   if (!$("#warning"))

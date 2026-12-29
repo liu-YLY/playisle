@@ -1,14 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { slide, stuck } from "../src/2048/rules.ts";
 import {
-  slide,
-  stuck,
   neighbors,
   trap,
   edge,
   newCat,
   escapeStep,
-} from "../src/rules.ts";
+} from "../src/catch-cat/rules.ts";
 test("odd and even rows connect reciprocally without wrapping", () => {
   assert.deepEqual(neighbors(60), [59, 49, 50, 61, 72, 71]);
   assert.deepEqual(neighbors(0), [1, 11]);

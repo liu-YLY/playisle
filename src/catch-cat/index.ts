@@ -1,6 +1,7 @@
-import { page } from "./game";
-import { $, read, key, tone } from "./base";
+import { page } from "../game";
+import { $, read, key, tone } from "../base";
 import { trap, newCat, type CatState } from "./rules.ts";
+import "./style.css";
 type Run = { current: CatState; previous?: CatState };
 const save = read<Run | null>(key("catch-cat", "run"), null);
 let run: Run = save ?? { current: newCat() };
@@ -17,6 +18,10 @@ const ui = page(
 const board = document.createElement("div");
 board.className = "field";
 ui.board.append(board);
+$(".controls").insertAdjacentHTML(
+  "afterbegin",
+  '<button id="undo">撤销</button>',
+);
 const undo = $<HTMLButtonElement>("#undo");
 const cells = Array.from({ length: 121 }, (_, n) => {
   const btn = document.createElement("button");

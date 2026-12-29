@@ -1,21 +1,31 @@
-import { header, key, read, write, $, games, type Game } from "./base";
+import { header, key, read, write, $ } from "./base";
+import { catalog, formatTime, type Game } from "./catalog";
 export function page(
   id: Game,
   tip: string,
   rules: string,
   restart: () => void,
+  options: { mode?: string; suspend?: () => void; resume?: () => void } = {},
 ) {
-  const cat = id === "catch-cat";
+  const { title, art, metric } = catalog.find((g) => g.id === id)!;
+  const value = (n: number) => (metric === "time" ? formatTime(n) : String(n));
+  const labels = {
+    moves: ["步数", "最少步数"],
+    points: ["得分", "最高分"],
+    time: ["用时", "最快"],
+  }[metric];
+  const storageKey = (k: string) => key(id, k, options.mode);
+
   header(true);
   write("recent", id);
-  let best = read(key(id, "best"), 0);
+  let best = read(storageKey("best"), 0);
   $("main").insertAdjacentHTML(
     "beforeend",
-    `<div class="game ${cat ? "cat" : "numbers"}">
- <section class="intro"><h1>${games[id]}</h1><div class="stats"><div>${cat ? "步数" : "得分"}<strong id="score">0</strong></div><div>${cat ? "最少步数" : "最高分"}<strong id="best">${best || "—"}</strong></div></div></section>
- <section id="board" aria-label="${games[id]}棋盘"></section>
+    `<div class="game ${art}">
+ <section class="intro"><h1>${title}</h1><div class="stats"><div>${labels[0]}<strong id="score">0</strong></div><div>${labels[1]}<strong id="best">${best ? value(best) : "—"}</strong></div></div></section>
+ <section id="board" aria-label="${title}棋盘"></section>
  <p id="tip" role="status">${tip}</p>
- <div class="controls">${cat ? '<button id="undo">撤销</button>' : ""}<button id="pause">暂停</button><button id="restart">新开一局</button><button id="help">规则</button><button id="full">全屏</button></div>
+ <div class="controls"><button id="pause">暂停</button><button id="restart">新开一局</button><button id="help">规则</button><button id="full">全屏</button></div>
  <dialog><h2></h2><p></p><div class="choices"></div></dialog></div>`,
   );
   const dialog = $<HTMLDialogElement>("dialog");
@@ -26,6 +36,7 @@ export function page(
     actions: Record<string, () => void>,
     esc?: () => void,
   ) {
+    options.suspend?.();
     $("dialog h2").textContent = title;
     $("dialog p").textContent = message;
     const box = $(".choices");
@@ -50,6 +61,10 @@ export function page(
   function close() {
     dialog.close();
   }
+  dialog.onclose = () => {
+    if (!dialog.open && !document.hidden) options.resume?.();
+  };
+  window.addEventListener("pagehide", () => options.suspend?.());
   function pause() {
     if (!dialog.open)
       ask(
@@ -90,6 +105,7 @@ export function page(
     sync();
   };
   return {
+    pause,
     board: $("#board"),
     ask,
     blocked: () => dialog.open,
@@ -102,13 +118,16 @@ export function page(
       );
     },
     update(score: number, state: unknown, record: boolean) {
-      $("#score").textContent = String(score);
-      if (record && (!best || (cat ? score < best : score > best))) {
+      $("#score").textContent = value(score);
+      if (
+        record &&
+        (!best || (metric === "points" ? score > best : score < best))
+      ) {
         best = score;
-        write(key(id, "best"), best);
-        $("#best").textContent = String(best);
+        write(storageKey("best"), best);
+        $("#best").textContent = value(best);
       }
-      write(key(id, "run"), state);
+      write(storageKey("run"), state);
     },
     end(title: string, text: string) {
       ask(title, text, {

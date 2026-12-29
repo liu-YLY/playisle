@@ -1,18 +1,21 @@
 {
   "name": "playisle",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "test": "node --test tests/*.test.mjs",
+    "cf:local": "wrangler dev --local --ip 127.0.0.1 --port 8796",
+    "cf:check": "wrangler deploy --dry-run",
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort"
   },
   "devDependencies": {
     "playwright": "1.63.0",
     "prettier": "3.9.6",
     "typescript": "5.9.3",
-    "vite": "7.3.6"
+    "vite": "7.3.6",
+    "wrangler": "4.160.0"
   }
 }
