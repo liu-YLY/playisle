@@ -39,10 +39,43 @@ const assert = require("node:assert/strict");
             ),
           [id, data],
         );
+      const base = new URL(url);
+      p.on("request", (request) => {
+        const asset = new URL(request.url());
+        if (
+          asset.origin === base.origin &&
+          !asset.pathname.startsWith(base.pathname)
+        )
+          errors.push("Outside site: " + asset.pathname);
+      });
       await go();
+      await p.waitForSelector(".wall a");
+      const links = await p
+        .locator(".wall a")
+        .evaluateAll((items) => items.map((a) => a.href));
+      assert.equal(new Set(links).size, 8);
+      for (const link of links) assert(link.startsWith(url + "play/"));
+      assert.equal(
+        await p.locator(".logo").getAttribute("href"),
+        base.pathname,
+      );
+      assert.equal(
+        await p.locator("footer a").last().getAttribute("href"),
+        base.pathname + "credits/",
+      );
+
       await snap("home");
-      assert.equal(await p.locator(".wall a").count(), 5);
+      assert.equal(await p.locator(".wall a").count(), 8);
       const resume = () => click("dialog button:first-child");
+      await require("./v10.cjs")({
+        p,
+        click,
+        text,
+        snap,
+        save,
+        resume,
+        mobile,
+      });
       await click(".mint");
       await p.waitForSelector("#start");
       await snap("snake");
@@ -230,8 +263,28 @@ const assert = require("node:assert/strict");
       await p.waitForSelector("#board");
       assert.equal(await text("#sound"), "音效关");
       assert.equal(await text("#theme"), "☀ 浅色");
-      await go("credits/");
+      assert(p.url().startsWith(url + "play/"));
+      if (await p.locator("dialog").isVisible())
+        await click("dialog button:last-child");
+      await click(".homeLink");
+      await p.waitForSelector("footer a");
+      assert.equal(p.url(), url);
+      await click("footer a:last-child");
+
       await p.waitForSelector("article");
+      assert.equal(p.url(), url + "credits/");
+      const licenses = await p
+        .locator('article a[href$=".txt"]')
+        .evaluateAll((items) => items.map((a) => a.href));
+      assert.deepEqual(licenses, [
+        url + "cat-license.txt",
+        url + "2048-license.txt",
+      ]);
+      for (const link of licenses) {
+        const response = await p.request.get(link);
+        assert.equal(response.status(), 200);
+        assert.match(await response.text(), /Permission is hereby granted/);
+      }
       console.log("passed", width);
       await p.close();
     }

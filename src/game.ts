@@ -1,4 +1,4 @@
-import { header, key, read, write, $ } from "./base";
+import { root, header, key, read, write, $ } from "./base";
 import { catalog, formatTime, type Game } from "./catalog";
 export function page(
   id: Game,
@@ -10,6 +10,8 @@ export function page(
   const { title, art, metric } = catalog.find((g) => g.id === id)!;
   const value = (n: number) => (metric === "time" ? formatTime(n) : String(n));
   const labels = {
+    pairs: ["尝试", "最少次数"],
+    wins: ["本局手数", "累计胜局"],
     moves: ["步数", "最少步数"],
     points: ["得分", "最高分"],
     time: ["用时", "最快"],
@@ -70,7 +72,7 @@ export function page(
       ask(
         "已暂停",
         "回来后可以接着这一局玩。",
-        { 继续游戏: close, 返回大厅: () => location.assign("/") },
+        { 继续游戏: close, 返回大厅: () => location.assign(root) },
         close,
       );
   }
@@ -117,13 +119,16 @@ export function page(
         close,
       );
     },
-    update(score: number, state: unknown, record: boolean) {
+    update(score: number, state: unknown, record: boolean, result = score) {
       $("#score").textContent = value(score);
       if (
         record &&
-        (!best || (metric === "points" ? score > best : score < best))
+        (!best ||
+          (metric === "points" || metric === "wins"
+            ? result > best
+            : result < best))
       ) {
-        best = score;
+        best = result;
         write(storageKey("best"), best);
         $("#best").textContent = value(best);
       }
@@ -132,7 +137,7 @@ export function page(
     end(title: string, text: string) {
       ask(title, text, {
         再来一局: restart,
-        返回大厅: () => location.assign("/"),
+        返回大厅: () => location.assign(root),
       });
     },
   };

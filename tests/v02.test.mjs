@@ -1,3 +1,4 @@
+import { better } from "../src/records.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { advance, nextTurn, speed, fresh } from "../src/snake/rules.ts";
@@ -7,13 +8,7 @@ import {
   fresh as minefield,
   modes,
 } from "../src/minesweeper/rules.ts";
-import {
-  shift,
-  shuffle,
-  solved,
-  complete,
-  better,
-} from "../src/fifteen/rules.ts";
+import { shift, shuffle, solved, complete } from "../src/fifteen/rules.ts";
 
 test("one legal turn per tick, no reversal", () => {
   assert.equal(nextTurn("Right", undefined, "Left"), undefined);

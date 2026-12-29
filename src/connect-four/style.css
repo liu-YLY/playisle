@@ -1,0 +1,92 @@
+.game.connect-four {
+  max-width: 560px;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 4px 13px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.legend span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.legend span:before {
+  content: "";
+  width: 17px;
+  height: 17px;
+  border: 2px solid #242033;
+  border-radius: 50%;
+  background: #ff645f;
+}
+.legend span:last-child:before {
+  background: #ffdb52;
+}
+.connect-four #board {
+  grid-template-columns: repeat(7, 1fr);
+  background: #558bff;
+  padding: 2%;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+.connect-four #board button {
+  padding: 0;
+  display: grid;
+  gap: 0;
+  box-shadow: none;
+  background: none;
+  border: none;
+  transform: none;
+  border-radius: 10px;
+}
+.connect-four #board span {
+  display: block;
+  width: 88%;
+  aspect-ratio: 1;
+  border: 2px solid #242033;
+  border-radius: 50%;
+  margin: 6%;
+  background: #fff8e7;
+  box-shadow: inset 0 4px #29376b45;
+  position: relative;
+}
+.connect-four #board .red {
+  background: #ff645f;
+  box-shadow: inset 0 -4px #be364d;
+}
+.connect-four #board .gold {
+  background: #ffdb52;
+  box-shadow: inset 0 -4px #f19f32;
+}
+.connect-four #board .red:after,
+.connect-four #board .gold:after {
+  content: "";
+  position: absolute;
+  inset: 24%;
+  border: 2px solid #24203345;
+  border-radius: 50%;
+}
+.connect-four #board .gold:after {
+  border-radius: 15%;
+  transform: rotate(45deg);
+  inset: 29%;
+}
+.connect-four #board .connected {
+  outline: 3px solid white;
+}
+.landed {
+  animation: fall 0.22s ease-out;
+}
+@keyframes fall {
+  from {
+    transform: translateY(-200%);
+  }
+}
+@media (hover: hover) {
+  .connect-four #board button:enabled:hover {
+    background: #ffffff40;
+  }
+}

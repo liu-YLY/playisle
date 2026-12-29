@@ -1,0 +1,74 @@
+name: Test and deploy PlayIsle
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playisle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: pages
+            build: build:pages
+            preview: preview:pages
+            url: http://127.0.0.1:4174/playisle/
+          - target: cloudflare
+            build: build
+            preview: preview
+            url: http://127.0.0.1:4173/
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run ${{ matrix.build }}
+      - if: matrix.target == 'cloudflare'
+        run: npm run cf:check
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+      - run: npx playwright install --with-deps chromium
+      - name: Test eight games in desktop and mobile Chromium
+        env:
+          PLAYISLE_URL: ${{ matrix.url }}
+        run: |
+          npm run ${{ matrix.preview }} &
+          curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$PLAYISLE_URL" -o /dev/null
+          npm run test:browser
+      - if: matrix.target == 'pages' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist-pages
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish tested Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@v4

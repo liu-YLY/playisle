@@ -1,5 +1,5 @@
 import { page } from "../game";
-import { $, read, key, tone } from "../base";
+import { root, $, read, key, tone } from "../base";
 import { trap, newCat, type CatState } from "./rules.ts";
 import "./style.css";
 type Run = { current: CatState; previous?: CatState };
@@ -31,7 +31,7 @@ const cells = Array.from({ length: 121 }, (_, n) => {
   return btn;
 });
 const kitten = document.createElement("img");
-kitten.src = "/kitten.svg";
+kitten.src = root + "kitten.svg";
 kitten.alt = "";
 board.append(kitten);
 let locked = false;

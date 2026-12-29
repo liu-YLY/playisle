@@ -1,0 +1,41 @@
+.game.breakout {
+  width: min(100%, 485px, calc((100dvh - 340px) / 1.1));
+  min-width: min(100%, 300px);
+}
+.breakout #board {
+  display: block;
+  background:
+    radial-gradient(#9ddde4 1px, transparent 1.4px) 0 0/17px 17px,
+    #daf7f6;
+  overflow: hidden;
+}
+.breakout canvas {
+  display: block;
+  width: 100%;
+  touch-action: none;
+}
+.hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  font-size: 14px;
+  margin: 0 5px 10px;
+}
+#lives {
+  color: #bb3441;
+}
+.dark #lives {
+  color: #ff938a;
+}
+#serve {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--ink);
+  background: var(--yellow);
+  padding: 12px 26px;
+  font-weight: 900;
+  white-space: nowrap;
+}

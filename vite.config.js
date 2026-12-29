@@ -1,7 +1,9 @@
 import { catalog } from "./src/catalog.ts";
-export default {
+export default ({ mode }) => ({
+  base: mode === "pages" ? "/playisle/" : "/",
   appType: "mpa",
   build: {
+    outDir: mode === "pages" ? "dist-pages" : "dist",
     rollupOptions: {
       input: [
         "index.html",
@@ -10,4 +12,4 @@ export default {
       ],
     },
   },
-};
+});

@@ -1,8 +1,9 @@
+import { better } from "../records";
 import { page } from "../game";
 import { read, write, key, $, tone } from "../base";
 import { formatTime } from "../catalog";
 import { stopwatch } from "../clock";
-import { shift, shuffle, complete, better } from "./rules";
+import { shift, shuffle, complete } from "./rules";
 import "./style.css";
 function fresh() {
   return { tiles: shuffle(), steps: 0, ms: 0 };
