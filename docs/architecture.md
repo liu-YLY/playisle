@@ -26,7 +26,7 @@
 | 规则变化 | 在 [tests/games](../tests/games/) 下按游戏 ID 查找测试，覆盖能改变结果的边界。 |
 | 读写或统计变化 | 检查 [tests/platform](../tests/platform/) 和 [tests/compatibility](../tests/compatibility/)，对比恢复后的数据和撤回前的快照。 |
 | 新增历史样本 | 在 [tests/fixtures](../tests/fixtures/) 添加独立测试数据，固定旧样本。V1.4-C 样本由历史提交 `a47c7a5` 的备份模块和模拟局面生成，包含 61 个模式。 |
-| 页面交互或路径变化 | 按 [README](../README.md#测试) 分别运行两套预览及 [浏览器回归](../tests/e2e/check.cjs)，检查触屏、桌面和资源请求。 |
+| 页面交互或路径变化 | 按 [测试指南](testing.md#测试双路径) 分别运行两套预览及 [浏览器回归](../tests/e2e/check.cjs)，检查触屏、桌面和资源请求。 |
 
 执行 `npm run check` 可运行静态检查与 Node 测试。新增测试文件放在 `tests/<分组>/*.test.mjs`。浏览器场景通过 `tests/e2e/check.cjs` 调用，测试产生的截图写入仓库根目录的 `qa/`，不纳入版本控制。
 
