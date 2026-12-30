@@ -155,3 +155,16 @@ export function play(run: Run, a: number, b: number) {
   if (shuffled) fill(r);
   return { run: r, waves, shuffled };
 }
+
+// Rank the visible first wave only. Future drops stay hidden.
+export function recommend(cells: number[]) {
+  const c = cells.slice();
+  let choice = { a: -1, b: -1, count: 0 };
+  for (const [a, b] of moves(c)) {
+    swap(c, a, b);
+    const count = matches(c).length;
+    swap(c, a, b);
+    if (count > choice.count) choice = { a, b, count };
+  }
+  return choice;
+}

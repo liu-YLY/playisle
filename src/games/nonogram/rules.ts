@@ -117,3 +117,23 @@ export function validPuzzle(mode: string, id: unknown, seed: number) {
   }
   return seed === 0 ? bank[mode].find((p) => p.id === id) : undefined;
 }
+
+// Try clue placements against the player's marks, without reading the solution.
+export function feasible(line: string, runs: number[]): boolean {
+  if (!runs[0]) return !line.includes("1");
+  function place(start: number, k: number): boolean {
+    if (k === runs.length) return !line.slice(start).includes("1");
+    for (let a = start; a + runs[k] <= line.length; a++) {
+      const end = a + runs[k];
+      if (
+        !line.slice(a, end).includes("2") &&
+        line[end] !== "1" &&
+        place(end + 1, k + 1)
+      )
+        return true;
+      if (line[a] === "1") break;
+    }
+    return false;
+  }
+  return place(0, 0);
+}

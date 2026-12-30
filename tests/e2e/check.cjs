@@ -361,6 +361,15 @@ const assert = require("node:assert/strict");
       await require("./interaction.cjs")({ p, url, click, text, snap, mobile });
       await require("./classics.cjs")({ p, url, click, text, snap, resume });
       await require("./board-play.cjs")({ p, url, click, text, snap, resume });
+      await require("./practice.cjs")({
+        p,
+        url,
+        click,
+        text,
+        snap,
+        save,
+        resume,
+      });
       console.log("passed", width);
       await context.close();
     }

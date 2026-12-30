@@ -3,8 +3,11 @@ import { page } from "../../shared/ui/game";
 import { $, key, read, tone } from "../../shared/ui/base";
 import { type Checkpoint, fresh, sortie, step, tick } from "./rules";
 import { draw } from "./render";
+import { speedControl, training, trainingBar } from "../../shared/ui/training";
 import "./style.css";
-const saved = read<Checkpoint | null>(key("flight", "run"), null);
+const saved = training
+  ? null
+  : read<Checkpoint | null>(key("flight", "run"), null);
 let checkpoint = saved ?? fresh(),
   s = sortie(checkpoint),
   running = !!saved,
@@ -19,8 +22,23 @@ const ui = page(
   "拖动或用方向键飞行，自动开火。蓝盾挡一次，火力持续 8 秒。",
   "避开敌机和红色子弹，完成 5 波巡航并击败首领。击落敌机得 100 分，首领得 1000 分。黄机自动开火，触屏可在飞机下方拖动。暂停保留现场，离开后从本波起点续玩。",
   restart,
-  { suspend, resume },
+  { suspend, resume, practice: training },
 );
+trainingBar(ui.board, "分波训练");
+const speed = speedControl();
+let waveStart = 1;
+if (training) {
+  const picker = document.createElement("select");
+  picker.setAttribute("aria-label", "练习波次");
+  for (let i = 1; i <= 5; i++)
+    picker.add(new Option("第 " + i + " 波", String(i)));
+  picker.onchange = () => {
+    waveStart = Number(picker.value);
+    picker.blur();
+    ui.restart();
+  };
+  $(".trainingTools").append(picker);
+}
 ui.board.insertAdjacentHTML(
   "beforebegin",
   '<div class="radar"><b id="wave"></b><b id="gear"></b><b id="life"></b></div>',
@@ -76,7 +94,7 @@ function restart() {
   suspend();
   running = false;
   countdown = elapsed = 0;
-  checkpoint = fresh();
+  checkpoint = { ...fresh(), wave: waveStart };
   s = sortie(checkpoint);
   ui.update(0, null, false);
   paint();
@@ -94,7 +112,7 @@ function loop(now: number) {
   const delta = Math.min(0.1, Math.max(0, (now - previous) / 1000));
   previous = now;
   if (countdown > 0) countdown -= delta;
-  else elapsed += delta;
+  else elapsed += delta * speed();
   while (elapsed >= step) {
     elapsed -= step;
     const old = s.score,
@@ -152,7 +170,12 @@ canvas.onpointerup = canvas.onpointercancel = (e) => {
   if (e.pointerId === pointer) pointer = undefined;
 };
 window.onkeydown = (e) => {
-  if (ui.blocked() || hasShortcutModifier(e)) return;
+  if (
+    e.target instanceof HTMLSelectElement ||
+    ui.blocked() ||
+    hasShortcutModifier(e)
+  )
+    return;
   if (e.key.startsWith("Arrow")) {
     e.preventDefault();
     keys.add(e.key);

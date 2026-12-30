@@ -2,14 +2,25 @@ import { reducedMotion } from "../../shared/ui/motion";
 import { page } from "../../shared/ui/game";
 import { $, key, read, root, tone } from "../../shared/ui/base";
 import { modeBar, selectMode, stagePicker } from "../../shared/ui/modes";
-import { adjacent, play, type Run, stages, start, status } from "./rules";
+import {
+  adjacent,
+  play,
+  recommend,
+  type Run,
+  stages,
+  start,
+  status,
+} from "./rules";
 import { artwork, gems } from "./gems";
+import { training, trainingBar } from "../../shared/ui/training";
 import "./style.css";
 
-const mode = selectMode("match3"),
+const mode = selectMode("match3", training),
   campaign = mode === "stages";
 const best = () => read(key("match3", "best", mode), 0);
-const saved = read<Run | null>(key("match3", "run", mode), null);
+const saved = training
+  ? null
+  : read<Run | null>(key("match3", "run", mode), null);
 let run = saved ?? start(campaign ? Math.min(best(), stages.length - 1) : -1);
 let selected = -1,
   busy = false,
@@ -23,6 +34,7 @@ const ui = page(
   restart,
   {
     mode,
+    practice: training,
     suspend() {
       stop();
     },
@@ -32,7 +44,8 @@ const ui = page(
   },
 );
 const board = ui.board;
-modeBar("match3", mode, board);
+modeBar("match3", mode, board, undefined, training);
+trainingBar(board, "交换训练", mode);
 board.insertAdjacentHTML(
   "beforebegin",
   '<div class="goal"><strong id="left"></strong><span id="target"></span></div><div class="track"><div></div></div>',
@@ -76,6 +89,21 @@ const tiles = Array.from({ length: 64 }, (_, i) => {
   };
   return b;
 });
+if (training) {
+  const suggest = document.createElement("button");
+  suggest.id = "suggest";
+  suggest.textContent = "推荐一步";
+  suggest.onclick = () => {
+    if (busy || ui.blocked() || status(run) !== "playing") return;
+    const { a, b, count } = recommend(run.cells);
+    selected = -1;
+    paint();
+    tiles[a].classList.add("suggested");
+    tiles[b].classList.add("suggested");
+    tip("交换标记的两颗宝石，首轮可消除 " + count + " 颗。");
+  };
+  $(".trainingTools").append(suggest);
+}
 function tip(text: string) {
   $("#tip").textContent = text;
 }
@@ -85,7 +113,7 @@ function hud() {
   $("#target").textContent = stage ? `目标 ${stage.target} 分` : "30 步冲分";
   $(".track div").style.width =
     (stage ? Math.min(1, run.score / stage.target) : run.left / 30) * 100 + "%";
-  syncPicker?.(run.level, best());
+  syncPicker?.(run.level, training ? stages.length : best());
 }
 function paint(c = run.cells) {
   tiles.forEach((b, i) => {

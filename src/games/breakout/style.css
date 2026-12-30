@@ -48,3 +48,6 @@
     font-size: 12px;
   }
 }
+.game.breakout:has(.trainingTools) {
+  width: min(100%, 485px, calc((100dvh - 445px) / 1.1));
+}

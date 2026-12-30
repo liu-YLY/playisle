@@ -11,6 +11,7 @@ import {
   refreshAtMidnight,
 } from "../../platform/daily";
 import {
+  candidates,
   conflict,
   type Difficulty,
   edit,
@@ -69,7 +70,7 @@ $("#description").textContent = daily
   : "每行、每列、每宫各填 1–9";
 ui.board.insertAdjacentHTML(
   "afterend",
-  `<div class="digits"></div><div class="gameActions"><button id="note">笔记</button><button id="undo">撤销</button><button id="erase">擦除</button><button id="check">检查</button><button id="hint"></button></div>`,
+  `<div class="digits"></div><div class="gameActions"><button id="note">笔记</button><button id="candidates">候选</button><button id="undo">撤销</button><button id="erase">擦除</button><button id="check">检查</button><button id="hint"></button></div>`,
 );
 const cells = clues.map((_, i) => {
   const b = document.createElement("button");
@@ -184,6 +185,17 @@ function enter(n: number, hint = false) {
     `用时 ${formatTime(seconds)} · ${run.hints ? "使用了 " + run.hints + " 次提示，不计最快纪录" : "独立完成"}`,
   );
 }
+$("#candidates").onclick = () => {
+  const values = board();
+  if (values[selected]) {
+    $("#tip").textContent = "请先选择一个空格。";
+    return;
+  }
+  const options = candidates(values, selected);
+  $("#tip").textContent = options.length
+    ? "按当前行、列和宫可填 " + options.join(" · ")
+    : "没有可填数字，请检查同行、同列和同宫。";
+};
 $("#note").onclick = () => {
   note = !note;
   select(selected);

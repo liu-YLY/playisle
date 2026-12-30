@@ -1,7 +1,15 @@
 import { hasShortcutModifier } from "../../shared/input/keyboard";
 import { $, key, read, tone, write } from "../../shared/ui/base";
 import { page } from "../../shared/ui/game";
-import { initial, levels, move, replay, won } from "./rules";
+import {
+  beforePush,
+  initial,
+  levels,
+  move,
+  replay,
+  trapped,
+  won,
+} from "./rules";
 import "./style.css";
 
 const recordsKey = key("sokoban", "records");
@@ -31,7 +39,10 @@ ui.board.insertAdjacentHTML(
   "beforebegin",
   '<div class="levelbar"><select aria-label="选择关卡"></select><span id="pushes"></span><button id="undo">撤销</button></div>',
 );
-ui.board.insertAdjacentHTML("afterend", '<div class="pad"></div>');
+ui.board.insertAdjacentHTML(
+  "afterend",
+  '<div class="pad"></div><div class="gameActions"><button id="undoPush">撤回上次推箱</button></div>',
+);
 const select = $<HTMLSelectElement>(".levelbar select");
 levels.forEach((_, i) => select.add(new Option("", String(i))));
 select.onchange = () => {
@@ -82,10 +93,13 @@ function draw() {
   select.selectedIndex = level;
   $("#pushes").textContent = pushes + " 推";
   $<HTMLButtonElement>("#undo").disabled = !steps;
+  $<HTMLButtonElement>("#undoPush").disabled = !pushes;
   const best = records[level];
   $("#tip").textContent = best
     ? "本关最佳 · " + best.steps + " 步 / " + best.pushes + " 推"
     : "把木箱推到星标处 · 可滑动或用方向键";
+  if (board.boxes.some((p) => trapped(board, p)))
+    $("#tip").textContent = "箱子卡在死角，试试撤回上次推箱。";
   ui.board.style.gridTemplateColumns = "repeat(" + board.size + ",1fr)";
   ui.board.innerHTML = [...board.map]
     .map(
@@ -94,7 +108,9 @@ function draw() {
         (c === "#" ? "wall" : c === "." ? "goal" : "") +
         '">' +
         (board.boxes.includes(i)
-          ? "<i></i>"
+          ? trapped(board, i)
+            ? '<i class="trapped"></i>'
+            : "<i></i>"
           : i === board.player
             ? "<b></b>"
             : c === "."
@@ -141,12 +157,13 @@ function step(dir: string) {
   tone(won(board));
   draw();
 }
-$("#undo").onclick = () => {
-  if (!path) return;
-  path = path.slice(0, -1);
+function rewind(next: string) {
+  path = next;
   board = replay(level, path)!;
   draw();
-};
+}
+$("#undo").onclick = () => rewind(path.slice(0, -1));
+$("#undoPush").onclick = () => rewind(beforePush(level, path));
 for (const [i, d] of [..."LUDR"].entries()) {
   const b = document.createElement("button");
   b.textContent = "←↑↓→"[i];

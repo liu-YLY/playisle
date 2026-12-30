@@ -81,3 +81,8 @@ export function undo(s: Sudoku) {
   s.notes[i] = bits;
   return i;
 }
+
+export function candidates(values: number[], cell: number) {
+  const used = new Set(values.filter((_, i) => related(cell, i)));
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => !used.has(n));
+}

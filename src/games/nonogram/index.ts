@@ -13,6 +13,7 @@ import {
   bank,
   clues,
   dailyPuzzle,
+  feasible,
   fresh,
   lines,
   type Run,
@@ -75,7 +76,7 @@ modeBar(id, mode, ui.board);
 ui.board.insertAdjacentHTML(
   "beforebegin",
   `<div class="puzzleBar">${daily ? "<b>" + date + " · " + puzzle.rows.length + "×" + puzzle.rows.length + "</b>" : '<select aria-label="选择题目" id="puzzle"></select>'}<span id="done"></span><button id="zoom">放大</button></div>
-<div class="gameActions">${["填色", "打叉", "擦除", "移动"].map((v, i) => '<button data-tool="' + ["1", "2", "0", "pan"][i] + '">' + v + "</button>").join("")}<button id="undo">撤销</button></div>`,
+<div class="gameActions">${["填色", "打叉", "擦除", "移动"].map((v, i) => '<button data-tool="' + ["1", "2", "0", "pan"][i] + '">' + v + "</button>").join("")}<button id="undo">撤销</button><button id="inspectLines">查矛盾</button></div>`,
 );
 const select = document.querySelector<HTMLSelectElement>("#puzzle");
 const undo = $<HTMLButtonElement>("#undo");
@@ -192,14 +193,26 @@ function build() {
   size();
   paint();
 }
-function paint() {
+$("#inspectLines").onclick = () => paint(true);
+let inspecting = false;
+function paint(inspect = false) {
+  let conflicts = 0;
   const rows = puzzle.rows.map((_, i) => run.cells.slice(n * i, n * (i + 1)));
   let done = 0;
   lines(rows).forEach((line, i) => {
+    const invalid = inspect && !feasible(line, hints[i]);
+    labels[i].classList.toggle("conflict", invalid);
+    if (invalid) conflicts++;
     const complete = clues(line).join() === hints[i].join();
     labels[i].classList.toggle("matched", complete);
     if (complete) done++;
   });
+  if (inspect)
+    $("#tip").textContent = conflicts
+      ? "标红的 " + conflicts + " 条线无法满足数字，请检查填色和叉号。"
+      : "各行列暂未发现矛盾，仍需交叉验证。";
+  else if (inspecting) setTool(tool);
+  inspecting = inspect;
   $("#done").textContent = done + " / " + n * 2 + " 线";
   undo.disabled = !!gesture || !run.history.length;
   cells.forEach((b, i) => {
