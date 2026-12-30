@@ -26,6 +26,7 @@ export type ExpertIteration = {
   move: number;
   score: number;
   forced?: boolean;
+  nodes?: number;
 };
 type ExpertOptions = {
   tier?: 4 | 5 | 6;
@@ -33,6 +34,40 @@ type ExpertOptions = {
   lane?: { index: number; count: number };
   report?: (iteration: ExpertIteration) => void;
 };
+// Zobrist 双 32 位哈希：每个（点, 颜色）一组随机数，固定种子 xorshift32 保证可复现
+const boardArea = side * side;
+const zobrist1 = new Uint32Array(boardArea * 2);
+const zobrist2 = new Uint32Array(boardArea * 2);
+const sideKey1 = 0x85ebca6b;
+const sideKey2 = 0xc2b2ae35;
+{
+  let seed = 0x9e3779b9;
+  const next = () => {
+    seed ^= seed << 13;
+    seed |= 0;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    seed |= 0;
+    return seed >>> 0;
+  };
+  for (let i = 0; i < zobrist1.length; i++) {
+    zobrist1[i] = next();
+    zobrist2[i] = next();
+  }
+}
+// 置换表：定长数组，替代原先每步新建的 Map<bigint, Entry>（4 万条上限）
+// 2^18 槽约 5.2MB / Worker，与旧 Map 上限同量级，三路并行也不会明显增加手机内存压力
+const TT_BITS = 18;
+const TT_SIZE = 1 << TT_BITS;
+const TT_MASK = TT_SIZE - 1;
+const ttKey1 = new Uint32Array(TT_SIZE);
+const ttKey2 = new Uint32Array(TT_SIZE);
+const ttDepth = new Int8Array(TT_SIZE);
+const ttExtensions = new Int8Array(TT_SIZE);
+const ttFlag = new Uint8Array(TT_SIZE); // 0 空 / 1 精确 / 2 上界 / 3 下界
+const ttScore = new Float64Array(TT_SIZE);
+const ttBestMove = new Int16Array(TT_SIZE);
+
 const tiers = {
   4: {
     ms: 720,
@@ -84,22 +119,28 @@ export function expertMove(
   }
   const toMove = 1 + (moves.length % 2);
   const features = expertPosition(grid);
-  const squares = Array.from(
-    { length: grid.length * 2 + 1 },
-    (_, i) => 1n << BigInt(i),
-  );
-  let position = 0n;
-  for (const [at, stone] of grid.entries())
-    if (stone) position ^= squares[at + (stone - 1) * grid.length];
+  let hash1 = 0;
+  let hash2 = 0;
+  for (const [at, stone] of grid.entries()) {
+    if (!stone) continue;
+    const zi = at * 2 + stone - 1;
+    hash1 = (hash1 ^ zobrist1[zi]) >>> 0;
+    hash2 = (hash2 ^ zobrist2[zi]) >>> 0;
+  }
+  ttFlag.fill(0); // 每步搜索从空表开始，与原先每步新建 Map 等价
 
   function play(at: number, stone: number) {
     grid[at] = stone;
-    position ^= squares[at + (stone - 1) * grid.length];
+    const zi = at * 2 + stone - 1;
+    hash1 = (hash1 ^ zobrist1[zi]) >>> 0;
+    hash2 = (hash2 ^ zobrist2[zi]) >>> 0;
     features.update(at, stone, 1);
   }
   function unplay(at: number, stone: number) {
     grid[at] = 0;
-    position ^= squares[at + (stone - 1) * grid.length];
+    const zi = at * 2 + stone - 1;
+    hash1 = (hash1 ^ zobrist1[zi]) >>> 0;
+    hash2 = (hash2 ^ zobrist2[zi]) >>> 0;
     features.update(at, stone, -1);
   }
   function canPlay(at: number, stone: number) {
@@ -161,14 +202,6 @@ export function expertMove(
   }
 
   let nodes = 0;
-  type Entry = {
-    depth: number;
-    extensions: number;
-    score: number;
-    flag: number;
-    move: number;
-  };
-  const cache = new Map<bigint, Entry>();
   function search(
     stone: number,
     depth: number,
@@ -182,18 +215,16 @@ export function expertMove(
       (!(nodes & 15) && performance.now() >= deadline)
     )
       throw timeout;
-    const key = position | (stone === 2 ? squares.at(-1)! : 0n);
-    const previous = cache.get(key);
-    if (
-      previous &&
-      previous.depth >= depth &&
-      previous.extensions >= extensions
-    ) {
-      if (
-        previous.flag === 0 ||
-        (previous.flag < 0 ? previous.score <= alpha : previous.score >= beta)
-      )
-        return previous.score;
+    const key1 = (hash1 ^ (stone === 2 ? sideKey1 : 0)) >>> 0;
+    const key2 = (hash2 ^ (stone === 2 ? sideKey2 : 0)) >>> 0;
+    const tti = key1 & TT_MASK;
+    const hit =
+      ttFlag[tti] !== 0 && ttKey1[tti] === key1 && ttKey2[tti] === key2;
+    if (hit && ttDepth[tti] >= depth && ttExtensions[tti] >= extensions) {
+      const stored = ttScore[tti];
+      const bound = ttFlag[tti];
+      if (bound === 1 || (bound === 2 ? stored <= alpha : stored >= beta))
+        return stored;
     }
     const alphaStart = alpha;
     const quiet = depth <= 0;
@@ -219,7 +250,9 @@ export function expertMove(
       alpha = Math.max(alpha, best);
     }
     if (!queue.length) return value;
-    const preferred = queue.findIndex(({ at }) => at === previous?.move);
+    const preferred = hit
+      ? queue.findIndex(({ at }) => at === ttBestMove[tti])
+      : -1;
     if (preferred > 0) queue.unshift(...queue.splice(preferred, 1));
     let next = -1;
     for (const { at } of queue) {
@@ -240,14 +273,13 @@ export function expertMove(
       if (best >= beta) break;
       alpha = Math.max(alpha, best);
     }
-    if (cache.size < 40000 || previous)
-      cache.set(key, {
-        depth,
-        extensions,
-        score: best,
-        move: next,
-        flag: best <= alphaStart ? -1 : best >= beta ? 1 : 0,
-      });
+    ttKey1[tti] = key1;
+    ttKey2[tti] = key2;
+    ttDepth[tti] = depth;
+    ttExtensions[tti] = extensions;
+    ttScore[tti] = best;
+    ttBestMove[tti] = next;
+    ttFlag[tti] = best <= alphaStart ? 2 : best >= beta ? 3 : 1;
     return best;
   }
 
@@ -312,11 +344,11 @@ export function expertMove(
     limits.forcingDepth,
   );
   if (forcedWin !== undefined) {
-    report?.({ depth: 0, move: forcedWin, score: mate, forced: true });
+    report?.({ depth: 0, move: forcedWin, score: mate, forced: true, nodes });
     return forcedWin;
   }
   let best = queue[0].at;
-  report?.({ depth: 0, move: best, score: queue[0].rank });
+  report?.({ depth: 0, move: best, score: queue[0].rank, nodes });
   try {
     for (let depth = 1; depth <= limits.depth; depth++) {
       const previous = best;
@@ -338,7 +370,7 @@ export function expertMove(
       }
       best = move;
       const forced = value >= mate - 3;
-      report?.({ depth, move, score: value, forced });
+      report?.({ depth, move, score: value, forced, nodes });
       if (forced) break;
     }
   } catch (error) {
