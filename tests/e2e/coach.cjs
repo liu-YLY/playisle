@@ -2,6 +2,13 @@ const assert = require("node:assert/strict");
 
 module.exports = async ({ p, url, click }) => {
   await p.goto(url + "play/gomoku/?coach=1&mode=local");
+  const strength = p.locator('select[aria-label="陪练强度"]');
+  assert.equal(await strength.inputValue(), "local");
+  assert.equal(await strength.locator("option").count(), 13);
+  await strength.selectOption("normal");
+  await p.waitForURL("**/?coach=1&mode=normal");
+  await p.locator('select[aria-label="陪练强度"]').selectOption("local");
+  await p.waitForURL("**/?coach=1&mode=local");
   const board = p.locator("#board button");
   const data = () =>
     p.evaluate(() =>
