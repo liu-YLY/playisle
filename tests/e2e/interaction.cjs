@@ -3,8 +3,7 @@ const assert = require("node:assert/strict");
 module.exports = async ({ p, url, click, text, snap, mobile }) => {
   await p.goto(url + "play/connect-four/?mode=expert");
   await click("#board button:nth-child(4)");
-  if (mobile) await click("#pause");
-  else await p.keyboard.press("p");
+  await click("#pause");
   assert.equal(await text("dialog h2"), "已暂停");
   await click("#motion");
   const sound = await text("#sound");
@@ -13,8 +12,18 @@ module.exports = async ({ p, url, click, text, snap, mobile }) => {
   await snap("pause");
   await p.waitForTimeout(650);
   assert.equal(await text("#score"), "1");
-  if (mobile) await click(".choices button:first-child");
-  else await p.keyboard.press("p");
+  if (!mobile) {
+    await click("#focusPlay");
+    await click(".choices button:first-child");
+    await p.waitForFunction(() =>
+      document.activeElement?.matches(".compactPause"),
+    );
+    await p.keyboard.press("p");
+    await click("#focusPlay");
+    await click(".choices button:first-child");
+    await p.waitForFunction(() => document.activeElement?.matches("#pause"));
+  } else await click(".choices button:first-child");
+
   await p.waitForSelector("#board .gold");
   assert.equal(await text("#score"), "2");
   const state = () =>

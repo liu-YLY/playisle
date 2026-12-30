@@ -1,4 +1,4 @@
-import { cells, forbidden, line, shape, side } from "./rules.ts";
+import { cells, choose, forbidden, line, shape, side } from "./rules.ts";
 
 export type GomokuReason =
   "win" | "block" | "fork" | "threat" | "defend" | "shape" | "loss" | "draw";
@@ -160,4 +160,16 @@ export function analyze(
     .map((option) => evaluate(grid, stone, restricted, option))
     .sort((a, b) => b.score - a.score)
     .slice(0, 5);
+}
+
+// Evaluate the same move the level-three computer would play, even if
+// the analysis engine ranked other candidates above it.
+export function normalCandidate(
+  moves: number[],
+  restricted: boolean,
+  ranked: GomokuCandidate[],
+) {
+  if (!ranked.length) return;
+  const at = choose(moves, "normal", moves.length % 2 === 0, restricted);
+  return ranked.find(({ p }) => p === at) ?? analyzeMove(moves, restricted, at);
 }

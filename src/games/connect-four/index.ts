@@ -154,11 +154,11 @@ function schedule() {
     return;
   }
   analysisEngine?.clear("电脑思考中…");
+  const board = settings.second
+    ? run.cells.map((n) => (n ? 3 - n : 0))
+    : run.cells;
   computer.schedule(
     () => {
-      const board = settings.second
-        ? run.cells.map((n) => (n ? 3 - n : 0))
-        : run.cells;
       if (depths[mode] < 6) return choose(board, mode);
       const worker = new Worker(new URL("./ai.worker.ts", import.meta.url), {
         type: "module",
@@ -167,6 +167,7 @@ function schedule() {
       return worker;
     },
     (col) => move(col, true),
+    () => choose(board, "classic"),
   );
 }
 function save() {

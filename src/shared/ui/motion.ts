@@ -1,4 +1,4 @@
-import { read, write } from "../../platform/storage/local";
+import { read, writePreference } from "../../platform/storage/local";
 
 // This display choice stays on the device. OS-level reduced motion takes priority.
 const system = matchMedia("(prefers-reduced-motion: reduce)");
@@ -16,8 +16,9 @@ export function motionControl(input: HTMLInputElement) {
     input.title = system.matches ? "已跟随系统减少动画" : "仅在当前浏览器生效";
   }
   input.onchange = () => {
-    root.classList.toggle("reduce-motion", input.checked);
-    write("reduceMotion", input.checked);
+    if (writePreference("reduceMotion", input.checked))
+      root.classList.toggle("reduce-motion", input.checked);
+    else sync();
   };
   system.addEventListener("change", sync);
   sync();

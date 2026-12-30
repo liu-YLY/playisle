@@ -1,4 +1,4 @@
-export type ReviewPoint = { move: number; black?: number; note?: string };
+import type { ReviewPoint } from "./odds";
 
 export function reviewCoach(moves: number[], restricted: boolean) {
   const wrap = document.createElement("section");
@@ -14,17 +14,23 @@ export function reviewCoach(moves: number[], restricted: boolean) {
   action.onclick = () => {
     action.disabled = true;
     status.textContent = "正在分析复盘…";
-    const worker = new Worker(new URL("./coach.worker.ts", import.meta.url), {
-      type: "module",
-    });
-    const stop = () => worker.terminate();
-    dialog.addEventListener("close", stop, { once: true });
-    worker.onerror = () => {
+    const job = new AbortController();
+    const { signal } = job;
+    let worker: Worker | undefined;
+    function stop() {
+      job.abort();
+      worker?.terminate();
+    }
+    function retry(message: string) {
       stop();
-      status.textContent = "暂时无法计算复盘。";
+      status.textContent = message;
       action.disabled = false;
-    };
-    worker.onmessage = ({ data }: MessageEvent<ReviewPoint[]>) => {
+    }
+    function fail() {
+      retry("暂时无法计算复盘。");
+    }
+    function show({ data }: MessageEvent<ReviewPoint[]>) {
+      if (signal.aborted) return;
       stop();
       if (!dialog.open || !wrap.isConnected) return;
       action.hidden = true;
@@ -79,7 +85,25 @@ export function reviewCoach(moves: number[], restricted: boolean) {
         );
         summary.append(row);
       }
-    };
-    worker.postMessage({ moves, restricted, review: true });
+    }
+    dialog.addEventListener("close", stop, { signal });
+    window.addEventListener("pagehide", stop, { signal });
+    document.addEventListener(
+      "visibilitychange",
+      () => {
+        if (document.hidden) retry("已暂停复盘分析，可重新运行。");
+      },
+      { signal },
+    );
+    try {
+      worker = new Worker(new URL("./coach.worker.ts", import.meta.url), {
+        type: "module",
+      });
+      worker.onerror = fail;
+      worker.onmessage = show;
+      worker.postMessage({ moves, restricted, review: true });
+    } catch {
+      fail();
+    }
   };
 }
