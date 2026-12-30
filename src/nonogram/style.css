@@ -1,0 +1,158 @@
+.game.nonogram {
+  width: min(100%, 570px, max(396px, calc(100dvh - 420px)));
+}
+.nonogram #board {
+  display: block;
+  overflow: auto;
+  border-radius: 13px;
+  max-height: min(60dvh, 570px);
+  background: var(--surface);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.loom {
+  display: grid;
+  --cell: calc((100cqw - var(--side)) / var(--n));
+  grid-template-columns: var(--side) repeat(var(--n), var(--cell));
+  grid-template-rows: var(--top) repeat(var(--n), var(--cell));
+  width: max-content;
+}
+.loom span {
+  position: sticky;
+  display: grid;
+  align-items: center;
+  justify-content: center;
+  white-space: pre;
+  text-align: center;
+  font: 800 13px/15px monospace;
+  background: #e3ddfc;
+  color: #322943;
+  z-index: 1;
+  border: solid #51457445;
+  border-width: 0 1px 1px 0;
+}
+.loom .rowClue {
+  left: 0;
+  justify-content: end;
+  padding-right: 5px;
+}
+.loom .colClue {
+  top: 0;
+  align-items: end;
+  padding-bottom: 5px;
+}
+.loom .corner {
+  top: 0;
+  left: 0;
+  z-index: 2;
+  background: #ffdc62;
+  font-size: 11px;
+}
+.loom .matched {
+  color: #277054;
+  background: #bcf2d8;
+}
+.loom .active {
+  box-shadow: inset 0 0 0 2px #f99239;
+}
+.loom button {
+  border: solid #9692a7;
+  border-width: 0 1px 1px 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none !important;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: #fffdf6;
+  color: #bb4d40;
+  line-height: 1;
+  font-size: clamp(14px, 4cqw, 22px);
+  touch-action: none;
+}
+.loom .edgeX {
+  border-right: 2px solid #302c42;
+}
+.loom .edgeY {
+  border-bottom: 2px solid #302c42;
+}
+.loom [data-value="1"] {
+  background: #423763;
+}
+.loom button:focus-visible {
+  outline-offset: -3px;
+}
+.panning .loom * {
+  cursor: grab;
+}
+.puzzleBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.puzzleBar select,
+.puzzleBar button {
+  padding: 6px 9px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+}
+.nonogram .gameActions button {
+  padding: 7px 10px;
+  cursor: pointer;
+}
+.pixelArt {
+  display: grid;
+  width: min(180px, 55vw);
+  aspect-ratio: 1;
+  margin: 18px auto;
+  background: #fff4d5;
+  border: 3px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.pixelArt [data-value="1"] {
+  background: #6144ab;
+}
+.nonogram #tip {
+  margin: 15px auto;
+  font-size: 13px;
+}
+@media (max-width: 420px) {
+  .nonogram .gameActions button {
+    padding: 7px 6px;
+  }
+  .puzzleBar {
+    font-size: 12px;
+  }
+  .modeBar {
+    gap: 4px;
+  }
+  .nonogram .modeBar select {
+    padding: 4px;
+  }
+}
+@media (min-width: 701px) {
+  body:has(.nonogram) header {
+    height: 72px;
+  }
+}
+
+.zoomed .loom {
+  --cell: max(36px, calc((100cqw - var(--side)) * 1.55/var(--n)));
+}
+@media (max-width: 400px) {
+  .nonogram #board[data-size="15"]:not(.zoomed) .rowClue {
+    font-size: 12px;
+    line-height: 12px;
+  }
+  .nonogram #board[data-size="15"]:not(.zoomed) .colClue {
+    font-size: 11px;
+    letter-spacing: -1px;
+  }
+}

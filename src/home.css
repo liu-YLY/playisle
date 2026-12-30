@@ -543,27 +543,22 @@ nav button {
   background: #96e9d7;
 }
 @media (min-width: 931px) {
-  .featured:has(> .dice:nth-child(4n + 2))
-    .card:is(:first-child, :nth-child(2)) {
+  .featured:has(> .dice:nth-child(4n + 3)) .card:first-child {
     grid-area: auto / span 2;
   }
-  .featured:has(> .dice:nth-child(4n + 2))
-    .card:is(:first-child, :nth-child(2))
-    img {
+  .featured:has(> .dice:nth-child(4n + 3)) .card:first-child img {
     width: 55%;
     height: 94%;
     top: 2%;
     left: 32%;
   }
-  .featured:has(> .dice:nth-child(4n + 2))
-    .card:is(:first-child, :nth-child(2))
-    h2 {
+  .featured:has(> .dice:nth-child(4n + 3)) .card:first-child h2 {
     font-size: 32px;
   }
-  .featured:has(> .dice:nth-child(4n + 2)) .card:first-child p {
+  .featured:has(> .dice:nth-child(4n + 3)) .card:first-child p {
     display: none;
   }
-  .featured:has(> .dice:nth-child(4n + 2)) .card:first-child b {
+  .featured:has(> .dice:nth-child(4n + 3)) .card:first-child b {
     width: 36px;
     font-size: 22px;
   }
@@ -576,5 +571,83 @@ nav button {
     width: 60%;
     height: 89%;
     left: 22%;
+  }
+}
+.orchid {
+  background: #f7abd1;
+}
+.dailyPanel:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 13px 9px 20px;
+  margin-bottom: 18px;
+  background: #ffe991;
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 3px 4px var(--line);
+}
+.dailyPanel h2 {
+  font-size: 20px;
+  white-space: nowrap;
+}
+.dailyPanel small {
+  font: 900 14px Arial;
+  padding: 4px 8px;
+  border-radius: 16px;
+  background: #242033;
+  color: white;
+  vertical-align: middle;
+}
+.dailyPanel a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  background: #fffdf6;
+  border: 2px solid;
+  border-radius: 14px;
+  padding: 5px 12px;
+}
+.dailyPanel img {
+  width: 42px;
+}
+.dailyPanel span {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 750;
+}
+.dailyPanel .completed {
+  background: #b4efd3;
+}
+@media (max-width: 700px) {
+  .dailyPanel:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    padding: 10px;
+    margin-bottom: 14px;
+    border-radius: 16px;
+  }
+  .dailyPanel h2 {
+    grid-column: span 2;
+    font-size: 16px;
+  }
+  .dailyPanel small {
+    font-size: 12px;
+    padding: 2px 7px;
+  }
+  .dailyPanel a {
+    gap: 4px;
+    padding: 5px;
+    font-size: 14px;
+    flex-wrap: wrap;
+  }
+  .dailyPanel img {
+    width: 30px;
+  }
+  .dailyPanel span {
+    font-size: 12px;
   }
 }

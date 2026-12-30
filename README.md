@@ -2,7 +2,7 @@
 
 [**打开游戏大厅**](https://liu-yly.github.io/playisle/) · [游戏列表](#选一款游戏) · [本地运行](#本地运行) · [测试](#测试) · [部署](#部署) · [增加一款游戏](#增加一款游戏) · [来源与致谢](#来源与致谢)
 
-小玩岛收录了 13 款中文单机小游戏。用手机或电脑打开就能玩，无需安装或登录。想不出玩哪款？点大厅里的「手气不错」，随机开一局。
+小玩岛收录了 14 款中文单机小游戏。用手机或电脑打开就能玩，无需安装或登录。想不出玩哪款？点大厅里的「手气不错」，随机开一局。
 
 [![小玩岛游戏大厅，上方可继续不同难度的游戏，卡片右上角可收藏](docs/images/lobby.png)](https://liu-yly.github.io/playisle/)
 
@@ -22,9 +22,14 @@
 | [推箱子](https://liu-yly.github.io/playisle/play/sokoban/) | 把所有木箱推上星标。共 30 关，每次只能推一箱。 | 滑动、点箭头、方向键或 WASD 移动，Z 撤销。 |
 | [黑白棋](https://liu-yly.github.io/playisle/play/reversi/) | 夹住一条直线上的对方棋子并翻转，终局棋多者胜。 | 点落点下棋，支持七档人机、同屏双人、悔棋与落点提示。 |
 | [五子棋](https://liu-yly.github.io/playisle/play/gomoku/) | 黑先白后，横竖斜连成至少五子。支持十档人机和同屏双人。 | 点交叉点落子，可悔棋、查看手数。 |
+| [数织](https://liu-yly.github.io/playisle/play/nonogram/) | 按行列数字涂出像素画，相邻色块至少隔一格。 | 选择填色、打叉或擦除后滑动，可整笔撤销，放大后用「移动」查看棋盘。 |
 | [数独](https://liu-yly.github.io/playisle/play/sudoku/) | 每行、每列、每个九宫格填入 1 到 9。七档练习和每日一题分别存档。 | 选格后点数字，可切换笔记、撤销或检查。 |
 
 扫雷可以直接选难度。[初级](https://liu-yly.github.io/playisle/play/minesweeper/?mode=classic)是 9 × 9、10 颗雷，[中级](https://liu-yly.github.io/playisle/play/minesweeper/?mode=medium)是 16 × 16、40 颗雷。两种难度分别保存进度和最快用时，手机上可以滑动查看中级棋盘。
+
+**今日挑战** 每天各有一道[数织](https://liu-yly.github.io/playisle/play/nonogram/?mode=daily)和数独。当天每种挑战只点亮一次，重试仍计入游戏局数，展示当天较快的用时。数独优先显示独立完成的成绩。使用提示也可点亮挑战，成绩会标注提示。挑战按设备本地日期更新，练习进度独立保留。
+
+数织有 5×5、10×10、15×15 三档，每档 20 幅原创图案。线索为 0 表示整行或整列留空，叉号是辅助标记。每档保留一份进行中的练习，切换题目会替换本档进度，通关纪录按题保存。每日数织按固定的 60 天顺序轮换。
 
 [每日数独](https://liu-yly.github.io/playisle/play/sudoku/?mode=daily) 按设备当地日期选题。同一天重新开始仍是同一题，跨日后重新进入会切换新题。七档练习共 84 道基础题，每档有 12 个独立生成的基础题面，通过数字重排与镜像、转置产生变体。分档参考空格数和回溯分支数。每局有三次提示，使用后不刷新最快纪录。
 
@@ -38,7 +43,7 @@
 
 ### 下次怎么接着玩？
 
-- **继续游戏** 在大厅顶部显示最近的三份有效进度。超过三份时点「全部进度」展开，同一游戏的不同难度分开显示。推箱子显示关卡，每日数独跨日后自动从续玩列表隐藏。
+- **继续游戏** 在大厅顶部显示最近的三份有效进度。超过三份时点「全部进度」展开，同一游戏的不同难度分开显示。推箱子显示关卡，每日挑战跨日后自动从续玩列表隐藏。
 - **收藏** 点卡片右上角的爱心，再点「收藏」查看。再次点爱心可取消收藏，进度和纪录会保留。
 - **最近** 按实际游玩或确认续玩的顺序排列。每款游戏只显示一次，点击进入上次玩的模式。旧版只记录了最近打开的一款游戏，其余旧进度按目录顺序排列。
 
@@ -50,7 +55,7 @@
 
 在[我的战绩](https://liu-yly.github.io/playisle/stats/)查看最近七天的时长、连续游玩天数和分模式成绩。游戏暂停或进入后台时停止计时，正常结算才增加局数。V1.0 的纪录和进度保留，完整时长和局数从 V1.1-A 起统计。
 
-换设备时先暂停游戏，从「备份与恢复」导出 JSON。导入前核对预览，确认后**整体替换**本机存档，文件中没有的局面也会被移除。可以撤回最近一次导入。V1.2-B 保留 V1.0 本机存档，兼容 V1.1 系列和 V1.2-A 的备份。含黑白棋数据的备份请用 V1.2-B 或后续兼容版本恢复。
+换设备时先暂停游戏，从「备份与恢复」导出 JSON。导入前核对预览，确认后**整体替换**本机存档，文件中没有的局面也会被移除。可以撤回最近一次导入。V1.2-C 保留 V1.0 本机存档，兼容 V1.1 系列、V1.2-A 和 V1.2-B 的备份。含数织或今日挑战数据的备份请用 V1.2-C 或后续兼容版本恢复。
 
 ## 本地运行
 
@@ -83,7 +88,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-[浏览器测试](qa/check.cjs)默认访问 [本地预览](http://127.0.0.1:4173/)，在 1280、390 和 320 像素宽的 Chromium 窗口中检查十三款游戏、触控、存档恢复和站内链接。后两种宽度使用手机模拟。截图保存在 `qa/`，部分局面使用固定测试数据。已有测试浏览器时，可用 `CHROME_PATH` 指定可执行文件。
+[浏览器测试](qa/check.cjs)默认访问 [本地预览](http://127.0.0.1:4173/)，在 1280、390 和 320 像素宽的 Chromium 窗口中检查十四款游戏、触控、存档恢复和站内链接。后两种宽度使用手机模拟。截图保存在 `qa/`，部分局面使用固定测试数据。已有测试浏览器时，可用 `CHROME_PATH` 指定可执行文件。
 
 ## 部署
 
@@ -139,7 +144,7 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 
 ## 来源与致谢
 
-[budingu.com 的 Trap Pony](https://budingu.com/play/trap-pony/) 是项目最初的围堵玩法灵感。十三款游戏的规则都由小玩岛独立实现。[大厅和游戏插画](public/)均为原创 SVG，提示音由浏览器实时合成。项目没有使用该站或参考仓库的图片、字体、音频及打包文件。
+[budingu.com 的 Trap Pony](https://budingu.com/play/trap-pony/) 是项目最初的围堵玩法灵感。十四款游戏的规则都由小玩岛独立实现。[大厅和游戏插画](public/)均为原创 SVG，提示音由浏览器实时合成。项目没有使用该站或参考仓库的图片、字体、音频及打包文件。
 
 | 游戏 | 参考仓库与作者 | 借鉴的玩法或算法 | 上游许可 |
 | --- | --- | --- | --- |
@@ -155,6 +160,7 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 | 推箱子 | [taniarascia/sokoban](https://github.com/taniarascia/sokoban/tree/23ee71c46566506d85445130c78dfae2b6347792) · Tania Rascia | 网格地图与移动处理，关卡由小玩岛独立生成 | [MIT](https://github.com/taniarascia/sokoban/blob/23ee71c46566506d85445130c78dfae2b6347792/LICENSE) |
 | 黑白棋 | [Luunynliny/ReversAi](https://github.com/Luunynliny/ReversAi/tree/92c73750a82f740eac780f95c2f91a7d58001098) · Thomas Mattone | 后台搜索、角点与行动力评估 | [MIT](https://github.com/Luunynliny/ReversAi/blob/92c73750a82f740eac780f95c2f91a7d58001098/LICENSE) |
 | 五子棋 | [mx-0-s/Gomoku](https://github.com/mx-0-s/Gomoku/tree/669e4ed8b25de510fbe2f682dd5ef25a195d27d8) · mx-0-s | 自由五子棋规则、棋型评估与攻防选点 | [MIT](https://github.com/mx-0-s/Gomoku/blob/669e4ed8b25de510fbe2f682dd5ef25a195d27d8/LICENSE) |
+| 数织 | [timonkobusch/nonogram](https://github.com/timonkobusch/nonogram/tree/a00c257f91275901d921f8fd409dbb1aae0452a7) · Timon Kobusch | 行列线索与候选排列推理，独立制作题库 | [MIT](https://github.com/timonkobusch/nonogram/blob/a00c257f91275901d921f8fd409dbb1aae0452a7/LICENSE) |
 | 数独 | [memostudycode/sudoku-game](https://github.com/memostudycode/sudoku-game/tree/6205001485f7487c49ae15e7ca33fa292b25bf1a) · memostudycode | 唯一解验证与候选数笔记 | [MIT](https://github.com/memostudycode/sudoku-game/blob/6205001485f7487c49ae15e7ca33fa292b25bf1a/LICENSE) |
 
 Ganlv 在原项目中说明，围猫玩法和原版猫咪图片来自 [GameDesign 的 Chat Noir](https://www.gamedesign.jp/)。2048 原作者在 [README](https://github.com/gabrielecirulli/2048/tree/478b6ec346e3787f589e4af751378d06ded4cbbc#readme) 中介绍了 1024、Saming 的 2048 与 Threes 的影响。

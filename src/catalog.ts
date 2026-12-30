@@ -9,6 +9,14 @@ export const catalog = [
     metric: "moves",
   },
   {
+    id: "nonogram",
+    title: "数织",
+    category: "益智",
+    color: "orchid",
+    metric: "time",
+    art: "nonogram",
+  },
+  {
     id: "reversi",
     title: "黑白棋",
     art: "reversi",
@@ -138,6 +146,12 @@ export const modeLabels: Partial<Record<Game, Record<string, string>>> = {
   },
   "connect-four": aiLevels,
   reversi: { ...aiLevels, casual: "休闲", local: "双人" },
+  nonogram: {
+    classic: "入门 5×5",
+    medium: "普通 10×10",
+    hard: "困难 15×15",
+    daily: "每日一题",
+  },
   sudoku: {
     intro: "入门",
     easy: "简单",

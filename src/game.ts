@@ -1,5 +1,5 @@
 import { played } from "./platform/library";
-import { session } from "./platform/statistics";
+import { session, dateKey } from "./platform/statistics";
 import { root, header, key, read, write, $ } from "./base";
 import { catalog, formatTime, type Game } from "./catalog";
 export function page(
@@ -21,6 +21,7 @@ export function page(
   }[metric];
   const storageKey = (k: string) => key(id, k, options.mode);
 
+  const openedOn = options.mode === "daily" ? dateKey(new Date()) : null;
   const stats = session(id, options.mode);
   let tracked = false;
   function restart() {
@@ -167,7 +168,9 @@ export function page(
         write(storageKey("best"), best);
         $("#best").textContent = value(best);
       }
-      write(storageKey("run"), state);
+      // A sleeping tab may close after another tab starts the next daily puzzle.
+      if (!openedOn || openedOn === dateKey(new Date()))
+        write(storageKey("run"), state);
     },
     end(title: string, text: string) {
       stats.finish();

@@ -19,7 +19,13 @@ export function modeBar(
   bar.className = "modeBar";
   const label = document.createElement("label");
   label.textContent =
-    id === "sudoku" ? "题目难度" : id === "gomoku" ? "陪练段级" : "电脑难度";
+    id === "nonogram"
+      ? "规格"
+      : id === "sudoku"
+        ? "题目难度"
+        : id === "gomoku"
+          ? "陪练段级"
+          : "电脑难度";
   const select = document.createElement("select");
   select.setAttribute("aria-label", label.textContent);
   const options = gameModes(id);
@@ -43,7 +49,7 @@ export function modeBar(
   bar.append(arrow(-1), label, arrow(1));
   const extra = options.includes("local")
     ? "local"
-    : id === "sudoku"
+    : options.includes("daily")
       ? "daily"
       : null;
   if (extra) {

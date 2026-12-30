@@ -1,3 +1,10 @@
+import {
+  challenges,
+  completion,
+  dailySeed,
+  refreshAtMidnight,
+} from "./platform/daily";
+import { dateKey } from "./platform/statistics";
 import { library, gamePath, type Slot } from "./platform/library";
 import { root, header, read, write, key, $ } from "./base";
 import {
@@ -47,6 +54,27 @@ function shortcut({ game, mode, slot }: Slot) {
       : modeName(id, mode);
   return `<a href="${root}${gamePath(id, mode)}"><span class="${color}"><img alt="" src="${root}${art}.svg"></span><strong>${title}</strong>${label ? "<small>" + label + "</small>" : ""}<b aria-hidden="true">▶</b></a>`;
 }
+function dailyPanel(progress: Slot[]) {
+  const seed = dailySeed(dateKey(new Date()));
+  let count = 0;
+  const items = challenges
+    .map((id) => {
+      const game = catalog.find((g) => g.id === id)!;
+      const done = completion(id, seed);
+      if (done) count++;
+      const active = progress.some(
+        (s) => s.game.id === id && s.mode === "daily",
+      );
+      const status = done
+        ? "✓ " + formatTime(done.seconds) + (done.assisted ? " · 提示" : "")
+        : active
+          ? "继续"
+          : "开始";
+      return `<a href="${root}${gamePath(id, "daily")}" data-daily="${id}" class="${done ? "completed" : ""}"><img src="${root}${game.art}.svg" alt=""><strong>${game.title}</strong><span>${status}</span></a>`;
+    })
+    .join("");
+  return `<section class="dailyPanel" aria-label="今日挑战"><h2>今日挑战 <small>${count}/${challenges.length}</small></h2>${items}</section>`;
+}
 function render() {
   header();
   $(".tools").insertAdjacentHTML(
@@ -62,6 +90,7 @@ function render() {
   $("main").insertAdjacentHTML(
     "beforeend",
     `
+ ${dailyPanel(progress)}
  ${progress.length ? `<section class="shelf"><div class="shelfHead"><h2>继续游戏</h2><button id="expand" aria-expanded="false" aria-controls="runs">全部进度 (${progress.length}) ↓</button></div><div id="runs">${progress.map(shortcut).join("")}</div></section>` : ""}
  <section class="wall"></section>
  <footer><span>进度保存在本机浏览器</span><a href="${root}credits/">关于小玩岛</a></footer>`,
@@ -82,6 +111,7 @@ function render() {
   function show(name: string) {
     const all = name === "全部",
       isRecent = name === "最近";
+    $(".dailyPanel").hidden = !all;
     if (shelf) shelf.hidden = !all;
     const games = isRecent
       ? recent.map((s) => s.game)
@@ -150,6 +180,7 @@ function render() {
   }
   show("全部");
 }
+refreshAtMidnight();
 render();
 window.onpageshow = (e) => {
   if (e.persisted) location.reload();
