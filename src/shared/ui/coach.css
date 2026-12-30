@@ -33,3 +33,14 @@
   font: 700 clamp(9px, 3vw, 14px) / 1 system-ui;
   pointer-events: none;
 }
+
+.reviewCoach canvas:not([hidden]) {
+  width: 100%;
+  display: block;
+}
+.reviewCoach ul {
+  max-height: 8rem;
+  overflow: auto;
+  text-align: left;
+  padding-inline-start: 1.2rem;
+}

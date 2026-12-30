@@ -13,6 +13,7 @@ module.exports = async ({ p, url, click }) => {
   const candidates = p.locator("#board [data-candidate]");
   await candidates.nth(4).waitFor();
   assert.equal(await candidates.count(), 5);
+  assert.match(await p.locator(".coachPanel ol").innerText(), /参考胜率/);
   await board.nth(112).click();
   await candidates.nth(4).waitFor();
   assert.equal(await board.nth(112).getAttribute("data-candidate"), null);
@@ -28,5 +29,15 @@ module.exports = async ({ p, url, click }) => {
     await board.nth(p).click();
   await p.waitForSelector('dialog[data-kind="result"][open]');
   assert.equal(await p.locator("dialog h2").textContent(), "黑方胜！");
+  await p
+    .locator("dialog")
+    .getByRole("button", { name: "复盘", exact: true })
+    .click();
+  await click("dialog .reviewCoach > button");
+  await p.locator("dialog .reviewCoach canvas").waitFor();
+  assert.match(
+    await p.locator("dialog .reviewCoach").innerText(),
+    /黑方参考胜率/,
+  );
   assert.deepEqual(await data(), before);
 };

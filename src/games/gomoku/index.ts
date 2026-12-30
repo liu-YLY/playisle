@@ -12,6 +12,7 @@ import {
   puzzles,
   undo,
 } from "./rules";
+import { reviewCoach } from "./review-coach";
 import type { GomokuReason } from "./analysis";
 import "../../shared/ui/coach.css";
 import "./style.css";
@@ -70,6 +71,7 @@ function openReview(back?: () => void) {
     }),
     back,
   );
+  if (coach) reviewCoach(moves, !!settings.restricted);
 }
 const dots = Array.from({ length: 225 }, (_, i) => {
   const b = document.createElement("button");

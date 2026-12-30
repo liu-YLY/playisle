@@ -119,8 +119,34 @@ function reason(option: Option, reply: Scan): GomokuReason {
   return "shape";
 }
 
-// Consistent, bounded search for the side to move. Each candidate gets a full
-// score under the same search limits, with up to two extra plies for forced blocks.
+function evaluate(
+  grid: number[],
+  stone: number,
+  restricted: boolean,
+  option: Option,
+): GomokuCandidate {
+  const { p, attack } = option;
+  if (attack >= winningShape) return { p, score: winScore - 1, reason: "win" };
+  grid[p] = stone;
+  const reply = scan(grid, 3 - stone, restricted);
+  // An independent search window keeps each candidate comparable.
+  const score =
+    0 - search(grid, 3 - stone, restricted, reply, 1, -Infinity, Infinity);
+  grid[p] = 0;
+  return { p, score, reason: reason(option, reply) };
+}
+
+export function analyzeMove(moves: number[], restricted: boolean, at: number) {
+  const grid = cells(moves);
+  if (line(grid, moves[moves.length - 1])) return undefined;
+  const stone = 1 + (moves.length % 2);
+  const option = scan(grid, stone, restricted).options.find(
+    ({ p }) => p === at,
+  );
+  return option && evaluate(grid, stone, restricted, option);
+}
+
+// Each candidate uses the same search limits, with extra plies for forced blocks.
 export function analyze(
   moves: number[],
   restricted = false,
@@ -128,22 +154,10 @@ export function analyze(
   const grid = cells(moves);
   if (line(grid, moves[moves.length - 1])) return [];
   const stone = 1 + (moves.length % 2);
-  const root = scan(grid, stone, restricted);
-  const ranked = root.options
-    .sort(byOrder)
+  return scan(grid, stone, restricted)
+    .options.sort(byOrder)
     .slice(0, rootWidth)
-    .map((option) => {
-      const { p, attack } = option;
-      if (attack >= winningShape)
-        return { p, score: winScore - 1, reason: "win" as const };
-      grid[p] = stone;
-      const reply = scan(grid, 3 - stone, restricted);
-      // An independent search window keeps each score comparable, including moves
-      // that would be pruned as soon as they lost to the current best root move.
-      const score =
-        0 - search(grid, 3 - stone, restricted, reply, 1, -Infinity, Infinity);
-      grid[p] = 0;
-      return { p, score, reason: reason(option, reply) };
-    });
-  return ranked.sort((a, b) => b.score - a.score).slice(0, 5);
+    .map((option) => evaluate(grid, stone, restricted, option))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
 }
