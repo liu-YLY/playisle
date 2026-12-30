@@ -95,3 +95,48 @@ test("incremental patterns match board rules on play, undo and another branch", 
     );
   }
 });
+
+test("sixth dan keeps lower-ranked fours when checking an opponent's forced win", (t) => {
+  const moves = [
+    112, 176, 151, 167, 182, 68, 40, 22, 36, 192, 99, 123, 121, 124, 39, 62, 55,
+    128, 117, 31, 87, 153, 110, 186, 35, 71, 185, 183, 51,
+  ];
+  const board = cells([...moves, 125]);
+  const winningPoints = (stone) => {
+    const points = [];
+    for (const [at, value] of board.entries()) {
+      if (value) continue;
+      board[at] = stone;
+      if (line(board, at)) points.push(at);
+      board[at] = 0;
+    }
+    return points;
+  };
+  for (const [attack, replies] of [
+    [38, [37]],
+    [83, [67]],
+    [41, [42]],
+    [69, [27, 97]],
+  ]) {
+    board[attack] = 1;
+    assert.deepEqual(winningPoints(2), []);
+    assert.deepEqual(winningPoints(1), replies);
+    if (replies.length === 1) board[replies[0]] = 2;
+  }
+
+  // Stop after a completed depth regardless of the machine's wall clock.
+  let now = 0;
+  let depth = 0;
+  t.mock.method(performance, "now", () => now);
+  const move = expertMove(moves, false, {
+    tier: 6,
+    budgetMs: 1000,
+    report(iteration) {
+      depth = iteration.depth;
+      if (depth === 4) now = 1000;
+    },
+  });
+  assert.equal(depth, 4);
+  assert(validMoves([...moves, move]));
+  assert.notEqual(move, 125);
+});
