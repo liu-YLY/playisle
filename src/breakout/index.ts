@@ -1,3 +1,4 @@
+import { progressRules } from "../platform/progress";
 import { page } from "../game";
 import { read, key, tone, $ } from "../base";
 import {
@@ -70,13 +71,17 @@ function update() {
     "砖块 " + run.remaining.filter(Boolean).length + " / 40";
   serve.hidden = run.active || finished;
   serve.textContent = run.lives === 3 ? "▶ 发球" : "▶ 再次发球";
-  ui.update(run.score, finished ? null : run, true);
+  ui.update(
+    run.score,
+    finished || !progressRules.breakout.started(run) ? null : run,
+    true,
+  );
 }
 function suspend() {
   cancelAnimationFrame(frame);
   frame = 0;
   held.clear();
-  if (!finished && (run.active || run.lives < 3)) update();
+  if (!finished && progressRules.breakout.started(run)) update();
 }
 function resume() {
   if (frame || finished || ui.blocked() || (!run.active && !held.size)) return;
@@ -164,4 +169,4 @@ window.onkeyup = (e) => held.delete(e.key);
 window.onblur = () => held.clear();
 update();
 paint();
-if (saved) ui.resume(run.active || run.lives < 3);
+if (saved && progressRules.breakout.started(run)) ui.resume();

@@ -78,7 +78,7 @@ const assert = require("node:assert/strict");
         resume,
         mobile,
       });
-      await click(".mint");
+      await click(".wall .mint a");
       await p.waitForSelector("#start");
       await snap("snake");
       await click("#start");
@@ -114,7 +114,7 @@ const assert = require("node:assert/strict");
       await resume();
       await p.waitForSelector("#start:visible");
       await click(".homeLink");
-      await click(".blue");
+      await click(".wall .blue a");
       await p.waitForSelector(".mineGrid");
       await snap("mines");
       const first = ".mineGrid button:first-child";
@@ -154,7 +154,7 @@ const assert = require("node:assert/strict");
       await click(".mineGrid button:nth-child(" + (mine + 1) + ")");
       assert.match(await text("dialog h2"), /地雷/);
       await click("dialog button:last-child");
-      await click(".coral");
+      await click(".wall .coral a");
       await p.waitForSelector(".fifteen");
       await snap("fifteen");
       await save("fifteen", {
@@ -172,7 +172,7 @@ const assert = require("node:assert/strict");
       assert.equal(await run("fifteen"), null);
       await click("dialog button:last-child");
 
-      await click(".purple");
+      await click(".wall .purple a");
       await p.waitForSelector(".occupied");
       await snap("cat");
       await click("#board button:enabled >> nth=0");
@@ -212,7 +212,7 @@ const assert = require("node:assert/strict");
       await p.waitForSelector("dialog[open]");
       assert.match(await text("dialog h2"), /溜走/);
       await click("dialog button:last-child");
-      await click(".yellow");
+      await click(".wall .yellow a");
       await p.waitForSelector(".tile");
       await save("2048", {
         cells: [2, 2, 2, 2, 8, 4, 16, 32, 0, 8, 32, 64, 0, 0, 2, 4],
@@ -290,6 +290,7 @@ const assert = require("node:assert/strict");
         assert.equal(response.status(), 200);
         assert.match(await response.text(), /Permission is hereby granted/);
       }
+      await require("./v12a.cjs")({ p, click, text, snap, url, resume });
       console.log("passed", width);
       await context.close();
     }

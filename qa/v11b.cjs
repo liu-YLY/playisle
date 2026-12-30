@@ -6,7 +6,7 @@ module.exports = async ({ p, click, text, snap, url, resume }) => {
   };
   const dot = (i) => "#board button:nth-child(" + (i + 1) + ")";
   const mode = (m) => '.modeBar a[href="?mode=' + m + '"]';
-  await click(".peach");
+  await click(".wall .peach a");
   await p.waitForSelector(".gomoku");
   await click(dot(112));
   await click("#undo");
@@ -50,7 +50,7 @@ module.exports = async ({ p, click, text, snap, url, resume }) => {
   await click(dot(170));
   assert.match(await text("dialog h2"), /黑方胜/);
   await click("dialog button:last-child");
-  await click(".lime");
+  await click(".wall .lime a");
   await p.waitForSelector(".sudoku");
   const blank = "#board button:not(.given)";
   await click(blank + " >> nth=0");

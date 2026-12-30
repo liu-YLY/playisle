@@ -1,3 +1,4 @@
+import { slots } from "./library.ts";
 import { levels, replay, won } from "../sokoban/rules.ts";
 import { validBoard } from "../bubbles/rules.ts";
 import { validMoves } from "../gomoku/rules.ts";
@@ -165,6 +166,13 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
     );
   },
 };
+function uniqueList(allowed: string[]) {
+  return (v: unknown) =>
+    Array.isArray(v) &&
+    v.length <= allowed.length &&
+    new Set(v).size === v.length &&
+    v.every((item) => allowed.includes(item));
+}
 const checks = new Map<string, (v: unknown) => boolean>([
   [
     key("sokoban", "records"),
@@ -181,6 +189,8 @@ const checks = new Map<string, (v: unknown) => boolean>([
           r.pushes > 0,
       ),
   ],
+  ["favorites", uniqueList(catalog.map((g) => g.id))],
+  ["playOrder", uniqueList(slots.map((s) => s.slot))],
   ["dark", bool],
   ["muted", bool],
   ["recent", (v) => catalog.some((g) => g.id === v)],

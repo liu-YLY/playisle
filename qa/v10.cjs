@@ -21,7 +21,7 @@ module.exports = async function checkV1({
     );
   await click('nav button:text-is("棋类")');
   assert.equal(await p.locator(".wall a").count(), 2);
-  await click(".gold");
+  await click(".wall .gold a");
   await p.waitForSelector(".legend");
   const coins = () => p.locator("#board .red,#board .gold").count();
   const column = (n) => board + ":nth-child(" + n + ")";
@@ -50,7 +50,7 @@ module.exports = async function checkV1({
   const cells = Array(42).fill(0);
   cells.splice(35, 7, 1, 1, 1, 0, 2, 2, 2);
   await save("connect-four", { cells, moves: 6 });
-  await click(".gold");
+  await click(".wall .gold a");
   await resume();
   await click(column(4));
   assert.match(await text("dialog h2"), /你赢/);
@@ -59,7 +59,7 @@ module.exports = async function checkV1({
   await p.waitForSelector(".pink");
   const deck = Array.from({ length: 16 }, (_, n) => n % 8);
   await save("memory", { deck, attempts: 0, matched: [], ms: 0 });
-  await click(".pink");
+  await click(".wall .pink a");
   await resume();
   await click(column(1));
   await click(column(1));
@@ -74,7 +74,7 @@ module.exports = async function checkV1({
   assert.equal(await p.locator(".shown").count(), 0);
   await home();
   await save("memory", { deck, attempts: 0, matched: [], ms: 0 });
-  await click(".pink");
+  await click(".wall .pink a");
   await resume();
   for (let i = 1; i <= 8; i++) {
     await click(column(i));
@@ -91,7 +91,7 @@ module.exports = async function checkV1({
   assert.match(await text("dialog h2"), /全部配对/);
   assert.equal(await text("#best"), "8");
   await click("dialog button:last-child");
-  await click(".aqua");
+  await click(".wall .aqua a");
   await p.waitForSelector("#serve");
   await snap("breakout");
   await click("#serve");
@@ -131,7 +131,7 @@ module.exports = async function checkV1({
     remaining,
     score: 390,
   });
-  await click(".aqua");
+  await click(".wall .aqua a");
   await resume();
   await p.waitForSelector("dialog[open]");
   assert.match(await text("dialog h2"), /清空/);

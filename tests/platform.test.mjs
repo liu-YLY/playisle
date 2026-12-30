@@ -1,3 +1,5 @@
+import { library, played } from "../src/platform/library.ts";
+import { progressRules } from "../src/platform/progress.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -86,4 +88,85 @@ test("count only active segments and assign time to local calendar days", () => 
   recordSegment(s, 500, true, new Date(2026, 0, 2, 1, 5));
   assert.equal(s.rounds, 1);
   assert.equal(totals(s), 3500);
+});
+
+const v11c = parseBackup(
+  readFileSync(new URL("./fixtures/v11c.json", import.meta.url), "utf8"),
+);
+test("Legacy saves retain separate difficulty slots; browsing, completion and expired puzzles do not create shortcuts", () => {
+  const s = store(legacy);
+  globalThis.localStorage = s;
+  try {
+    assert.equal(library().progress.length, 9);
+    assert.equal(library().progress[0].game.id, "fifteen");
+    for (const k of Object.keys(legacy)) s.removeItem(k);
+    for (const [k, v] of Object.entries(v11c.data))
+      s.setItem("arcade:v1:" + k, JSON.stringify(v));
+    assert.deepEqual(
+      library().progress.map((s) => s.slot),
+      [
+        "sokoban:classic:run",
+        "bubbles:classic:run",
+        "gomoku:hard:run",
+        "gomoku:dan1:run",
+        "gomoku:local:run",
+      ],
+    );
+    assert.deepEqual(snapshot(s).data, v11c.data);
+    played("gomoku", "dan1");
+    played("bubbles");
+    played("gomoku", "hard");
+    assert.deepEqual(
+      library().recent.map((s) => s.game.id),
+      ["gomoku", "bubbles", "sokoban"],
+    );
+    s.removeItem("arcade:v1:gomoku:hard:run");
+    s.setItem("arcade:v1:sudoku:daily:run", JSON.stringify({ seed: 20010101 }));
+    assert.deepEqual(
+      library().progress.map((s) => s.slot),
+      [
+        "bubbles:classic:run",
+        "gomoku:dan1:run",
+        "sokoban:classic:run",
+        "gomoku:local:run",
+      ],
+    );
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+test("Collections and play order survive export, replacement with older saves and undo", () => {
+  const s = store(legacy);
+  const extra = {
+    favorites: ["sokoban", "gomoku"],
+    playOrder: ["gomoku:dan1:run", "gomoku:hard:run"],
+  };
+  const before = { ...v11c, data: { ...v11c.data, ...extra } };
+  restore(s, parseBackup(JSON.stringify(before)), snapshot(s));
+  assert.deepEqual(snapshot(s).data, before.data);
+  restore(s, v11c, snapshot(s));
+  assert.deepEqual(snapshot(s).data, v11c.data);
+  restore(s, previousBackup(s), snapshot(s));
+  assert.deepEqual(snapshot(s).data, before.data);
+  for (const invalid of [
+    { favorites: ["gone"] },
+    { favorites: ["snake", "snake"] },
+    { playOrder: ["gomoku:unknown:run"] },
+    { playOrder: ["sudoku:daily:best"] },
+  ]) {
+    assert.throws(() =>
+      parseBackup(JSON.stringify({ ...before, data: invalid })),
+    );
+  }
+});
+
+test("A fresh 2048 board is hidden but an unscored slide and a flagged minefield are progress", () => {
+  const initial = { score: 0, cells: [2, 4, ...Array(14).fill(0)] };
+  assert.equal(progressRules["2048"].started(initial), false);
+  initial.cells[2] = 2;
+  assert.equal(progressRules["2048"].started(initial), true);
+  const field = { mines: [], flags: Array(81).fill(false) };
+  assert.equal(progressRules.minesweeper.started(field), false);
+  field.flags[8] = true;
+  assert.equal(progressRules.minesweeper.started(field), true);
 });

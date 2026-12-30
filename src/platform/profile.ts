@@ -1,4 +1,5 @@
-import { hasRun as canContinue } from "./daily";
+import { gamePath } from "./library";
+import { hasRun as canContinue } from "./progress";
 import { header, $, root } from "../base";
 import { read, key } from "./storage";
 import { dateKey, overview, totals } from "./statistics";
@@ -63,10 +64,9 @@ function entry(g: (typeof rows)[number]) {
     .map((m) => {
       const { mode, rounds } = m;
       const hasRun = canContinue(g.id, mode);
-      const levels = g.modes.length > 1;
+
       const label = modeName(g.id, mode);
-      const link =
-        root + "play/" + g.id + "/" + (levels ? "?mode=" + mode : "");
+      const link = root + gamePath(g.id, mode);
       return `<a class="record" href="${link}"><div><strong>${label} ${result(g.id, g.metric, mode)}</strong><small>${rounds} 局 · ${duration(totals(m))}</small></div><span class="${hasRun ? "resume" : ""}">${hasRun ? "继续" : "开玩"} ↗</span></a>`;
     })
     .join("");

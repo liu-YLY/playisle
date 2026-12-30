@@ -1,3 +1,4 @@
+import { progressRules } from "../platform/progress";
 import { page } from "../game";
 import { read, write, key, $, tone } from "../base";
 import { formatTime } from "../catalog";
@@ -74,13 +75,13 @@ function cancel() {
 function pause() {
   cancel();
   clock.stop();
-  if (!over && (run.mines.length || run.flags.some(Boolean))) persist();
+  if (!over && progressRules.minesweeper.started(run)) persist();
 }
 function persist() {
   run.ms = clock.time();
   ui.update(
     over ? Math.max(1, Math.ceil(run.ms / 1000)) : Math.floor(run.ms / 1000),
-    over ? null : run,
+    over || !progressRules.minesweeper.started(run) ? null : run,
     false,
   );
 }
@@ -95,6 +96,7 @@ function reset() {
 }
 function mark(i: number) {
   if (over || run.open[i] || ui.blocked()) return;
+  ui.track();
   run.flags[i] = !run.flags[i];
   tone();
   paint();
@@ -187,4 +189,5 @@ function paint(hit = -1) {
 clock.reset(run.ms);
 setMark(false);
 paint();
-if (saved) ui.resume(run.mines.length > 0);
+if (saved && progressRules.minesweeper.started(run))
+  ui.resume(run.mines.length > 0);

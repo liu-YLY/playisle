@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 module.exports = async function ({ p, click, text, snap, url, resume, save }) {
   await p.goto(url);
-  await click(".apricot");
+  await click(".wall .apricot a");
   await p.waitForSelector(".pad button");
   await snap("sokoban");
   await click('[aria-label="左"]');
@@ -18,7 +18,7 @@ module.exports = async function ({ p, click, text, snap, url, resume, save }) {
   await p.locator("select").selectOption("29");
   await snap("warehouse");
   await click(".homeLink");
-  await click(".sky");
+  await click(".wall .sky a");
   await p.waitForSelector("canvas");
   await snap("bubbles");
   await click("canvas");

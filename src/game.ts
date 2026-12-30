@@ -1,3 +1,4 @@
+import { played } from "./platform/library";
 import { session } from "./platform/statistics";
 import { root, header, key, read, write, $ } from "./base";
 import { catalog, formatTime, type Game } from "./catalog";
@@ -21,16 +22,27 @@ export function page(
   const storageKey = (k: string) => key(id, k, options.mode);
 
   const stats = session(id, options.mode);
+  let tracked = false;
   function restart() {
     stats.reset();
     newGame();
   }
   function suspend() {
+    tracked = false;
     stats.pause();
     options.suspend?.();
   }
+  function track() {
+    if (!tracked) {
+      played(id, options.mode);
+      tracked = true;
+    }
+  }
+  function start() {
+    track();
+    stats.start();
+  }
   header(true);
-  write("recent", id);
   let best = read(storageKey("best"), 0);
   $("main").insertAdjacentHTML(
     "beforeend",
@@ -122,7 +134,8 @@ export function page(
   };
   return {
     pause,
-    start: stats.start,
+    start,
+    track,
     finish: stats.finish,
     restart,
     board: $("#board"),
@@ -131,6 +144,7 @@ export function page(
     resume(started = true) {
       function proceed() {
         close();
+        track();
         if (started) stats.start();
       }
       ask(
