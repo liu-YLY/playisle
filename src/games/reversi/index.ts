@@ -1,6 +1,7 @@
 import { computerTurn } from "../../platform/computer-turn";
 import { coachPanel } from "../../shared/ui/coach";
 import { page } from "../../shared/ui/game";
+import { thinkingControl } from "../../shared/ui/thinking";
 import { $, key, read, tone, write } from "../../shared/ui/base";
 import { match, review, type Settings } from "../../shared/ui/board-match";
 import { choose, depths } from "./ai";
@@ -46,6 +47,13 @@ const ui = page(
   },
 );
 mount(ui, cancel, () => moves.length > 0);
+const limit =
+  !puzzle && mode === "master"
+    ? thinkingControl(() => {
+        computer.cancel();
+        schedule();
+      })
+    : undefined;
 ui.board.insertAdjacentHTML(
   "beforebegin",
   '<div class="tally"><b id="black"></b><span id="record"></span><b id="white"></b></div>',
@@ -157,11 +165,12 @@ function schedule() {
       const ai = new Worker(new URL("./ai.worker.ts", import.meta.url), {
         type: "module",
       });
-      ai.postMessage({ state, mode });
+      ai.postMessage({ state, mode, budgetMs: limit?.engineMs() });
       return ai;
     },
     (at) => put(state.options.find((m) => m.at === at)!),
     () => choose(state, depths[mode] > 2 ? "classic" : mode),
+    limit?.turnMs(),
   );
 }
 function paint(move?: Move) {

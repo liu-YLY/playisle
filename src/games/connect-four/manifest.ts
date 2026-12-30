@@ -17,6 +17,7 @@ export const manifest = {
     advanced: "进阶",
     hard: "困难",
     expert: "专家",
+    master: "大师",
     local: "双人",
   },
 } as const satisfies GameManifest;
