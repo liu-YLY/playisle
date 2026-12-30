@@ -9,6 +9,14 @@ export const catalog = [
     metric: "moves",
   },
   {
+    id: "reversi",
+    title: "黑白棋",
+    art: "reversi",
+    category: "棋类",
+    color: "seafoam",
+    metric: "wins",
+  },
+  {
     id: "bubbles",
     title: "彩虹泡泡",
     art: "bubbles",
@@ -104,6 +112,15 @@ export function formatTime(seconds: number) {
     .join(":");
 }
 
+const aiLevels = {
+  intro: "入门",
+  easy: "简单",
+  casual: "轻松",
+  classic: "普通",
+  advanced: "进阶",
+  hard: "困难",
+  expert: "专家",
+};
 export const modeLabels: Partial<Record<Game, Record<string, string>>> = {
   minesweeper: { classic: "初级", medium: "中级" },
   gomoku: {
@@ -119,15 +136,8 @@ export const modeLabels: Partial<Record<Game, Record<string, string>>> = {
     dan4: "四段",
     local: "双人",
   },
-  "connect-four": {
-    intro: "入门",
-    easy: "简单",
-    casual: "轻松",
-    classic: "普通",
-    advanced: "进阶",
-    hard: "困难",
-    expert: "专家",
-  },
+  "connect-four": aiLevels,
+  reversi: { ...aiLevels, casual: "休闲", local: "双人" },
   sudoku: {
     intro: "入门",
     easy: "简单",

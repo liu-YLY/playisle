@@ -20,7 +20,7 @@ module.exports = async function checkV1({
       id,
     );
   await click('nav button:text-is("棋类")');
-  assert.equal(await p.locator(".wall a").count(), 2);
+  assert.equal(await p.locator(".wall a").count(), 3);
   await click(".wall .gold a");
   await p.waitForSelector(".legend");
   const coins = () => p.locator("#board .red,#board .gold").count();
