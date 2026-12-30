@@ -1,5 +1,5 @@
-import { hasRun } from "./platform/daily";
-import { root, header, read, key, $ } from "./base";
+import { library, gamePath, type Slot } from "./platform/library";
+import { root, header, read, write, key, $ } from "./base";
 import {
   catalog,
   modeName,
@@ -8,11 +8,17 @@ import {
   type Game,
 } from "./catalog";
 import "./home.css";
-function card(game: (typeof catalog)[number], index: number) {
+function card(
+  game: (typeof catalog)[number],
+  index: number,
+  favorites: Game[],
+  progress: Slot[],
+  selected?: string,
+) {
   const { id, title, art, color, metric } = game;
-  const mode = read<string>(id + ":mode", defaultMode(id));
+  const mode = selected ?? read<string>(id + ":mode", defaultMode(id));
   const best = read(key(id, "best", mode), 0);
-  const saved = hasRun(id, mode);
+  const saved = progress.some((s) => s.game.id === id && s.mode === mode);
   const record =
     metric === "levels"
       ? "通关 " + best + " 关"
@@ -28,8 +34,18 @@ function card(game: (typeof catalog)[number], index: number) {
               ? "最少 " + best + " 步"
               : "最高 " + best + " 分";
   const tag = saved ? "继续游戏" : index === 0 ? "★ 本期推荐" : "";
-  return `<a class="card ${color}" href="${root}play/${id}/">${tag ? '<span class="tag">' + tag + "</span>" : ""}
- <img src="${root}${art}.svg" alt=""><div><h2>${title}</h2>${best ? "<p>" + record + "</p>" : index === 0 ? "<p>堵住出路，别让小猫溜走！</p>" : ""}</div><b>↗</b></a>`;
+  const favorite = favorites.includes(id);
+  return `<div class="card ${color}"><a href="${root}${gamePath(id, selected)}">${tag ? '<span class="tag">' + tag + "</span>" : ""}
+ <img src="${root}${art}.svg" alt=""><div><h2>${title}</h2>${best ? "<p>" + record + "</p>" : index === 0 ? "<p>堵住出路，别让小猫溜走！</p>" : ""}</div><b>↗</b></a>
+ <button data-favorite="${id}" aria-pressed="${favorite}" aria-label="收藏${title}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21S2 15 2 8.5C2 3 9 1 12 6c3-5 10-3 10 2.5C22 15 12 21 12 21Z"/></svg></button></div>`;
+}
+function shortcut({ game, mode, slot }: Slot) {
+  const { title, id, art, color } = game;
+  const label =
+    id === "sokoban"
+      ? "第 " + (read(slot, { level: 0 }).level + 1) + " 关"
+      : modeName(id, mode);
+  return `<a href="${root}${gamePath(id, mode)}"><span class="${color}"><img alt="" src="${root}${art}.svg"></span><strong>${title}</strong>${label ? "<small>" + label + "</small>" : ""}<b aria-hidden="true">▶</b></a>`;
 }
 function render() {
   header();
@@ -37,24 +53,60 @@ function render() {
     "afterbegin",
     `<a class="profileLink" href="${root}stats/">我的战绩</a>`,
   );
-  const recent = catalog.find(
-    (g) => g.id === read<Game | null>("recent", null),
-  );
+  const { recent, progress } = library();
+  let favorites = read<Game[]>("favorites", []);
   $(".tools").insertAdjacentHTML(
     "beforebegin",
     '<nav aria-label="游戏分类"></nav>',
   );
   $("main").insertAdjacentHTML(
     "beforeend",
-    `<section class="wall"></section>
-  <footer>${recent ? `<a href="${root}play/${recent.id}/">最近玩过 · ${recent.title} ↗</a>` : "<span>进度保存在本机浏览器</span>"}<a href="${root}credits/">关于小玩岛</a></footer>`,
+    `
+ ${progress.length ? `<section class="shelf"><div class="shelfHead"><h2>继续游戏</h2><button id="expand" aria-expanded="false" aria-controls="runs">全部进度 (${progress.length}) ↓</button></div><div id="runs">${progress.map(shortcut).join("")}</div></section>` : ""}
+ <section class="wall"></section>
+ <footer><span>进度保存在本机浏览器</span><a href="${root}credits/">关于小玩岛</a></footer>`,
   );
   const wall = $(".wall");
-  function show(category: string) {
-    const all = category === "全部";
+  const shelf = document.querySelector<HTMLElement>(".shelf");
+  if (shelf) {
+    const expand = $("#expand");
+    expand.hidden = progress.length <= 3;
+    expand.onclick = () => {
+      const open = shelf.classList.toggle("expanded");
+      expand.setAttribute("aria-expanded", String(open));
+      expand.textContent = open
+        ? "收起 ↑"
+        : "全部进度 (" + progress.length + ") ↓";
+    };
+  }
+  function show(name: string) {
+    const all = name === "全部",
+      isRecent = name === "最近";
+    if (shelf) shelf.hidden = !all;
+    const games = isRecent
+      ? recent.map((s) => s.game)
+      : catalog.filter(
+          (g) =>
+            all ||
+            g.category === name ||
+            (name === "收藏" && favorites.includes(g.id)),
+        );
     wall.classList.toggle("featured", all);
-    const list = catalog.filter((g) => all || g.category === category);
-    wall.innerHTML = list.map((g, i) => card(g, all ? i : -1)).join("");
+    wall.innerHTML = games
+      .map((g, i) =>
+        card(
+          g,
+          all ? i : -1,
+          favorites,
+          progress,
+          isRecent ? recent[i].mode : undefined,
+        ),
+      )
+      .join("");
+    if (!games.length) {
+      wall.innerHTML = `<div class="empty"><h2>${isRecent ? "还没有游玩记录" : "还没有收藏"}</h2><p>${isRecent ? "玩过的游戏会按最近游玩的顺序出现在这里。" : "点游戏卡片右上角的爱心，就能在这里找到它。"}</p><button>去选游戏</button></div>`;
+      $(".empty button").onclick = () => show("全部");
+    }
     if (all) {
       wall.insertAdjacentHTML(
         "beforeend",
@@ -63,26 +115,42 @@ function render() {
       $(".dice").onclick = () =>
         location.assign(
           root +
-            "play/" +
-            catalog[Math.floor(Math.random() * catalog.length)].id +
-            "/",
+            gamePath(catalog[Math.floor(Math.random() * catalog.length)].id),
         );
     }
+    wall.querySelectorAll<HTMLButtonElement>("[data-favorite]").forEach((b) => {
+      b.onclick = () => {
+        const id = b.dataset.favorite as Game;
+        favorites = read<Game[]>("favorites", []);
+        const add = !favorites.includes(id);
+        favorites = add
+          ? [id, ...favorites]
+          : favorites.filter((g) => g !== id);
+        write("favorites", favorites);
+        b.setAttribute("aria-pressed", String(add));
+        if (name === "收藏") show(name);
+      };
+    });
     document
       .querySelectorAll("nav button")
       .forEach((b) =>
-        b.setAttribute("aria-pressed", String(b.textContent === category)),
+        b.setAttribute("aria-pressed", String(b.textContent === name)),
       );
   }
-  for (const name of ["全部", ...new Set(catalog.map((g) => g.category))]) {
-    const button = document.createElement("button");
-    button.textContent = name;
-    button.onclick = () => show(name);
-    $("nav").append(button);
+  for (const name of [
+    "全部",
+    ...new Set(catalog.map((g) => g.category)),
+    "收藏",
+    "最近",
+  ]) {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.onclick = () => show(name);
+    $("nav").append(b);
   }
   show("全部");
 }
 render();
 window.onpageshow = (e) => {
-  if (e.persisted) render();
+  if (e.persisted) location.reload();
 };

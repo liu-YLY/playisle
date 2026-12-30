@@ -1,3 +1,4 @@
+import { progressRules } from "../platform/progress";
 import { better } from "../records";
 import { page } from "../game";
 import { read, write, key, $, tone } from "../base";
@@ -43,7 +44,7 @@ const clock = stopwatch($("#time"));
 const timeKey = key("fifteen", "bestTime");
 function save() {
   run.ms = clock.time();
-  ui.update(run.steps, run, false);
+  ui.update(run.steps, progressRules.fifteen.started(run) ? run : null, false);
 }
 const buttons = Array.from({ length: 15 }, (_, i) => {
   const b = document.createElement("button");
@@ -108,7 +109,7 @@ window.onkeydown = (e) => {
 };
 clock.reset(run.ms);
 draw();
-if (saved) {
+if (saved && progressRules.fifteen.started(run)) {
   save();
-  ui.resume(run.steps > 0);
+  ui.resume();
 }

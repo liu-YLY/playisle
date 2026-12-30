@@ -1,3 +1,4 @@
+import { progressRules } from "../platform/progress";
 import { page } from "../game";
 import { root, $, read, key, tone } from "../base";
 import { trap, newCat, type CatState } from "./rules.ts";
@@ -51,7 +52,13 @@ function draw(outcome = "playing") {
   kitten.style.top = ((Math.floor(cat / 11) + 0.5) * 100) / 11 + "%";
   undo.disabled = !run.previous;
   $("#tip").textContent = tip;
-  ui.update(steps, outcome === "playing" ? run : null, outcome === "win");
+  ui.update(
+    steps,
+    outcome === "playing" && progressRules["catch-cat"].started(run)
+      ? run
+      : null,
+    outcome === "win",
+  );
 }
 function move(n: number) {
   if (locked || ui.blocked()) return;
@@ -87,4 +94,4 @@ undo.onclick = () => {
   }
 };
 draw();
-if (save) ui.resume(run.current.steps > 0);
+if (save && progressRules["catch-cat"].started(run)) ui.resume();

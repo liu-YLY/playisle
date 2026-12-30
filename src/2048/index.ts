@@ -1,3 +1,4 @@
+import { progressRules } from "../platform/progress";
 import { page } from "../game";
 import { read, key, tone } from "../base";
 import { slide, spawn, stuck, type Direction } from "./rules.ts";
@@ -42,7 +43,11 @@ function draw(merged: number[] = [], added = -1, origins: number[] = []) {
     }),
   );
   const over = stuck(run.cells);
-  ui.update(run.score, over ? null : run, true);
+  ui.update(
+    run.score,
+    over || !progressRules["2048"].started(run) ? null : run,
+    true,
+  );
   if (over)
     ui.end(
       "没有空位了",
@@ -116,5 +121,4 @@ board.onpointerup = (e) => {
   );
 };
 draw();
-if (save && !ui.blocked())
-  ui.resume(run.score > 0 || run.cells.filter(Boolean).length > 2);
+if (save && !ui.blocked() && progressRules["2048"].started(run)) ui.resume();

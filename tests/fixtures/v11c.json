@@ -1,0 +1,29 @@
+{
+  "format": "playisle",
+  "version": 1,
+  "createdAt": "2026-12-30T00:00:00.000Z",
+  "data": {
+    "recent": "sokoban",
+    "sokoban:classic:run": { "level": 1, "path": "U" },
+    "sokoban:classic:records": { "0": { "steps": 1, "pushes": 1 } },
+    "sokoban:classic:best": 1,
+    "bubbles:classic:run": {
+      "grid": [1, 1, 2, 2, 3, 3, 4, 4, 5, 5],
+      "score": 30,
+      "offset": 0,
+      "combo": 1,
+      "current": 2,
+      "next": 3,
+      "shots": 2
+    },
+    "gomoku:mode": "normal",
+    "gomoku:hard:run": { "moves": [112, 113] },
+    "gomoku:dan1:run": { "moves": [110, 111] },
+    "gomoku:local:run": {
+      "moves": [110, 96, 111, 112, 125, 98, 140, 80, 155, 109]
+    },
+    "catch-cat:classic:run": {
+      "current": { "cat": 60, "walls": [12, 24], "steps": 0 }
+    }
+  }
+}
