@@ -1,0 +1,120 @@
+.game.linkup {
+  width: min(100%, 550px, max(350px, calc(100dvh - 385px)));
+}
+.game.linkup:has(.tall) {
+  width: min(100%, 490px, max(350px, calc(78dvh - 290px)));
+}
+.linkBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 3px 10px;
+  font-size: 14px;
+}
+.linkBar span {
+  font-size: 13px;
+  font-weight: 700;
+}
+.linkBar button {
+  background: var(--yellow);
+  color: var(--ink);
+  padding: 6px 16px;
+}
+.linkup #board {
+  display: block;
+  aspect-ratio: calc(var(--cols) + 1) / calc(var(--rows) + 1);
+  border-radius: 19px;
+  background:
+    radial-gradient(#fff4 1px, transparent 1.5px) 0 0/17px 17px,
+    linear-gradient(#55d6cc, #309aae);
+  overflow: hidden;
+  touch-action: manipulation;
+}
+.tiles {
+  position: absolute;
+  inset: calc(50% / (var(--rows) + 1)) calc(50% / (var(--cols) + 1));
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
+}
+.tiles button {
+  margin: 0.45cqw;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #fff9e6;
+  border: clamp(1.5px, 0.45cqw, 2.5px) solid #252139;
+  border-radius: 2cqw;
+  box-shadow: 0 0.46cqw #252139;
+  position: relative;
+  transform: none;
+}
+.tiles button:enabled:hover {
+  background: #fff1bc;
+}
+.tiles button svg {
+  position: absolute;
+  width: 90%;
+  height: 90%;
+}
+.tiles button:disabled {
+  visibility: hidden;
+}
+.tiles button[aria-pressed="true"],
+.tiles .suggest {
+  background: #ffe35f;
+  box-shadow:
+    inset 0 0 0 0.65cqw #ff9e22,
+    0 0.4cqw #292038;
+  transform: translateY(-2px);
+}
+.tiles .pop {
+  animation: popTile 0.25s both;
+}
+@keyframes popTile {
+  40% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+}
+.linkup .route {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke: #252139;
+  stroke-width: 0.145;
+}
+.route polyline + polyline {
+  stroke: #ffec4e;
+  stroke-width: 0.085;
+}
+.linkup #tip {
+  margin: 16px 0;
+  font-size: 14px;
+}
+@media (max-width: 370px) {
+  .linkup h1 {
+    font-size: 21px;
+  }
+  .linkBar span {
+    font-size: 12px;
+  }
+  .linkBar button {
+    padding: 6px 10px;
+  }
+}
+@media (min-width: 701px) {
+  body:has(.linkup) header {
+    height: 74px;
+  }
+}

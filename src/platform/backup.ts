@@ -1,3 +1,5 @@
+import { layouts } from "../memory/rules.ts";
+import { validCells } from "../linkup/rules.ts";
 import { stuck } from "../2048/rules.ts";
 import { winner } from "../connect-four/rules.ts";
 import { validRun as validReversi } from "../reversi/rules.ts";
@@ -85,24 +87,31 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
     d.tiles.length === 16 &&
     count(d.steps) &&
     millis(d.ms),
-  memory(d) {
+  memory(d, mode) {
     const { deck, matched } = d;
+    const { cols, rows, group, limit } = layouts[mode];
+    const size = cols * rows;
     if (
       !Array.isArray(deck) ||
-      deck.length !== 16 ||
-      !deck.every((v) => index(v, 8)) ||
-      !positions(matched, 16) ||
-      matched.length === 16
+      deck.length !== size ||
+      !positions(matched, size) ||
+      matched.length === size ||
+      !count(d.attempts)
     )
       return false;
+    const misses = d.attempts - matched.length / group;
     return (
-      new Set(deck).size === 8 &&
-      deck.every((v) => deck.filter((x) => x === v).length === 2) &&
-      matched.every((i) =>
-        matched.some((j) => j !== i && deck[j] === deck[i]),
+      misses >= 0 &&
+      (!limit || misses < limit) &&
+      millis(d.ms) &&
+      deck.every(
+        (v) =>
+          index(v, size / group) &&
+          deck.filter((x) => x === v).length === group,
       ) &&
-      count(d.attempts) &&
-      millis(d.ms)
+      matched.every(
+        (i) => matched.filter((j) => deck[j] === deck[i]).length === group,
+      )
     );
   },
   breakout: (d) =>
@@ -141,6 +150,8 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
   },
   reversi: (d) => validReversi(d.moves),
   gomoku: (d) => validMoves(d.moves),
+  linkup: (d, mode) =>
+    millis(d.ms) && bool(d.assisted) && validCells(d.cells, mode),
   nonogram(d, mode) {
     if (!count(d.seed) || !millis(d.ms)) return false;
     const p = validPuzzle(mode, d.id, d.seed);
@@ -227,7 +238,6 @@ const checks = new Map<string, (v: unknown) => boolean>([
   ["dark", bool],
   ["muted", bool],
   ["recent", (v) => catalog.some((g) => g.id === v)],
-  [key("memory", "bestTime"), millis],
   [key("fifteen", "bestTime"), millis],
 ]);
 const puzzleIds = new Set(
@@ -259,6 +269,7 @@ for (const { id, metric } of catalog) {
   if (modes.length > 1)
     checks.set(id + ":mode", (v) => typeof v === "string" && modes.includes(v));
   for (const mode of modes) {
+    if (id === "memory") checks.set(key(id, "bestTime", mode), millis);
     if (metric === "wins")
       checks.set(
         key(id, "results", mode),

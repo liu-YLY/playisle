@@ -148,3 +148,38 @@ test("A missing computer move cannot fall into a neighboring column", () => {
   assert.equal(play(board, -1, 1), undefined);
   assert.deepEqual(board, empty());
 });
+test("memory boards finish only on their last complete group", () => {
+  for (const [mode, groups, n] of [
+    ["easy", 6, 2],
+    ["advanced", 10, 2],
+    ["hard", 15, 2],
+    ["triple", 8, 3],
+    ["challenge", 8, 2],
+  ]) {
+    const run = deal(mode),
+      shown = [];
+    if (mode === "challenge") run.attempts = 7;
+    assert.equal(run.deck.length, groups * n);
+    for (let v = 0; v < groups; v++) {
+      const group = run.deck.flatMap((x, i) => (x === v ? [i] : []));
+      assert.equal(group.length, n);
+      group.forEach((i, j) =>
+        assert.equal(
+          flip(run, shown, i, mode),
+          j < n - 1 ? "first" : v === groups - 1 ? "won" : "pair",
+        ),
+      );
+    }
+    assert.equal(run.attempts, groups + (mode === "challenge" ? 7 : 0));
+  }
+});
+test("two alike in a triple are a miss and lock input until covered", () => {
+  const run = deal("triple"),
+    shown = [];
+  for (const i of [run.deck.indexOf(0), run.deck.lastIndexOf(0)])
+    flip(run, shown, i, "triple");
+  assert.equal(run.attempts, 0);
+  assert.equal(flip(run, shown, run.deck.indexOf(1), "triple"), "miss");
+  assert.equal(flip(run, shown, run.deck.indexOf(2), "triple"), "ignore");
+  assert.deepEqual(run.matched, []);
+});

@@ -54,7 +54,7 @@ const assert = require("node:assert/strict");
       const links = await p
         .locator(".wall a")
         .evaluateAll((items) => items.map((a) => a.href));
-      assert.equal(new Set(links).size, 14);
+      assert.equal(new Set(links).size, 15);
       for (const link of links) assert(link.startsWith(url + "play/"));
       assert.equal(
         await p.locator(".logo").getAttribute("href"),
@@ -66,7 +66,7 @@ const assert = require("node:assert/strict");
       );
 
       await snap("home");
-      assert.equal(await p.locator(".wall a").count(), 14);
+      assert.equal(await p.locator(".wall a").count(), 15);
       const resume = () => click("dialog button:first-child");
       await require("./v11b.cjs")({ p, click, text, snap, url, resume });
       await require("./v10.cjs")({
@@ -293,6 +293,7 @@ const assert = require("node:assert/strict");
       }
       await require("./v12a.cjs")({ p, click, text, snap, url, resume });
       await require("./v12b.cjs")({ p, click, text, snap, url, resume });
+      await require("./v13a.cjs")({ p, url, click, text, resume, snap, save });
       await require("./v12c.cjs")({
         p,
         click,
@@ -303,6 +304,7 @@ const assert = require("node:assert/strict");
         mobile,
       });
       if (!mobile) await require("./regressions.cjs")({ p, url });
+      await require("./memory.cjs")({ p, url, click, text, resume, snap });
       console.log("passed", width);
       await context.close();
     }
