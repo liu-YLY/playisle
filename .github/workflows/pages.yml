@@ -45,7 +45,7 @@ jobs:
         env:
           WRANGLER_SEND_METRICS: 'false'
       - run: npx playwright install --with-deps chromium
-      - name: Test eight games in desktop and mobile Chromium
+      - name: Test games in desktop and mobile Chromium
         env:
           PLAYISLE_URL: ${{ matrix.url }}
         run: |

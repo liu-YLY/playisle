@@ -2,9 +2,9 @@
 
 [**打开游戏大厅**](https://liu-yly.github.io/playisle/) · [游戏列表](#选一款游戏) · [本地运行](#本地运行) · [测试](#测试) · [部署](#部署) · [增加一款游戏](#增加一款游戏) · [来源与致谢](#来源与致谢)
 
-小玩岛收录了 8 款中文单机小游戏。用手机或电脑打开就能玩，无需安装或登录。想不出玩哪款？点大厅里的「手气不错」，随机开一局。
+小玩岛收录了 10 款中文单机小游戏。用手机或电脑打开就能玩，无需安装或登录。想不出玩哪款？点大厅里的「手气不错」，随机开一局。
 
-[![小玩岛游戏大厅，左侧是围住小猫，右侧和下方是另外七款游戏与随机入口](docs/images/lobby.png)](https://liu-yly.github.io/playisle/)
+[![小玩岛游戏大厅，左侧是围住小猫，右侧和下方是另外九款游戏与随机入口](docs/images/lobby.png)](https://liu-yly.github.io/playisle/)
 
 ## 选一款游戏
 
@@ -18,14 +18,30 @@
 | [记忆翻牌](https://liu-yly.github.io/playisle/play/memory/) | 每次翻两张牌，记住图案的位置，找齐 8 对。 | 优先比尝试次数，次数相同再比用时。 |
 | [打砖块](https://liu-yly.github.io/playisle/play/breakout/) | 用挡板接住小球，在三条命用完前击碎 40 块砖。 | 点击或按空格发球，拖动或按左右键移动挡板。 |
 | [四子棋](https://liu-yly.github.io/playisle/play/connect-four/) | 你执红先手，与电脑轮流落子。横、竖、斜任一方向连成四颗就赢。 | 点击一列或按数字键 1–7。 |
+| [五子棋](https://liu-yly.github.io/playisle/play/gomoku/) | 黑先白后，横竖斜连成至少五子。支持十档人机和同屏双人。 | 点交叉点落子，可悔棋、查看手数。 |
+| [数独](https://liu-yly.github.io/playisle/play/sudoku/) | 每行、每列、每个九宫格填入 1 到 9。七档练习和每日一题分别存档。 | 选格后点数字，可切换笔记、撤销或检查。 |
 
 扫雷可以直接选难度。[初级](https://liu-yly.github.io/playisle/play/minesweeper/?mode=classic)是 9 × 9、10 颗雷，[中级](https://liu-yly.github.io/playisle/play/minesweeper/?mode=medium)是 16 × 16、40 颗雷。两种难度分别保存进度和最快用时，手机上可以滑动查看中级棋盘。
+
+[每日数独](https://liu-yly.github.io/playisle/play/sudoku/?mode=daily) 按设备当地日期选题。同一天重新开始仍是同一题，跨日后重新进入会切换新题。七档练习共 84 道基础题，每档有 12 个独立生成的基础题面，通过数字重排与镜像、转置产生变体。分档参考空格数和回溯分支数。每局有三次提示，使用后不刷新最快纪录。
+
+[双人五子棋](https://liu-yly.github.io/playisle/play/gomoku/?mode=local) 在同一台设备上轮流落子，黑白方胜局分别记录。人机模式执黑先行，悔棋退回到自己上次落子前。每个模式单独保存局面和战绩。
+
+五子棋采用六级至一级、初段至四段的十档陪练。级位逐步收窄随机选点范围并考虑对方反击，段位采用 3–6 层候选搜索。段级只表示游戏内难度，未经正式棋力标定。分档设计参考 [PiliApp](https://cn.piliapp.com/game/gomoku/) 和 [OneSolve](https://apps.apple.com/jp/app/id6799017008)。原简单、普通、困难的进度分别保留在五级、三级、二级。
+
+四子棋从入门到专家分别搜索 1–7 层，旧存档沿用普通档的 4 层搜索。两款棋类和数独均可用左右箭头或下拉菜单切换难度，进度按档位独立保存。
 
 ### 下次怎么接着玩？
 
 切换标签页时游戏会暂停。重新打开小玩岛，在大厅找到标有「继续游戏」的卡片，就能接着上一局玩。记忆翻牌只保留已配对的牌面，贪吃蛇恢复后会先倒数。
 
 **存档和成绩只保存在当前浏览器的本地存储里。** 清除站点数据会删除记录。换设备、换浏览器，或从本地预览切换到线上站点，进度不会自动同步。
+
+### 战绩与备份
+
+在[我的战绩](https://liu-yly.github.io/playisle/stats/)查看最近七天的时长、连续游玩天数和分模式成绩。游戏暂停或进入后台时停止计时，正常结算才增加局数。V1.0 的纪录和进度保留，完整时长和局数从 V1.1-A 起统计。
+
+换设备时先暂停游戏，从「备份与恢复」导出 JSON。导入前核对预览，确认后**整体替换**本机存档，文件中没有的局面也会被移除。可以撤回最近一次导入。V1.1-B 能读取 V1.1-A 的备份，含新游戏的备份请在 V1.1-B 或兼容版本中恢复。
 
 ## 本地运行
 
@@ -58,7 +74,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-[浏览器测试](qa/check.cjs)默认访问 [本地预览](http://127.0.0.1:4173/)，在 1280、390 和 320 像素宽的 Chromium 窗口中检查八款游戏、触控、存档恢复和站内链接。后两种宽度使用手机模拟。截图保存在 `qa/`，部分局面使用固定测试数据。已有测试浏览器时，可用 `CHROME_PATH` 指定可执行文件。
+[浏览器测试](qa/check.cjs)默认访问 [本地预览](http://127.0.0.1:4173/)，在 1280、390 和 320 像素宽的 Chromium 窗口中检查十款游戏、触控、存档恢复和站内链接。后两种宽度使用手机模拟。截图保存在 `qa/`，部分局面使用固定测试数据。已有测试浏览器时，可用 `CHROME_PATH` 指定可执行文件。
 
 ## 部署
 
@@ -109,12 +125,12 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 1. 在 [游戏清单](src/catalog.ts) 登记 ID、名称、分类、插画、配色和成绩类型。大厅、随机入口和构建流程共用这份清单，第一项是推荐游戏。已发布的 ID 会用于直链和存档，改名会影响老玩家。
 2. 创建 `play/<id>/index.html` 和 `src/<id>/`。将纯规则放进 `rules.ts`，在 `index.ts` 处理输入和渲染，用 `style.css` 定义样式。插画放在 [public/](public/)，动态生成站内链接时使用 [base.ts](src/base.ts) 导出的 `root`。
 3. 接入 [游戏页](src/game.ts)的暂停、续玩、重开和结算。用 `suspend` 和 `resume` 管理动画与[计时器](src/clock.ts)，按游戏和模式区分存档。现有存档键使用 `arcade:v1:` 前缀。
-4. 在 [备份模块](src/platform/backup.ts) 登记局面校验及额外存储键。默认按游戏和模式处理 run、best、stats。首次有效操作调用 ui.start()，正常结算走 ui.end()。新增难度时同时更新 [gameModes](src/catalog.ts)。[统计模块](src/platform/statistics.ts) 只按天汇总时长、按模式累计局数，不保存每次操作。
+4. 在 [备份模块](src/platform/backup.ts) 登记局面校验及额外存储键。默认按游戏和模式处理 run、best、stats。首次有效操作调用 ui.start()，正常结算走 ui.end()。新增难度时同时更新 [modeLabels](src/catalog.ts)。[统计模块](src/platform/statistics.ts) 只按天汇总时长、按模式累计局数，不保存每次操作。
 5. 在 [tests/](tests/) 添加规则测试，在 [qa/](qa/) 补充桌面和触屏场景，并更新浏览器测试中的游戏数量断言。将参考资料和素材许可同时写入下方表格和[游戏内关于页](src/credits.ts)。
 
 ## 来源与致谢
 
-[budingu.com 的 Trap Pony](https://budingu.com/play/trap-pony/) 是项目最初的围堵玩法灵感。八款游戏的规则都由小玩岛独立实现。[大厅和游戏插画](public/)均为原创 SVG，提示音由浏览器实时合成。项目没有使用该站或参考仓库的图片、字体、音频及打包文件。
+[budingu.com 的 Trap Pony](https://budingu.com/play/trap-pony/) 是项目最初的围堵玩法灵感。十款游戏的规则都由小玩岛独立实现。[大厅和游戏插画](public/)均为原创 SVG，提示音由浏览器实时合成。项目没有使用该站或参考仓库的图片、字体、音频及打包文件。
 
 | 游戏 | 参考仓库与作者 | 借鉴的玩法或算法 | 上游许可 |
 | --- | --- | --- | --- |
@@ -126,9 +142,15 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 | 记忆翻牌 | [taniarascia/memory](https://github.com/taniarascia/memory/tree/4c991ddb6b7db2f72945b09d9c8e82af6356482b) · Tania Rascia | 洗牌、配对和延迟翻回 | [MIT](https://github.com/taniarascia/memory/blob/4c991ddb6b7db2f72945b09d9c8e82af6356482b/LICENSE) |
 | 打砖块 | [akshatjain02/Breakout](https://github.com/akshatjain02/Breakout/tree/4acd4fb33ea8e6da74eba53a6e7a4490d267ccf5) · Akshat Jain | 经典挡板玩法与碰撞处理 | [MIT](https://github.com/akshatjain02/Breakout/blob/4acd4fb33ea8e6da74eba53a6e7a4490d267ccf5/LICENSE) |
 | 四子棋 | [BanhmiDev/connect-four-js](https://github.com/BanhmiDev/connect-four-js/tree/ad421c5dc509dea820b743a6cf3cd3adb078e426) · Son Nguyen | Minimax 与 Alpha-Beta 剪枝 | [MIT](https://github.com/BanhmiDev/connect-four-js/blob/ad421c5dc509dea820b743a6cf3cd3adb078e426/LICENSE.md) |
+| 五子棋 | [mx-0-s/Gomoku](https://github.com/mx-0-s/Gomoku/tree/669e4ed8b25de510fbe2f682dd5ef25a195d27d8) · mx-0-s | 自由五子棋规则、棋型评估与攻防选点 | [MIT](https://github.com/mx-0-s/Gomoku/blob/669e4ed8b25de510fbe2f682dd5ef25a195d27d8/LICENSE) |
+| 数独 | [memostudycode/sudoku-game](https://github.com/memostudycode/sudoku-game/tree/6205001485f7487c49ae15e7ca33fa292b25bf1a) · memostudycode | 唯一解验证与候选数笔记 | [MIT](https://github.com/memostudycode/sudoku-game/blob/6205001485f7487c49ae15e7ca33fa292b25bf1a/LICENSE) |
 
 Ganlv 在原项目中说明，围猫玩法和原版猫咪图片来自 [GameDesign 的 Chat Noir](https://www.gamedesign.jp/)。2048 原作者在 [README](https://github.com/gabrielecirulli/2048/tree/478b6ec346e3787f589e4af751378d06ded4cbbc#readme) 中介绍了 1024、Saming 的 2048 与 Threes 的影响。
 
 ## 许可
 
 小玩岛的代码及原创 SVG 以 [MIT](LICENSE) 发布。复制或分发时请保留版权和许可声明。各依赖遵循各自的许可。也可在[关于小玩岛](https://liu-yly.github.io/playisle/credits/)查看参考项目和上游许可。
+
+## 参与开发
+
+请先阅读[开发规范](CONTRIBUTING.md)。从最新的 origin/main 建分支，通过 PR 和两组自动检查后合并。

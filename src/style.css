@@ -317,3 +317,91 @@ dialog p {
     transition: none !important;
   }
 }
+.modeBar,
+.gameActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.modeBar a,
+.gameActions button {
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 7px 14px;
+  font-size: 14px;
+  font-weight: 750;
+  background: var(--surface);
+  box-shadow: 1px 2px var(--line);
+}
+.modeBar a[aria-current],
+.gameActions button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--yellow);
+  cursor: default;
+}
+.gameActions button:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 540px) {
+  .modeBar,
+  .gameActions {
+    gap: 5px;
+  }
+  .modeBar a,
+  .gameActions button {
+    padding: 7px 8px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 370px) {
+  .modeBar a,
+  .gameActions button {
+    padding: 7px 5px;
+    font-size: 12px;
+  }
+}
+.modeBar label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.modeBar select,
+.modeBar button {
+  padding: 5px 8px;
+  min-height: 36px;
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+  box-shadow: 1px 2px var(--line);
+  font: inherit;
+  font-weight: 800;
+  background: var(--yellow);
+  color: var(--ink);
+  cursor: pointer;
+}
+.modeBar button {
+  background: var(--surface);
+  color: var(--fg);
+  font: bold 22px/1 Arial;
+  min-width: 35px;
+}
+.modeBar button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+@media (max-width: 375px) {
+  .modeBar label {
+    font-size: 12px;
+  }
+  .modeBar select {
+    padding: 4px;
+  }
+  .modeBar button {
+    min-width: 30px;
+  }
+}

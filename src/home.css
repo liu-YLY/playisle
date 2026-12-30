@@ -288,3 +288,40 @@ nav button[aria-pressed="true"] {
     gap: 10px;
   }
 }
+.peach {
+  background: #ffbd85;
+}
+.lime {
+  background: #d0e989;
+}
+@media (min-width: 931px) {
+  .featured .card:first-child {
+    grid-area: auto / span 2;
+  }
+  .featured .card:first-child img {
+    width: 60%;
+    left: 34%;
+    height: 97%;
+    top: 1%;
+  }
+  .featured .card:first-child h2 {
+    font-size: 34px;
+  }
+  .featured .card:first-child p {
+    display: none;
+  }
+  .featured .card:first-child b {
+    width: 37px;
+    font-size: 23px;
+    right: 3%;
+  }
+  .featured .tag {
+    font-size: 12px;
+    left: 4%;
+    top: 5%;
+  }
+  .featured .card:not(:first-child):has(.tag) img {
+    top: 12%;
+    height: 59%;
+  }
+}

@@ -1,3 +1,4 @@
+import { validMoves } from "../gomoku/rules.ts";
 import { catalog, gameModes, type Game } from "../catalog.ts";
 import { key, prefix, revisionKey } from "./storage.ts";
 
@@ -101,6 +102,32 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
     [d.x, d.y, d.bar, d.vx, d.vy].every(
       (n) => numeric(n) && Math.abs(n) < 1000,
     ),
+  gomoku: (d) => validMoves(d.moves),
+  sudoku(d) {
+    const digit = (n: unknown) => index(n, 10);
+    const mask = (n: unknown) => index(n, 1024) && Number(n) % 2 === 0;
+    return (
+      index(d.seed, 4294967296) &&
+      millis(d.ms) &&
+      index(d.hints, 4) &&
+      Array.isArray(d.values) &&
+      d.values.length === 81 &&
+      d.values.every(digit) &&
+      Array.isArray(d.notes) &&
+      d.notes.length === 81 &&
+      d.notes.every(mask) &&
+      Array.isArray(d.history) &&
+      d.history.length <= 100 &&
+      d.history.every(
+        (row) =>
+          Array.isArray(row) &&
+          row.length === 3 &&
+          index(row[0], 81) &&
+          digit(row[1]) &&
+          mask(row[2]),
+      )
+    );
+  },
   "connect-four"(d) {
     const a = d.cells;
     return (
@@ -118,16 +145,20 @@ const checks = new Map<string, (v: unknown) => boolean>([
   ["dark", bool],
   ["muted", bool],
   ["recent", (v) => catalog.some((g) => g.id === v)],
-  ["minesweeper:mode", (v) => v === "medium" || v === "classic"],
-  [
-    key("connect-four", "results"),
-    (v) => record(v) && count(v.win) && count(v.draw) && count(v.loss),
-  ],
   [key("memory", "bestTime"), millis],
   [key("fifteen", "bestTime"), millis],
 ]);
-for (const { id } of catalog)
-  for (const mode of gameModes(id)) {
+for (const { id, metric } of catalog) {
+  const modes = gameModes(id);
+  if (modes.length > 1)
+    checks.set(id + ":mode", (v) => typeof v === "string" && modes.includes(v));
+  for (const mode of modes) {
+    if (metric === "wins")
+      checks.set(
+        key(id, "results", mode),
+        (v) => record(v) && count(v.win) && count(v.draw) && count(v.loss),
+      );
+
     checks.set(key(id, "run", mode), (v) => record(v) && runs[id](v, mode));
     checks.set(key(id, "best", mode), count);
     checks.set(
@@ -141,6 +172,7 @@ for (const { id } of catalog)
         ),
     );
   }
+}
 function validate(b: unknown): asserts b is Backup {
   if (
     !record(b) ||

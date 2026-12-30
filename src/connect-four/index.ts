@@ -1,12 +1,14 @@
 import { page } from "../game";
 import { read, key, write, tone, $ } from "../base";
-import { fresh, play, search } from "./rules";
+import { modeBar, selectMode } from "../modes";
+import { fresh, play, choose } from "./rules";
 import "./style.css";
+const mode = selectMode("connect-four");
 const saved = read<ReturnType<typeof fresh> | null>(
-  key("connect-four", "run"),
+  key("connect-four", "run", mode),
   null,
 );
-const totals = read(key("connect-four", "results"), {
+const totals = read(key("connect-four", "results", mode), {
   win: 0,
   loss: 0,
   draw: 0,
@@ -19,8 +21,9 @@ const ui = page(
   "点任意一列落子，你先手。",
   "你用红棋，电脑用黄棋。点击一列，棋子会落到该列最低的空位。横、竖或斜向先连成四颗的一方获胜。也可以用数字键 1 到 7 选列。",
   reset,
-  { suspend: cancel, resume: schedule },
+  { mode, suspend: cancel, resume: schedule },
 );
+modeBar("connect-four", mode, ui.board);
 ui.board.insertAdjacentHTML(
   "beforebegin",
   '<div class="legend"><span>你</span><b id="results"></b><span>电脑</span></div>',
@@ -70,7 +73,7 @@ function schedule() {
   const current = run;
   task = window.setTimeout(() => {
     task = undefined;
-    if (run === current && !ui.blocked()) move(search(run.cells).col, 2);
+    if (run === current && !ui.blocked()) move(choose(run.cells, mode), 2);
   }, 460);
 }
 function move(col: number, player: number) {
@@ -83,7 +86,7 @@ function move(col: number, player: number) {
   if (outcome !== "playing") {
     finished = true;
     totals[outcome]++;
-    write(key("connect-four", "results"), totals);
+    write(key("connect-four", "results", mode), totals);
     ui.update(run.moves, null, true, totals.win);
     paint(i, line);
     ui.end(

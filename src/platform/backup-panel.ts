@@ -14,7 +14,7 @@ export function mountBackup() {
     "beforeend",
     `<dialog id="manage" aria-labelledby="dialogTitle">
 <div class="pageTitle"><h2 id="dialogTitle">备份与恢复</h2><button id="close" aria-label="关闭">×</button></div>
-<section id="actions"><p>将八款游戏的进度、纪录、统计和偏好保存为 JSON 文件。文件只在你的设备上处理。</p>
+<section id="actions"><p>将所有游戏的进度、纪录、统计和偏好保存为 JSON 文件。文件只在你的设备上处理。</p>
 <button id="download">导出本机存档</button>
 <button id="upload">从文件导入</button><input hidden type="file" id="file" accept=".json,application/json">
 <button id="undo" hidden>恢复导入前的存档</button>
