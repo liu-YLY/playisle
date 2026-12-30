@@ -30,11 +30,21 @@ export type ExpertIteration = {
   forced?: boolean;
   nodes?: number;
 };
+export type ExpertStats = {
+  nodes: number;
+  ttProbes: number;
+  ttHits: number;
+  ttCutoffs: number;
+  ttStores: number;
+  ttSkipped: number;
+  ttCollisions: number;
+};
 type ExpertOptions = {
   tier?: 4 | 5 | 6;
   budgetMs?: number;
   lane?: { index: number; count: number };
   report?: (iteration: ExpertIteration) => void;
+  stats?: (stats: ExpertStats) => void;
 };
 // Zobrist 双 32 位哈希：每个（点, 颜色）一组随机数，固定种子 xorshift32 保证可复现
 const boardArea = side * side;
@@ -103,7 +113,7 @@ const tiers = {
 export function expertMove(
   moves: number[],
   restricted = false,
-  { tier = 4, budgetMs, lane, report }: ExpertOptions = {},
+  { tier = 4, budgetMs, lane, report, stats }: ExpertOptions = {},
 ) {
   const limits = tiers[tier];
   const retainFours = tier === 6;
@@ -207,6 +217,12 @@ export function expertMove(
   }
 
   let nodes = 0;
+  let ttProbes = 0;
+  let ttHits = 0;
+  let ttCutoffs = 0;
+  let ttStores = 0;
+  let ttSkipped = 0;
+  let ttCollisions = 0;
   function search(
     stone: number,
     depth: number,
@@ -223,13 +239,19 @@ export function expertMove(
     const key1 = (hash1 ^ (stone === 2 ? sideKey1 : 0)) >>> 0;
     const key2 = (hash2 ^ (stone === 2 ? sideKey2 : 0)) >>> 0;
     const tti = key1 & TT_MASK;
+    ttProbes++;
     const hit =
       ttFlag[tti] !== 0 && ttKey1[tti] === key1 && ttKey2[tti] === key2;
-    if (hit && ttDepth[tti] >= depth && ttExtensions[tti] >= extensions) {
-      const stored = ttScore[tti];
-      const bound = ttFlag[tti];
-      if (bound === 1 || (bound === 2 ? stored <= alpha : stored >= beta))
-        return stored;
+    if (hit) {
+      ttHits++;
+      if (ttDepth[tti] >= depth && ttExtensions[tti] >= extensions) {
+        const stored = ttScore[tti];
+        const bound = ttFlag[tti];
+        if (bound === 1 || (bound === 2 ? stored <= alpha : stored >= beta)) {
+          ttCutoffs++;
+          return stored;
+        }
+      }
     }
     const alphaStart = alpha;
     const quiet = depth <= 0;
@@ -318,13 +340,19 @@ export function expertMove(
       }
       alpha = Math.max(alpha, best);
     }
-    ttKey1[tti] = key1;
-    ttKey2[tti] = key2;
-    ttDepth[tti] = depth;
-    ttExtensions[tti] = extensions;
-    ttScore[tti] = best;
-    ttBestMove[tti] = next;
-    ttFlag[tti] = best <= alphaStart ? 2 : best >= beta ? 3 : 1;
+    if (ttFlag[tti] === 0 || depth >= ttDepth[tti]) {
+      if (ttFlag[tti] !== 0 && ttKey1[tti] !== key1) ttCollisions++;
+      ttKey1[tti] = key1;
+      ttKey2[tti] = key2;
+      ttDepth[tti] = depth;
+      ttExtensions[tti] = extensions;
+      ttScore[tti] = best;
+      ttBestMove[tti] = next;
+      ttFlag[tti] = best <= alphaStart ? 2 : best >= beta ? 3 : 1;
+      ttStores++;
+    } else {
+      ttSkipped++;
+    }
     return best;
   }
 
@@ -437,5 +465,14 @@ export function expertMove(
   } catch (error) {
     if (error !== timeout) throw error;
   }
+  stats?.({
+    nodes,
+    ttProbes,
+    ttHits,
+    ttCutoffs,
+    ttStores,
+    ttSkipped,
+    ttCollisions,
+  });
   return best;
 }
