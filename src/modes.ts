@@ -19,7 +19,7 @@ export function modeBar(
   bar.className = "modeBar";
   const label = document.createElement("label");
   label.textContent =
-    id === "memory" || id === "match3"
+    id === "breakout" || id === "memory" || id === "match3"
       ? "玩法"
       : id === "nonogram" || id === "linkup"
         ? "规格"
@@ -70,4 +70,41 @@ export function modeBar(
     bar.append(shortcut);
   }
   board.before(bar);
+}
+
+// A campaign keeps one active board. Switching levels may replace that board,
+// but never rolls back the highest level already unlocked.
+export function stagePicker(
+  ui: ReturnType<typeof import("./game").page>,
+  length: number,
+  started: () => boolean,
+  select: (level: number) => void,
+) {
+  const picker = document.createElement("select");
+  picker.setAttribute("aria-label", "选择关卡");
+  for (let i = 0; i < length; i++)
+    picker.add(new Option("第 " + (i + 1) + " 关", String(i)));
+  document.querySelector(".modeBar")!.append(picker);
+  let current = 0;
+  picker.onchange = () => {
+    const next = Number(picker.value);
+    picker.value = String(current);
+    const apply = () => {
+      select(next);
+      ui.restart();
+    };
+    if (started())
+      ui.ask(
+        "切换关卡？",
+        "将替换当前闯关进度，已解锁关卡保留。",
+        { 切换: apply, 取消: () => {} },
+        () => document.querySelector("dialog")!.close(),
+      );
+    else apply();
+  };
+  return (level: number, cleared: number) => {
+    current = level;
+    picker.value = String(level);
+    for (const o of picker.options) o.disabled = Number(o.value) > cleared;
+  };
 }

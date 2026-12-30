@@ -1,4 +1,5 @@
 import { matches, moves, stages } from "../match3/rules.ts";
+import { validStage, stages as brickStages } from "../breakout/stages.ts";
 import { layouts } from "../memory/rules.ts";
 import { validCells } from "../linkup/rules.ts";
 import { stuck } from "../2048/rules.ts";
@@ -154,8 +155,17 @@ const runs: Record<Game, (d: Data, mode: string, data: Data) => boolean> = {
       )
     );
   },
-  breakout: (d) =>
+  breakout: (d, mode, data) =>
     bits(d.remaining, 40) &&
+    (mode === "classic"
+      ? d.stage === undefined
+      : validStage(d.stage, d.remaining, d.score) &&
+        record(d.stage) &&
+        count(d.stage.level) &&
+        d.stage.level <= Number(data[key("breakout", "best", "stages")] ?? 0) &&
+        numeric(d.vx) &&
+        numeric(d.vy) &&
+        Math.hypot(d.vx, d.vy) <= 381) &&
     d.remaining.some(Boolean) &&
     d.vy !== 0 &&
     count(d.score) &&
@@ -327,9 +337,11 @@ for (const game of catalog) {
     );
     checks.set(
       key(id, "best", mode),
-      id === "match3" && mode === "stages"
-        ? (v) => count(v) && v <= stages.length
-        : count,
+      id === "breakout" && mode === "stages"
+        ? (v) => count(v) && v <= brickStages.length
+        : id === "match3" && mode === "stages"
+          ? (v) => count(v) && v <= stages.length
+          : count,
     );
     checks.set(
       key(id, "stats", mode),

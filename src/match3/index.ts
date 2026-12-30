@@ -1,6 +1,6 @@
 import { page } from "../game";
 import { key, read, root, tone, $ } from "../base";
-import { modeBar, selectMode } from "../modes";
+import { modeBar, selectMode, stagePicker } from "../modes";
 import { adjacent, play, start, stages, status, type Run } from "./rules";
 import { artwork, gems } from "./gems";
 import "./style.css";
@@ -36,28 +36,16 @@ board.insertAdjacentHTML(
   "beforebegin",
   '<div class="goal"><strong id="left"></strong><span id="target"></span></div><div class="track"><div></div></div>',
 );
-const picker = document.createElement("select");
-if (campaign) {
-  picker.setAttribute("aria-label", "选择关卡");
-  stages.forEach((_, i) =>
-    picker.add(new Option("第 " + (i + 1) + " 关", String(i))),
-  );
-  $(".modeBar").append(picker);
-  picker.onchange = () => {
-    const next = Number(picker.value);
-    picker.value = String(run.level);
-    const change = () => {
-      run = start(next);
-      ui.restart();
-    };
-    if (run.score)
-      ui.ask("切换关卡？", "将替换本局进度，已通关纪录会保留。", {
-        切换: change,
-        取消: () => {},
-      });
-    else change();
-  };
-}
+const syncPicker = campaign
+  ? stagePicker(
+      ui,
+      stages.length,
+      () => run.score > 0,
+      (next) => {
+        run.level = next;
+      },
+    )
+  : null;
 const tiles = Array.from({ length: 64 }, (_, i) => {
   const b = document.createElement("button");
   board.append(b);
@@ -96,11 +84,7 @@ function hud() {
   $("#target").textContent = stage ? `目标 ${stage.target} 分` : "30 步冲分";
   $(".track div").style.width =
     (stage ? Math.min(1, run.score / stage.target) : run.left / 30) * 100 + "%";
-  if (stage) {
-    picker.value = String(run.level);
-    const cleared = best();
-    for (const o of picker.options) o.disabled = Number(o.value) > cleared;
-  }
+  syncPicker?.(run.level, best());
 }
 function paint(c = run.cells) {
   tiles.forEach((b, i) => {

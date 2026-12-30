@@ -123,6 +123,7 @@ export const catalog = [
   },
   {
     id: "breakout",
+    metrics: { stages: "levels" },
     art: "breakout",
     color: "aqua",
     title: "打砖块",
@@ -161,6 +162,7 @@ const aiLevels = {
   expert: "专家",
 };
 export const modeLabels: Partial<Record<Game, Record<string, string>>> = {
+  breakout: { classic: "经典", stages: "八关挑战" },
   minesweeper: { classic: "初级", medium: "中级" },
   gomoku: {
     rookie: "六级",

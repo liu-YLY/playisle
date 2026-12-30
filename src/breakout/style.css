@@ -39,3 +39,12 @@
   font-weight: 900;
   white-space: nowrap;
 }
+.breakout .modeBar {
+  gap: 4px;
+}
+@media (max-width: 370px) {
+  .breakout .modeBar select {
+    padding: 4px 2px;
+    font-size: 12px;
+  }
+}

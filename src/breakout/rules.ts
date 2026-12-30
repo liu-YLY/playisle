@@ -1,3 +1,4 @@
+import { bonus, stages, type Stage } from "./stages.ts";
 export const width = 400,
   height = 440,
   radius = 7,
@@ -10,7 +11,11 @@ export const bricks = Array.from({ length: 40 }, (_, i) => ({
   w: 42,
   h: 18,
 }));
-export function fresh() {
+export function fresh(level = -1) {
+  const grid = stages[level];
+  const stage: Stage | undefined = grid
+    ? { level, armor: grid.map((n) => n === 2), slow: 0, wide: 0 }
+    : undefined;
   return {
     bar: 200,
     x: 200,
@@ -19,13 +24,17 @@ export function fresh() {
     vy: -248,
     lives: 3,
     active: false,
-    remaining: bricks.map(() => true),
+    remaining: grid ? grid.map(Boolean) : bricks.map(() => true),
+    stage,
     score: 0,
   };
 }
 export type Round = ReturnType<typeof fresh>;
+export function span(s: Round) {
+  return s.stage?.wide ? 128 : barWidth;
+}
 export function paddle(s: Round, x: number) {
-  s.bar = Math.max(barWidth / 2, Math.min(width - barWidth / 2, x));
+  s.bar = Math.max(span(s) / 2, Math.min(width - span(s) / 2, x));
   if (!s.active) s.x = s.bar;
 }
 // At the maximum speed each physics step covers less than half a ball radius.
@@ -33,8 +42,11 @@ export function tick(s: Round) {
   if (!s.active) return;
   const ox = s.x,
     oy = s.y;
-  s.x += s.vx * step;
-  s.y += s.vy * step;
+  const dt = s.stage?.slow ? step * 0.68 : step;
+  if (s.stage?.wide) s.stage.wide--;
+  if (s.stage?.slow) s.stage.slow--;
+  s.x += s.vx * dt;
+  s.y += s.vy * dt;
   if (s.x < radius || s.x > width - radius) {
     s.vx *= -1;
     s.x = Math.max(radius, Math.min(width - radius, s.x));
@@ -47,9 +59,9 @@ export function tick(s: Round) {
     s.vy > 0 &&
     oy + radius <= barY &&
     s.y + radius >= barY &&
-    Math.abs(s.x - s.bar) <= barWidth / 2 + radius
+    Math.abs(s.x - s.bar) <= span(s) / 2 + radius
   ) {
-    const offset = Math.max(-1, Math.min(1, (s.x - s.bar) / (barWidth / 2)));
+    const offset = Math.max(-1, Math.min(1, (s.x - s.bar) / (span(s) / 2)));
     const speed = Math.min(380, 280 + s.score * 0.25);
     s.y = barY - radius;
     const angle =
@@ -61,6 +73,7 @@ export function tick(s: Round) {
   if (s.y > height + radius) {
     s.active = false;
     s.lives--;
+    if (s.stage) s.stage.wide = s.stage.slow = 0;
     s.x = s.bar;
     s.y = barY - radius - 1;
     s.vx = 125;
@@ -84,6 +97,17 @@ export function tick(s: Round) {
       s.vx *= -1;
       s.x = ox;
     } else continue;
+    if (s.stage?.armor[i]) {
+      s.stage.armor[i] = false;
+      return "crack";
+    }
+    if (s.stage) {
+      const item = bonus(i);
+      if (item) {
+        s.stage[item] = 1200;
+        paddle(s, s.bar);
+      }
+    }
     s.remaining[i] = false;
     s.score += 10;
     if (!s.remaining.includes(true)) {
