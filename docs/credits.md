@@ -23,3 +23,8 @@
 | 数独 | [memostudycode/sudoku-game](https://github.com/memostudycode/sudoku-game/tree/6205001485f7487c49ae15e7ca33fa292b25bf1a) · memostudycode | 唯一解验证与候选数笔记 | [MIT](https://github.com/memostudycode/sudoku-game/blob/6205001485f7487c49ae15e7ca33fa292b25bf1a/LICENSE) |
 
 Ganlv 在原项目中说明，围猫玩法和原版猫咪图片来自 [GameDesign 的 Chat Noir](https://www.gamedesign.jp/)。2048 原作者在 [README](https://github.com/gabrielecirulli/2048/tree/478b6ec346e3787f589e4af751378d06ded4cbbc#readme) 中介绍了 1024、Saming 的 2048 与 Threes 的影响。
+
+## 棋类搜索
+
+- 五子棋的棋型增量更新参考 [Rapfi 论文](https://arxiv.org/abs/2503.13178) 与 [Rapfi 引擎](https://github.com/dotb1ue/rapfi)，小玩岛以 TypeScript 实现适配本站规则的棋型表。
+- 四子棋的位棋盘搜索参考 Pascal Pons 的[位棋盘](https://blog.gamesolver.org/solving-connect-four/06-bitboard/)、[候选顺序](https://blog.gamesolver.org/solving-connect-four/10-better-move-ordering/)与[开源解题器](https://github.com/PascalPons/connect4)，小玩岛以 TypeScript 实现适合浏览器的位运算。

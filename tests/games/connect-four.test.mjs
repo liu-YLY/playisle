@@ -7,6 +7,7 @@ import {
   fromDrops,
   landing,
   play,
+  puzzles,
   search,
   winner,
 } from "../../src/games/connect-four/rules.ts";
@@ -85,6 +86,19 @@ test("Connect Four expert and master preserve a draw when the old horizon chose 
   const state = fromDrops([..."6413452152166006130555233442543"].map(Number));
   for (const mode of ["expert", "master"])
     assert([1, 2].includes(choose(state.cells, mode)));
+});
+
+test("Connect Four expert and master see horizontal and diagonal wins across the bitboard lanes", () => {
+  for (const { moves, solution } of [puzzles[1], puzzles[2]]) {
+    for (const mirrored of [false, true]) {
+      const state = fromDrops(mirrored ? moves.map((col) => 6 - col) : moves);
+      for (const mode of ["expert", "master"])
+        assert.equal(
+          choose(state.cells, mode),
+          mirrored ? 6 - solution : solution,
+        );
+    }
+  }
 });
 
 test("Connect Four master uses the supplied deadline and keeps the last completed move", (t) => {

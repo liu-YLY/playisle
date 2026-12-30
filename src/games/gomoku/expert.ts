@@ -1,78 +1,11 @@
-import { cells, forbidden, side } from "./rules.ts";
-
-const centerBit = 1 << 4;
-const spanMask = (1 << 9) - 1;
-const stride = 1 << 9;
-const axes = [
-  [1, 0],
-  [0, 1],
-  [1, 1],
-  [1, -1],
-];
-const windows = Array.from({ length: 5 }, (_, i) => 31 << i);
-const popCount = Array.from(
-  { length: stride },
-  (_, i) => i.toString(2).replaceAll("0", "").length,
-);
-const shapeScores = [0, 2, 13, 65, 280, 0];
-type Pattern = { value: number; win: boolean; four: boolean; check: boolean };
-const patterns: (Pattern | undefined)[] = [];
-
-function pattern(own: number, blockers: number): Pattern {
-  const key = own + blockers * stride;
-  const old = patterns[key];
-  if (old) return old;
-  const placed = own | centerBit;
-  let value = 0;
-  let winningPoints = 0;
-  let continuation = 0;
-  let win = false;
-  let check = false;
-  const threes: number[] = [];
-  for (const window of windows) {
-    if (window & blockers) continue;
-    const count = popCount[window & placed];
-    value += shapeScores[count];
-    if (count >= 3) check = true;
-    if (count === 5) win = true;
-    if (count === 4) winningPoints |= window & ~placed;
-    if (count === 3) threes.push(window & ~placed);
-  }
-  if (!winningPoints) {
-    // Two three-stone windows with one shared gap can become a four
-    // with two winning continuations after filling that gap.
-    for (let i = 0; i < threes.length; i++) {
-      for (let j = i + 1; j < threes.length; j++) {
-        const overlap = threes[i] & threes[j];
-        if (overlap && threes[i] !== threes[j]) continuation |= overlap;
-      }
-    }
-  }
-  const ends = popCount[winningPoints];
-  if (ends) value += ends >= 2 ? 7600 : 2100;
-  else if (continuation) value += 930;
-  return (patterns[key] = { win, value, four: ends > 0, check });
-}
-
-function buildGeometry() {
-  const edge = new Uint16Array(side * side * axes.length);
-  const affected = Array.from({ length: side * side }, () => [] as number[]);
-  for (let p = 0; p < side * side; p++) {
-    for (const [axis, [dx, dy]] of axes.entries()) {
-      const ray = p * axes.length + axis;
-      for (let n = -4; n <= 4; n++) {
-        if (!n) continue;
-        const x = (p % side) + n * dx;
-        const y = Math.floor(p / side) + n * dy;
-        const bit = 1 << (n + 4);
-        if (x < 0 || x >= side || y < 0 || y >= side) edge[ray] |= bit;
-        else affected[x + side * y].push(ray * stride + bit);
-      }
-    }
-  }
-  return { edge, affected };
-}
-let geometry: ReturnType<typeof buildGeometry> | undefined;
+import {
+  blackAllowed,
+  expertPosition,
+  hasFour,
+  isWin,
+  scoreMask,
+} from "./expert-position.ts";
+import { cells, side } from "./rules.ts";
 
 type Candidate = {
   at: number;
@@ -81,6 +14,12 @@ type Candidate = {
 };
 const mate = 1_000_000;
 const timeout = Symbol("expert search budget");
+const middle = Math.floor(side / 2);
+const distanceFromCenter = Array.from(
+  { length: side * side },
+  (_, at) =>
+    Math.abs((at % side) - middle) + Math.abs(Math.floor(at / side) - middle),
+);
 
 export type ExpertIteration = {
   depth: number;
@@ -132,7 +71,6 @@ export function expertMove(
   const limits = tiers[tier];
   const deadline = performance.now() + (budgetMs ?? limits.ms);
   const grid = cells(moves);
-  const middle = Math.floor(side / 2);
   const center = middle * side + middle;
   if (!moves.length) return center;
   if (moves.length === 1) {
@@ -144,28 +82,29 @@ export function expertMove(
     return first + Math.sign(middle - x) + side * Math.sign(middle - y);
   }
   const toMove = 1 + (moves.length % 2);
-  const { edge, affected } = (geometry ??= buildGeometry());
-  const marks = [new Uint16Array(edge.length), new Uint16Array(edge.length)];
+  const features = expertPosition(grid);
   const squares = Array.from(
     { length: grid.length * 2 + 1 },
     (_, i) => 1n << BigInt(i),
   );
   let position = 0n;
-  function toggle(at: number, stone: number) {
-    position ^= squares[at + (stone - 1) * grid.length];
-    const rays = marks[stone - 1];
-    for (const item of affected[at]) rays[item >> 9] ^= item & spanMask;
-  }
-  for (const [at, stone] of grid.entries()) if (stone) toggle(at, stone);
+  for (const [at, stone] of grid.entries())
+    if (stone) position ^= squares[at + (stone - 1) * grid.length];
+
   function play(at: number, stone: number) {
     grid[at] = stone;
-    toggle(at, stone);
+    position ^= squares[at + (stone - 1) * grid.length];
+    features.update(at, stone, 1);
   }
   function unplay(at: number, stone: number) {
     grid[at] = 0;
-    toggle(at, stone);
+    position ^= squares[at + (stone - 1) * grid.length];
+    features.update(at, stone, -1);
   }
-  function options(stone: number) {
+  function canPlay(at: number, stone: number) {
+    return stone !== 1 || !restricted || blackAllowed(features.black[at]);
+  }
+  function options(stone: number, width: number, foursOnly = false) {
     const moves: Candidate[] = [];
     const wins: number[] = [];
     const threats: number[] = [];
@@ -176,53 +115,38 @@ export function expertMove(
 
     for (let at = 0; at < grid.length; at++) {
       if (grid[at]) continue;
-      const offset = at * axes.length;
-      let black = 0,
-        white = 0,
-        blackWin = false,
-        whiteWin = false;
-      let blackFour = false,
-        whiteFour = false,
-        check = false,
-        nearby = false;
-      for (let axis = 0; axis < axes.length; axis++) {
-        const i = offset + axis,
-          b = marks[0][i],
-          w = marks[1][i];
-        if (!(b || w)) continue;
-        nearby = true;
-        const bp = pattern(b, w | edge[i]),
-          wp = pattern(w, b | edge[i]);
-        black += bp.value;
-        white += wp.value;
-        blackWin ||= bp.win;
-        whiteWin ||= wp.win;
-        blackFour ||= bp.four;
-        whiteFour ||= wp.four;
-        check ||= bp.check;
-      }
-
-      const blackLegal = !restricted || !check || !forbidden(grid, at);
+      const bf = features.black[at],
+        wf = features.white[at];
+      const blackWin = isWin(bf),
+        whiteWin = isWin(wf);
+      const blackLegal = !restricted || blackAllowed(bf);
       if (stone === 1 ? whiteWin : blackWin && blackLegal) threats.push(at);
       if (stone === 1 && !blackLegal) continue;
       legal = true;
       if (stone === 1 ? blackWin : whiteWin) wins.push(at);
-      if (!nearby) continue;
+      if (!features.nearby[at]) continue;
+      const black = bf & scoreMask,
+        white = wf & scoreMask;
 
       const attack = stone === 1 ? black : white;
       const defense = stone === 1 ? white : blackLegal ? black : 0;
       bestAttack = Math.max(bestAttack, attack);
       bestDefense = Math.max(bestDefense, defense);
       pressure += Math.min(attack, 1150) - Math.min(defense, 1150);
-      const distance =
-        Math.abs((at % side) - 7) + Math.abs(Math.floor(at / side) - 7);
-      moves.push({
-        at,
-        rank: 10 * attack + 11 * defense - distance,
-        four: stone === 1 ? blackFour : whiteFour,
-      });
+      if (!width) continue;
+      const four = hasFour(stone === 1 ? bf : wf);
+      if (foursOnly && !four) continue;
+      const rank = 10 * attack + 11 * defense - distanceFromCenter[at];
+      if (width === Infinity) moves.push({ at, rank, four });
+      else if (moves.length < width || rank > moves[width - 1].rank) {
+        // At interior nodes keep only the small, stable prefix the search uses.
+        let i = moves.length;
+        while (i && moves[i - 1].rank < rank) i--;
+        moves.splice(i, 0, { at, rank, four });
+        if (moves.length > width) moves.pop();
+      }
     }
-    moves.sort((a, b) => b.rank - a.rank);
+    if (width === Infinity) moves.sort((a, b) => b.rank - a.rank);
     const value = bestAttack * 1.08 - bestDefense + pressure * 0.065;
     return { moves, wins, threats, value, legal };
   }
@@ -263,26 +187,27 @@ export function expertMove(
         return previous.score;
     }
     const alphaStart = alpha;
-    const { moves, wins, threats, value, legal } = options(stone);
+    const quiet = depth <= 0;
+    const { moves, wins, threats, value, legal } = options(
+      stone,
+      quiet && !extensions ? 0 : depth >= 3 ? 8 : 6,
+      quiet,
+    );
     if (!legal) return 0;
     if (wins.length) return mate - ply - 1;
-    let queue: Candidate[];
+    let queue = moves;
     let best = -Infinity;
-    const quiet = depth <= 0;
     if (threats.length) {
-      if (threats.length > 1) return -mate + ply + 2;
-      queue = moves.filter(({ at }) => at === threats[0]);
-      if (!queue.length) return -mate + ply + 2;
+      const at = threats[0];
+      if (threats.length > 1 || !canPlay(at, stone)) return -mate + ply + 2;
       if (quiet && !extensions) return value;
+      queue = [{ at, rank: 0, four: false }];
     } else if (quiet) {
       if (!extensions) return value;
       // Compare the static evaluation with continuations that force a reply.
       best = value;
       if (best >= beta) return best;
       alpha = Math.max(alpha, best);
-      queue = moves.filter(({ four }) => four).slice(0, 6);
-    } else {
-      queue = moves.slice(0, depth >= 3 ? 8 : 6);
     }
     if (!queue.length) return value;
     const preferred = queue.findIndex(({ at }) => at === previous?.move);
@@ -340,15 +265,17 @@ export function expertMove(
       )
         return;
       play(move.at, stone);
-      const next = options(3 - stone);
+      const next = options(3 - stone, 0);
       let won = false;
       if (next.legal && !next.wins.length && next.threats.length) {
-        const block = next.moves.find(({ at }) => at === next.threats[0]);
-        if (next.threats.length > 1 || !block) won = true;
+        const block = next.threats[0];
+        if (next.threats.length > 1 || !canPlay(block, 3 - stone)) won = true;
         else if (left > 1) {
-          play(block.at, 3 - stone);
-          won = forcingWin(stone, options(stone), left - 1) !== undefined;
-          unplay(block.at, 3 - stone);
+          play(block, 3 - stone);
+          won =
+            forcingWin(stone, options(stone, Infinity, true), left - 1) !==
+            undefined;
+          unplay(block, 3 - stone);
         }
       }
       unplay(move.at, stone);
@@ -356,18 +283,12 @@ export function expertMove(
     }
   }
 
-  const root = options(toMove);
+  const root = options(toMove, Infinity);
   if (root.wins.length) return root.wins[0];
-  if (
-    root.threats.length === 1 &&
-    root.moves.some(({ at }) => at === root.threats[0])
-  )
+  if (root.threats.length === 1 && canPlay(root.threats[0], toMove))
     return root.threats[0];
   const pool = root.moves.slice(0, limits.width);
-  if (!pool.length)
-    return grid.findIndex(
-      (v, at) => !v && (toMove !== 1 || !restricted || !forbidden(grid, at)),
-    );
+  if (!pool.length) return grid.findIndex((v, at) => !v && canPlay(at, toMove));
   // Include every reachable four, even when the static ordering prefers
   // to answer a nearby threat or build connected threes instead.
   for (const cand of root.moves)

@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  blackAllowed,
+  expertPosition,
+  isWin,
+} from "../../src/games/gomoku/expert-position.ts";
 import { expertMove } from "../../src/games/gomoku/expert.ts";
 import {
   cells,
@@ -28,4 +33,65 @@ test("fourth dan takes an immediate win or blocks the only legal reply in free p
   const moves = [109, 108, 110, 142, 111, 159, 112];
   assert(validMoves(moves));
   assert.equal(expertMove(moves), 113);
+});
+
+test("incremental patterns match board rules on play, undo and another branch", () => {
+  const grid = cells([109, 79, 110, 80, 111, 81, 113, 142]);
+  const position = expertPosition(grid);
+  const verify = () => {
+    for (const [point, value] of grid.entries()) {
+      if (value) continue;
+      assert.equal(
+        blackAllowed(position.black[point]),
+        !forbidden(grid, point),
+        String(point),
+      );
+      grid[point] = 1;
+      assert.equal(
+        isWin(position.black[point]),
+        !!line(grid, point),
+        String(point),
+      );
+      grid[point] = 2;
+      assert.equal(
+        isWin(position.white[point]),
+        !!line(grid, point),
+        String(point),
+      );
+      grid[point] = 0;
+    }
+  };
+  const initial = [
+    position.black.slice(),
+    position.white.slice(),
+    position.nearby.slice(),
+  ];
+  for (const branch of [
+    [
+      [114, 1],
+      [82, 2],
+      [0, 1],
+      [77, 2],
+    ],
+    [
+      [97, 1],
+      [82, 2],
+      [127, 1],
+      [128, 2],
+    ],
+  ]) {
+    for (const [point, stone] of branch) {
+      grid[point] = stone;
+      position.update(point, stone, 1);
+      verify();
+    }
+    for (const [point, stone] of branch.slice().reverse()) {
+      grid[point] = 0;
+      position.update(point, stone, -1);
+    }
+    assert.deepEqual(
+      [position.black, position.white, position.nearby],
+      initial,
+    );
+  }
 });
