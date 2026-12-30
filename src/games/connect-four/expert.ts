@@ -1,47 +1,85 @@
-// Each column uses six bits from the bottom up, followed by a carry bit.
-const columns = Array.from({ length: 7 }, (_, col) => 63n << BigInt(7 * col));
-const boardMask = columns.reduce((mask, col) => mask | col, 0n);
-const bottom = columns.reduce((mask, col) => mask | (col & -col), 0n);
-const oddRows = bottom | (bottom << 2n) | (bottom << 4n);
-const evenRows = boardMask ^ oddRows;
+// The 49-bit board fits exactly in a Number. JavaScript bitwise operations
+// use two lanes, split at the edge between columns four and five.
+const lowWidth = 28;
+const base = 2 ** lowWidth;
+const lowMask = base - 1;
+const columns = Array.from({ length: 7 }, (_, col) => 63 * 2 ** (7 * col));
+const boardMask = columns.reduce((mask, col) => mask + col, 0);
+const bottom = columns.reduce((mask, col) => mask + col / 63, 0);
+const oddRows = 21 * bottom;
+const evenRows = boardMask - oddRows;
 const columnOrder = [3, 2, 4, 1, 5, 0, 6];
-const shifts = [6n, 7n, 8n];
+const shifts = [6, 7, 8];
 const nodeBudget = 120_000;
 const winScore = 10_000;
 const upperBound = 1;
 const lowerBound = 2;
 const exact = 3;
 
+function high(board: number) {
+  return (board / base) | 0;
+}
+
+function intersect(a: number, b: number) {
+  return (a & b & lowMask) + (high(a) & high(b)) * base;
+}
+
 // Includes empty winning squares above the current landing row.
-function winningSquares(stones: bigint, occupied: bigint) {
-  let wins = (stones << 1n) & (stones << 2n) & (stones << 3n);
-  for (const shift of shifts) {
-    const pair = (stones << shift) & (stones << (2n * shift));
-    wins |= pair & ((stones << (3n * shift)) | (stones >> shift));
-    wins |=
-      (pair >> (3n * shift)) & ((stones << shift) | (stones >> (3n * shift)));
+function winningSquares(stones: number, occupied: number) {
+  const lo = stones & lowMask;
+  const hi = high(stones);
+  // The lane boundary sits between columns, so vertical triples stay in one lane.
+  let lowWins = (lo << 1) & (lo << 2) & (lo << 3);
+  let highWins = (hi << 1) & (hi << 2) & (hi << 3);
+  for (const step of shifts) {
+    // In each direction fill either end of a triple or an interior gap.
+    const twice = 2 * step;
+    const thrice = 3 * step;
+    const forwardLo = lo << step;
+    const forwardHi = (hi << step) | (lo >>> (lowWidth - step));
+    const backwardLo = (lo >>> step) | (hi << (lowWidth - step));
+    const backwardHi = hi >>> step;
+
+    const beforeLo = forwardLo & (lo << twice);
+    const beforeHi = forwardHi & ((hi << twice) | (lo >>> (lowWidth - twice)));
+    const afterLo = backwardLo & ((lo >>> twice) | (hi << (lowWidth - twice)));
+    const afterHi = backwardHi & (hi >>> twice);
+
+    lowWins |= beforeLo & ((lo << thrice) | backwardLo);
+    highWins |=
+      beforeHi & ((hi << thrice) | (lo >>> (lowWidth - thrice)) | backwardHi);
+    lowWins |=
+      afterLo & ((lo >>> thrice) | (hi << (lowWidth - thrice)) | forwardLo);
+    highWins |= afterHi & ((hi >>> thrice) | forwardHi);
   }
-  return wins & (boardMask ^ occupied);
+  const empty = boardMask - occupied;
+  return (lowWins & empty & lowMask) + (highWins & high(empty)) * base;
 }
 
-function onlyOne(bits: bigint) {
-  return bits !== 0n && (bits & (bits - 1n)) === 0n;
+function onlyOne(bits: number) {
+  const lo = bits & lowMask;
+  const hi = high(bits);
+  return lo ? !hi && (lo & (lo - 1)) === 0 : hi !== 0 && (hi & (hi - 1)) === 0;
 }
 
-function safeDrops(drops: bigint, opponentWins: bigint) {
-  const blocks = drops & opponentWins;
+function safeDrops(drops: number, opponentWins: number) {
+  const blocks = intersect(drops, opponentWins);
   if (blocks) {
-    if (!onlyOne(blocks)) return 0n;
+    if (!onlyOne(blocks)) return 0;
     drops = blocks;
   }
   // A drop directly below an opponent win would make that square playable.
-  return drops & ~(opponentWins >> 1n);
+  return drops - intersect(drops, Math.floor(opponentWins / 2));
 }
 
-function count(bits: bigint) {
+function countLane(bits: number) {
   let total = 0;
-  for (; bits; bits &= bits - 1n) total++;
+  for (; bits; bits &= bits - 1) total++;
   return total;
+}
+
+function count(bits: number) {
+  return countLane(bits & lowMask) + countLane(high(bits));
 }
 
 type Entry = {
@@ -67,8 +105,7 @@ function boundedTable() {
   }
 
   return {
-    get(key: bigint): Entry | undefined {
-      const value = Number(key);
+    get(value: number): Entry | undefined {
       let slot = bucket(value);
       if (keys[slot] !== value) slot++;
       const move = moves[slot];
@@ -80,8 +117,7 @@ function boundedTable() {
         bound: move & 3,
       };
     },
-    set(key: bigint, entry: Entry) {
-      const value = Number(key);
+    set(value: number, entry: Entry) {
       let slot = bucket(value);
       if (moves[slot] && keys[slot] !== value) {
         const neighbor = slot + 1;
@@ -103,15 +139,15 @@ function boundedTable() {
 
 // The caller uses 2 for the computer, regardless of whether it moves first.
 export function chooseExpert(cells: number[], budgetMs?: number) {
-  let occupied = 0n;
-  let stones = 0n;
+  let occupied = 0;
+  let stones = 0;
   let empty = 42;
   for (let col = 0; col < 7; col++) {
-    let square = 1n << BigInt(7 * col);
+    let square = 2 ** (7 * col);
     for (let at = 35 + col; at >= 0 && cells[at]; at -= 7) {
-      occupied |= square;
-      if (cells[at] === 2) stones |= square;
-      square <<= 1n;
+      occupied += square;
+      if (cells[at] === 2) stones += square;
+      square *= 2;
       empty--;
     }
   }
@@ -121,23 +157,52 @@ export function chooseExpert(cells: number[], budgetMs?: number) {
   // When the starting board is symmetric, searching one of each pair suffices.
   const rootColumns =
     master && cells.every((cell, at) => cell === cells[at + 6 - 2 * (at % 7)])
-      ? columns[0] | columns[1] | columns[2] | columns[3]
+      ? columns[0] + columns[1] + columns[2] + columns[3]
       : boardMask;
-  const drops = (occupied + bottom) & boardMask;
-  const wins = drops & winningSquares(stones, occupied);
-  const safe =
-    safeDrops(drops, winningSquares(occupied ^ stones, occupied)) & rootColumns;
+  const drops = intersect(occupied + bottom, boardMask);
+  const wins = intersect(drops, winningSquares(stones, occupied));
+  const safe = intersect(
+    safeDrops(drops, winningSquares(occupied - stones, occupied)),
+    rootColumns,
+  );
   const playable = wins || safe || drops;
-  let best = columnOrder.find((col) => (columns[col] & playable) !== 0n) ?? -1;
+  let best =
+    columnOrder.find((col) => intersect(columns[col], playable) !== 0) ?? -1;
   if (wins || !safe || onlyOne(safe)) return best;
 
   const deadline =
     budgetMs === undefined ? Infinity : performance.now() + budgetMs;
-  const table = master ? boundedTable() : new Map<bigint, Entry>();
+  const table = master ? boundedTable() : new Map<number, Entry>();
+  const ranked = new Uint16Array(43 * columnOrder.length);
   let nodes = 0;
+
+  function rankDrops(
+    side: number,
+    mask: number,
+    moves: number,
+    first: number | undefined,
+    offset: number,
+  ) {
+    // Keep one scratch row per ply so a recursive call cannot disturb its parent.
+    let size = 0;
+    for (const col of columnOrder) {
+      const drop = intersect(moves, columns[col]);
+      if (!drop || col === first) continue;
+      const threats = count(winningSquares(side + drop, mask + drop));
+      let slot = offset + size;
+      while (slot > offset && ranked[slot - 1] >> 3 < threats) {
+        ranked[slot] = ranked[slot - 1];
+        slot--;
+      }
+      ranked[slot] = (threats << 3) | col;
+      size++;
+    }
+    return size;
+  }
+
   function search(
-    side: bigint,
-    mask: bigint,
+    side: number,
+    mask: number,
     left: number,
     depth: number,
     alpha: number,
@@ -162,14 +227,16 @@ export function chooseExpert(cells: number[], budgetMs?: number) {
     )
       return cached.score;
 
-    const legal = (mask + bottom) & boardMask;
+    const legal = intersect(mask + bottom, boardMask);
     if (!legal) return 0;
     const ownWins = winningSquares(side, mask);
-    if (legal & ownWins) return winScore + left - 1;
-    const other = mask ^ side;
+    if (intersect(legal, ownWins)) return winScore + left - 1;
+    const other = mask - side;
     const otherWins = winningSquares(other, mask);
     const moves =
-      safeDrops(legal, otherWins) & (left === empty ? rootColumns : boardMask);
+      left === empty
+        ? intersect(safeDrops(legal, otherWins), rootColumns)
+        : safeDrops(legal, otherWins);
     if (!moves) return -winScore - left + 2;
     // Follow forced blocks beyond the horizon before applying the heuristic.
     if (depth === 0 && !onlyOne(moves)) {
@@ -177,33 +244,48 @@ export function chooseExpert(cells: number[], budgetMs?: number) {
       return (
         18 * (count(ownWins) - count(otherWins)) +
         8 *
-          (count(ownWins & preferred) -
-            count(otherWins & (boardMask ^ preferred))) +
-        3 * (count(side & columns[3]) - count(other & columns[3]))
+          (count(intersect(ownWins, preferred)) -
+            count(intersect(otherWins, boardMask - preferred))) +
+        3 *
+          (count(intersect(side, columns[3])) -
+            count(intersect(other, columns[3])))
       );
     }
 
     const initialAlpha = alpha;
     let bestScore = -Infinity;
     let bestCol = -1;
-    for (let index = -1; index < columnOrder.length; index++) {
-      const col = index === -1 ? cached?.col : columnOrder[index];
+    // Deeper nodes can recoup ordering work through more alpha-beta cutoffs.
+    const orderByThreats = master && depth >= 5;
+    const offset = left * columnOrder.length;
+    let size = columnOrder.length;
+    for (let index = -1; index < size; index++) {
+      if (orderByThreats && index === 0) {
+        size = rankDrops(side, mask, moves, cached?.col, offset);
+        if (!size) break;
+      }
+      const col =
+        index === -1
+          ? cached?.col
+          : orderByThreats
+            ? ranked[offset + index] & 7
+            : columnOrder[index];
       if (col === undefined || (index >= 0 && col === cached?.col)) continue;
-      const drop = moves & columns[col];
+      const drop = intersect(moves, columns[col]);
       if (!drop) continue;
       const nextDepth = Math.max(0, depth - 1);
       // Once an ordered move sets alpha, test whether the others can beat it.
       const probe = master && bestCol >= 0 && alpha + 1 < beta;
       let next = search(
         other,
-        mask | drop,
+        mask + drop,
         left - 1,
         nextDepth,
         probe ? -alpha - 1 : -beta,
         -alpha,
       );
       if (probe && next !== undefined && -next > alpha && -next < beta)
-        next = search(other, mask | drop, left - 1, nextDepth, -beta, -alpha);
+        next = search(other, mask + drop, left - 1, nextDepth, -beta, -alpha);
       if (next === undefined) return;
       const score = -next;
       if (score > bestScore) {

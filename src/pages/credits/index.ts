@@ -28,5 +28,6 @@ $("main").insertAdjacentHTML(
 <p>海岛连连看参考 <a href="https://github.com/gd4Ark/linkup/tree/b8b2585168fafeec35c570fc30bb410f00ccb575">gd4Ark/linkup</a> 的折线路径和死局检测思路。图标与游戏逻辑由小玩岛独立制作。<a href="https://github.com/gd4Ark/linkup/blob/b8b2585168fafeec35c570fc30bb410f00ccb575/LICENSE">MIT 声明</a></p>
 <p>数织参考 Timon Kobusch 的 <a href="https://github.com/timonkobusch/nonogram/tree/a00c257f91275901d921f8fd409dbb1aae0452a7">timonkobusch/nonogram</a> 中的行列线索生成与重叠推理。题库和像素图由小玩岛独立制作。<a href="https://github.com/timonkobusch/nonogram/blob/a00c257f91275901d921f8fd409dbb1aae0452a7/LICENSE">MIT 声明</a></p>
 <p>数独参考 <a href="https://github.com/memostudycode/sudoku-game/tree/6205001485f7487c49ae15e7ca33fa292b25bf1a">memostudycode/sudoku-game</a> 的唯一解验证与候选数笔记。<a href="https://github.com/memostudycode/sudoku-game/blob/6205001485f7487c49ae15e7ca33fa292b25bf1a/LICENSE">MIT 声明</a></p>
+<p>高级棋力搜索参考 <a href="https://arxiv.org/abs/2503.13178">Rapfi 的棋型增量更新</a>与 <a href="https://blog.gamesolver.org/solving-connect-four/06-bitboard/">Pascal Pons 的四子棋位棋盘</a>。</p>
 <p><a href="https://github.com/liu-YLY/playisle">小玩岛源码与 MIT 许可</a></p><p>上游项目许可声明</p><a href="${root}cat-license.txt">围住小猫 · MIT</a>&emsp;<a href="${root}2048-license.txt">2048 · MIT</a></article>`,
 );
