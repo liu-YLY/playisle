@@ -3,7 +3,9 @@ import { key, read, write, tone, $ } from "../base";
 import { stopwatch } from "../clock";
 import { formatTime } from "../catalog";
 import { better } from "../records";
-import { deal, flip } from "./rules";
+import { modeBar, selectMode } from "../modes";
+import { icon, icons } from "../islands";
+import { layouts, deal, flip } from "./rules";
 import "./style.css";
 const faces = [
   ["爱心", "#ff768c", "M50 85C-30 36 27 0 50 32C73 0 130 36 50 85Z"],
@@ -27,17 +29,31 @@ const faces = [
   ],
   ["皇冠", "#ffc36a", "M21 78L10 26 38 47 50 15 62 47 90 26 79 78Z M21 66H79"],
 ];
-const saved = read<ReturnType<typeof deal> | null>(key("memory", "run"), null);
-let run = saved ?? deal(),
+const mode = selectMode("memory");
+const { cols, rows, group, limit } = layouts[mode];
+const total = (cols * rows) / group;
+const unit = group === 3 ? "组" : "对";
+const hint = limit
+  ? "第 8 次失误挑战结束，找齐 8 对获胜。"
+  : group === 3
+    ? "每次翻三张，三张相同才能收集。"
+    : "翻开两张牌，找出相同的图案。";
+const timeKey = key("memory", "bestTime", mode);
+const saved = read<ReturnType<typeof deal> | null>(
+  key("memory", "run", mode),
+  null,
+);
+let run = saved ?? deal(mode),
   timer: number | undefined,
   finished = false;
 const shown: number[] = [];
 const ui = page(
   "memory",
-  "翻开两张牌，找出相同的图案。",
-  "每次翻开两张不同的牌算一次尝试。找齐 8 对即可获胜。尝试越少越好，次数相同时用时短的获胜。",
+  hint,
+  `翻满 ${group} 张算一次尝试，图案全部相同就保留，否则扣回。找齐 ${total} ${unit}即可获胜。${limit ? "第 8 次失误即失败，失败不更新纪录。" : ""}各档分别记录最少尝试次数，次数相同再比用时。`,
   restart,
   {
+    mode,
     suspend() {
       clock.stop();
       cover();
@@ -48,9 +64,12 @@ const ui = page(
     },
   },
 );
+modeBar("memory", mode, ui.board);
+ui.board.style.setProperty("--cols", String(cols));
+ui.board.style.setProperty("--rows", String(rows));
 ui.board.insertAdjacentHTML(
   "beforebegin",
-  '<div class="pairBar"><span id="progress"></span><span id="record"></span><b id="time"></b></div>',
+  '<div class="pairBar"><span id="progress"></span><span id="lives"></span><span id="record"></span><b id="time"></b></div>',
 );
 const clock = stopwatch($("#time"));
 const buttons = run.deck.map((_, i) => {
@@ -60,22 +79,40 @@ const buttons = run.deck.map((_, i) => {
   return b;
 });
 function paint() {
-  $("#progress").textContent = "已配对 " + run.matched.length / 2 + " / 8";
-  const best = read(key("memory", "bestTime"), 0);
+  const found = run.matched.length / group;
+  $("#progress").textContent = `已集齐 ${found} / ${total} ${unit}`;
+  if (limit)
+    $("#lives").textContent = `剩余机会 ${limit - run.attempts + found}`;
+  $("#tip").textContent =
+    shown.length === group
+      ? "图案不同，再试一次。"
+      : shown.length
+        ? `已翻 ${shown.length} 张，再翻 ${group - shown.length} 张。`
+        : hint;
+  const best = read(timeKey, 0);
   $("#record").textContent = best
     ? "纪录 " + formatTime(Math.ceil(best / 1000))
     : "";
   buttons.forEach((b, i) => {
     const matched = run.matched.includes(i),
       open = shown.includes(i) || matched;
-    const [name, color, path] = faces[run.deck[i]];
+    const value = run.deck[i];
+    const island = value - faces.length;
+    const [name, color, path] = faces[value] ?? icons[island];
+    if (
+      b.className === (matched ? "matched" : open ? "shown" : "") &&
+      b.hasAttribute("aria-label")
+    )
+      return;
     b.className = matched ? "matched" : open ? "shown" : "";
     b.setAttribute(
       "aria-label",
       `第 ${i + 1} 张，${open ? name : "未翻开"}${matched ? "已配对" : ""}`,
     );
     b.innerHTML = open
-      ? `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${path}" fill="${color}" stroke="#242033" stroke-width="5" stroke-linejoin="round"/></svg>`
+      ? island >= 0
+        ? icon(island + 1)
+        : `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${path}" fill="${color}" stroke="#242033" stroke-width="5" stroke-linejoin="round"/></svg>`
       : "?";
   });
 }
@@ -86,7 +123,7 @@ function cover() {
 }
 function restart() {
   finished = false;
-  run = deal();
+  run = deal(mode);
   clock.reset();
   cover();
   ui.update(0, null, false);
@@ -97,21 +134,31 @@ function save() {
 }
 function choose(i: number) {
   if (ui.blocked() || finished) return;
-  const result = flip(run, shown, i);
+  const result = flip(run, shown, i, mode);
   if (result === "ignore") return;
   ui.start();
   clock.start();
   tone(result === "pair" || result === "won");
+  if (result === "lost") {
+    finished = true;
+    clock.stop();
+    ui.update(run.attempts, null, false);
+    paint();
+    ui.end(
+      "挑战结束",
+      `已用完 ${limit} 次机会，找到了 ${run.matched.length / group} / ${total} 对。`,
+    );
+    return;
+  }
   if (result === "won") {
     finished = true;
     clock.stop();
-    const ms = clock.time(),
-      timeKey = key("memory", "bestTime");
+    const ms = clock.time();
     if (
       better(
         run.attempts,
         ms,
-        read(key("memory", "best"), 0),
+        read(key("memory", "best", mode), 0),
         read(timeKey, Infinity),
       )
     )
@@ -130,4 +177,7 @@ function choose(i: number) {
 }
 clock.reset(run.ms);
 paint();
-if (saved) ui.resume();
+if (saved) {
+  $("#score").textContent = String(run.attempts);
+  ui.resume();
+}

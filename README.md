@@ -2,7 +2,7 @@
 
 [**打开游戏大厅**](https://liu-yly.github.io/playisle/) · [游戏列表](#选一款游戏) · [本地运行](#本地运行) · [测试](#测试) · [部署](#部署) · [增加一款游戏](#增加一款游戏) · [来源与致谢](#来源与致谢)
 
-小玩岛收录了 14 款中文单机小游戏。用手机或电脑打开就能玩，无需安装或登录。想不出玩哪款？点大厅里的「手气不错」，随机开一局。
+小玩岛收录了 15 款中文单机小游戏。用手机或电脑打开就能玩，无需安装或登录。想不出玩哪款？点大厅里的「手气不错」，随机开一局。
 
 [![小玩岛游戏大厅，上方可继续不同难度的游戏，卡片右上角可收藏](docs/images/lobby.png)](https://liu-yly.github.io/playisle/)
 
@@ -15,17 +15,20 @@
 | [贪吃蛇](https://liu-yly.github.io/playisle/play/snake/) | 在 20 × 20 的棋盘上吃苹果，每吃 5 颗提速一次，吃满 40 颗后速度保持不变。 | 滑动、按方向键或点屏幕箭头，不能直接掉头。 |
 | [扫雷](https://liu-yly.github.io/playisle/play/minesweeper/) | 根据数字找出所有安全格。第一次翻开一定安全。 | 右键或长按插旗，也可切换到插旗模式。 |
 | [数字华容道](https://liu-yly.github.io/playisle/play/fifteen/) | 按顺序排好 1 到 15，右下角留空。 | 点与空位同行或同列的数字，一次移动多块也只算一步。 |
-| [记忆翻牌](https://liu-yly.github.io/playisle/play/memory/) | 每次翻两张牌，记住图案的位置，找齐 8 对。 | 优先比尝试次数，次数相同再比用时。 |
+| [记忆翻牌](https://liu-yly.github.io/playisle/play/memory/) | 入门、经典、进阶、困难共四档，另有三张一组和限错挑战。 | 各档独立续玩，先比尝试次数，再比用时。 |
 | [打砖块](https://liu-yly.github.io/playisle/play/breakout/) | 用挡板接住小球，在三条命用完前击碎 40 块砖。 | 点击或按空格发球，拖动或按左右键移动挡板。 |
 | [四子棋](https://liu-yly.github.io/playisle/play/connect-four/) | 你执红先手，与电脑轮流落子。横、竖、斜任一方向连成四颗就赢。 | 点击一列或按数字键 1–7。 |
 | [彩虹泡泡](https://liu-yly.github.io/playisle/play/bubbles/) | 消除相连的同色泡泡，清空即胜。每六发下降一行。 | 拖动瞄准，松开发射。左右键调角度，空格发射。 |
 | [推箱子](https://liu-yly.github.io/playisle/play/sokoban/) | 把所有木箱推上星标。共 30 关，每次只能推一箱。 | 滑动、点箭头、方向键或 WASD 移动，Z 撤销。 |
 | [黑白棋](https://liu-yly.github.io/playisle/play/reversi/) | 夹住一条直线上的对方棋子并翻转，终局棋多者胜。 | 点落点下棋，支持七档人机、同屏双人、悔棋与落点提示。 |
 | [五子棋](https://liu-yly.github.io/playisle/play/gomoku/) | 黑先白后，横竖斜连成至少五子。支持十档人机和同屏双人。 | 点交叉点落子，可悔棋、查看手数。 |
+| [海岛连连看](https://liu-yly.github.io/playisle/play/linkup/) | 连接相同图案，最多两次直角转弯，可从外围绕行。 | 点选两块消除，再点同一块取消。死局自动重排。 |
 | [数织](https://liu-yly.github.io/playisle/play/nonogram/) | 按行列数字涂出像素画，相邻色块至少隔一格。 | 选择填色、打叉或擦除后滑动，可整笔撤销，放大后用「移动」查看棋盘。 |
 | [数独](https://liu-yly.github.io/playisle/play/sudoku/) | 每行、每列、每个九宫格填入 1 到 9。七档练习和每日一题分别存档。 | 选格后点数字，可切换笔记、撤销或检查。 |
 
 扫雷可以直接选难度。[初级](https://liu-yly.github.io/playisle/play/minesweeper/?mode=classic)是 9 × 9、10 颗雷，[中级](https://liu-yly.github.io/playisle/play/minesweeper/?mode=medium)是 16 × 16、40 颗雷。两种难度分别保存进度和最快用时，手机上可以滑动查看中级棋盘。
+
+海岛连连看分为 [6×6 入门](https://liu-yly.github.io/playisle/play/linkup/?mode=classic)、[6×8 普通](https://liu-yly.github.io/playisle/play/linkup/?mode=medium)和 [8×10 困难](https://liu-yly.github.io/playisle/play/linkup/?mode=hard)。首次选牌或使用提示开始计时。提示只展示一条可行路线，使用后不刷新最快纪录。无路可连时只重排剩余图案，自动重排不影响纪录。各档独立保存局面和用时。
 
 **今日挑战** 每天各有一道[数织](https://liu-yly.github.io/playisle/play/nonogram/?mode=daily)和数独。当天每种挑战只点亮一次，重试仍计入游戏局数，展示当天较快的用时。数独优先显示独立完成的成绩。使用提示也可点亮挑战，成绩会标注提示。挑战按设备本地日期更新，练习进度独立保留。
 
@@ -47,6 +50,8 @@
 - **收藏** 点卡片右上角的爱心，再点「收藏」查看。再次点爱心可取消收藏，进度和纪录会保留。
 - **最近** 按实际游玩或确认续玩的顺序排列。每款游戏只显示一次，点击进入上次玩的模式。旧版只记录了最近打开的一款游戏，其余旧进度按目录顺序排列。
 
+记忆翻牌默认保留原来的 4×4 经典局。普通配对从 6 对到 15 对可选。「三张一组」每次翻满三张才判定，找齐 8 组获胜。「限错挑战」要在第 8 次失误前找齐 8 对，失败不更新纪录。
+
 切换标签页时游戏会暂停。记忆翻牌只保留已配对的牌面，贪吃蛇恢复后会先倒数。
 
 **存档和成绩只保存在当前浏览器的本地存储里。** 如果另一标签页已更新同一游戏和难度的进度，旧页面会停止写入并提示刷新。清除站点数据会删除记录。换设备、换浏览器，或从本地预览切换到线上站点，进度不会自动同步。
@@ -55,7 +60,7 @@
 
 在[我的战绩](https://liu-yly.github.io/playisle/stats/)查看最近七天的时长、连续游玩天数和分模式成绩。游戏暂停或进入后台时停止计时，正常结算才增加局数。V1.0 的纪录和进度保留，完整时长和局数从 V1.1-A 起统计。
 
-换设备时先暂停游戏，从「备份与恢复」导出 JSON。导入前核对预览，确认后**整体替换**本机存档，文件中没有的局面也会被移除。可以撤回最近一次导入。V1.2.1 保留 V1.0 本机存档，兼容 V1.1 和 V1.2 系列的备份。含数织或今日挑战数据的备份请用 V1.2-C 或后续兼容版本恢复。
+换设备时先暂停游戏，从「备份与恢复」导出 JSON。导入前核对预览，确认后**整体替换**本机存档，文件中没有的局面也会被移除。可以撤回最近一次导入。V1.3-A 保留 V1.0 本机存档，兼容 V1.1 和 V1.2 系列的备份。含数织或今日挑战数据的备份至少需要 V1.2-C。含海岛连连看或记忆翻牌玩法设置、新档位进度的备份请用 V1.3-A 或后续兼容版本恢复。
 
 ## 本地运行
 
@@ -88,7 +93,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-[浏览器测试](qa/check.cjs)默认访问 [本地预览](http://127.0.0.1:4173/)，在 1280、390 和 320 像素宽的 Chromium 窗口中检查十四款游戏、触控、存档恢复和站内链接。后两种宽度使用手机模拟。截图保存在 `qa/`，部分局面使用固定测试数据。已有测试浏览器时，可用 `CHROME_PATH` 指定可执行文件。
+[浏览器测试](qa/check.cjs)默认访问 [本地预览](http://127.0.0.1:4173/)，在 1280、390 和 320 像素宽的 Chromium 窗口中检查十五款游戏、触控、存档恢复和站内链接。后两种宽度使用手机模拟。截图保存在 `qa/`，部分局面使用固定测试数据。已有测试浏览器时，可用 `CHROME_PATH` 指定可执行文件。
 
 ## 部署
 
@@ -144,7 +149,7 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 
 ## 来源与致谢
 
-[budingu.com 的 Trap Pony](https://budingu.com/play/trap-pony/) 是项目最初的围堵玩法灵感。十四款游戏的规则都由小玩岛独立实现。[大厅和游戏插画](public/)均为原创 SVG，提示音由浏览器实时合成。项目没有使用该站或参考仓库的图片、字体、音频及打包文件。
+[budingu.com 的 Trap Pony](https://budingu.com/play/trap-pony/) 是项目最初的围堵玩法灵感。十五款游戏的规则都由小玩岛独立实现。[大厅和游戏插画](public/)均为原创 SVG，提示音由浏览器实时合成。项目没有使用该站或参考仓库的图片、字体、音频及打包文件。
 
 | 游戏 | 参考仓库与作者 | 借鉴的玩法或算法 | 上游许可 |
 | --- | --- | --- | --- |
@@ -160,6 +165,7 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 | 推箱子 | [taniarascia/sokoban](https://github.com/taniarascia/sokoban/tree/23ee71c46566506d85445130c78dfae2b6347792) · Tania Rascia | 网格地图与移动处理，关卡由小玩岛独立生成 | [MIT](https://github.com/taniarascia/sokoban/blob/23ee71c46566506d85445130c78dfae2b6347792/LICENSE) |
 | 黑白棋 | [Luunynliny/ReversAi](https://github.com/Luunynliny/ReversAi/tree/92c73750a82f740eac780f95c2f91a7d58001098) · Thomas Mattone | 后台搜索、角点与行动力评估 | [MIT](https://github.com/Luunynliny/ReversAi/blob/92c73750a82f740eac780f95c2f91a7d58001098/LICENSE) |
 | 五子棋 | [mx-0-s/Gomoku](https://github.com/mx-0-s/Gomoku/tree/669e4ed8b25de510fbe2f682dd5ef25a195d27d8) · mx-0-s | 自由五子棋规则、棋型评估与攻防选点 | [MIT](https://github.com/mx-0-s/Gomoku/blob/669e4ed8b25de510fbe2f682dd5ef25a195d27d8/LICENSE) |
+| 海岛连连看 | [gd4Ark/linkup](https://github.com/gd4Ark/linkup/tree/b8b2585168fafeec35c570fc30bb410f00ccb575) · gd4Ark | 直连、转弯与死局检测，原创海岛图案 | [MIT](https://github.com/gd4Ark/linkup/blob/b8b2585168fafeec35c570fc30bb410f00ccb575/LICENSE) |
 | 数织 | [timonkobusch/nonogram](https://github.com/timonkobusch/nonogram/tree/a00c257f91275901d921f8fd409dbb1aae0452a7) · Timon Kobusch | 行列线索与候选排列推理，独立制作题库 | [MIT](https://github.com/timonkobusch/nonogram/blob/a00c257f91275901d921f8fd409dbb1aae0452a7/LICENSE) |
 | 数独 | [memostudycode/sudoku-game](https://github.com/memostudycode/sudoku-game/tree/6205001485f7487c49ae15e7ca33fa292b25bf1a) · memostudycode | 唯一解验证与候选数笔记 | [MIT](https://github.com/memostudycode/sudoku-game/blob/6205001485f7487c49ae15e7ca33fa292b25bf1a/LICENSE) |
 

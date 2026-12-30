@@ -19,13 +19,15 @@ export function modeBar(
   bar.className = "modeBar";
   const label = document.createElement("label");
   label.textContent =
-    id === "nonogram"
-      ? "规格"
-      : id === "sudoku"
-        ? "题目难度"
-        : id === "gomoku"
-          ? "陪练段级"
-          : "电脑难度";
+    id === "memory"
+      ? "玩法"
+      : id === "nonogram" || id === "linkup"
+        ? "规格"
+        : id === "sudoku"
+          ? "题目难度"
+          : id === "gomoku"
+            ? "陪练段级"
+            : "电脑难度";
   const select = document.createElement("select");
   select.setAttribute("aria-label", label.textContent);
   const options = gameModes(id);

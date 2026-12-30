@@ -651,3 +651,32 @@ nav button {
     font-size: 12px;
   }
 }
+
+.lagoon {
+  background: #75ded9;
+}
+@media (min-width: 931px) {
+  .featured:has(> .dice:nth-child(4n)) .card:first-child {
+    grid-area: auto;
+  }
+  .featured:has(> .dice:nth-child(4n)) .card:first-child img {
+    width: 80%;
+    left: 10%;
+    height: 61%;
+    top: 9%;
+  }
+  .featured:has(> .dice:nth-child(4n)) .card:first-child h2 {
+    font-size: clamp(19px, 2vw, 25px);
+  }
+  .featured:has(> .dice:nth-child(4n)) .card:first-child .tag {
+    font-size: 12px;
+    padding: 3px 6px;
+  }
+  .featured:has(> .dice:nth-child(4n)) .card:first-child p {
+    display: none;
+  }
+  .featured:has(> .dice:nth-child(4n)) .card:first-child b {
+    width: 36px;
+    font-size: 22px;
+  }
+}

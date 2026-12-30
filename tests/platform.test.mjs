@@ -211,3 +211,29 @@ test("A backup cannot replace a registered mode or reopen terminal and floating 
     }),
   );
 });
+test("memory backups preserve complete triples and reject mismatched boards or spent lives", () => {
+  const triple = {
+    deck: Array.from({ length: 24 }, (_, i) => i % 8),
+    matched: [0, 8, 16],
+    attempts: 1,
+    ms: 1024,
+  };
+  const data = { "memory:triple:run": triple, "memory:triple:bestTime": 14300 };
+  const parse = (data) =>
+    parseBackup(JSON.stringify({ ...snapshot(store(legacy)), data }));
+  assert.deepEqual(parse(data).data, data);
+  assert.throws(() =>
+    parse({ "memory:triple:run": { ...triple, matched: [0, 8] } }),
+  );
+  assert.throws(() => parse({ "memory:hard:run": triple }));
+  assert.throws(() =>
+    parse({
+      "memory:challenge:run": {
+        ...triple,
+        deck: triple.deck.slice(0, 16),
+        matched: [],
+        attempts: 8,
+      },
+    }),
+  );
+});

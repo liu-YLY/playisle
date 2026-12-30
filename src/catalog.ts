@@ -9,6 +9,14 @@ export const catalog = [
     metric: "moves",
   },
   {
+    id: "linkup",
+    title: "海岛连连看",
+    category: "益智",
+    color: "lagoon",
+    metric: "time",
+    art: "linkup",
+  },
+  {
     id: "nonogram",
     title: "数织",
     category: "益智",
@@ -146,6 +154,15 @@ export const modeLabels: Partial<Record<Game, Record<string, string>>> = {
   },
   "connect-four": aiLevels,
   reversi: { ...aiLevels, casual: "休闲", local: "双人" },
+  memory: {
+    easy: "入门 4×3",
+    classic: "经典 4×4",
+    advanced: "进阶 5×4",
+    hard: "困难 6×5",
+    triple: "三张一组 6×4",
+    challenge: "限错挑战 4×4",
+  },
+  linkup: { classic: "入门 6×6", medium: "普通 6×8", hard: "困难 8×10" },
   nonogram: {
     classic: "入门 5×5",
     medium: "普通 10×10",
