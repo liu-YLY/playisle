@@ -69,6 +69,7 @@ export function expertMove(
   { tier = 4, budgetMs, lane, report }: ExpertOptions = {},
 ) {
   const limits = tiers[tier];
+  const retainFours = tier === 6;
   const deadline = performance.now() + (budgetMs ?? limits.ms);
   const grid = cells(moves);
   const center = middle * side + middle;
@@ -106,6 +107,7 @@ export function expertMove(
   }
   function options(stone: number, width: number, foursOnly = false) {
     const moves: Candidate[] = [];
+    let extraFours: Candidate[] | undefined;
     const wins: number[] = [];
     const threats: number[] = [];
     let legal = false;
@@ -139,14 +141,21 @@ export function expertMove(
       const rank = 10 * attack + 11 * defense - distanceFromCenter[at];
       if (width === Infinity) moves.push({ at, rank, four });
       else if (moves.length < width || rank > moves[width - 1].rank) {
-        // At interior nodes keep only the small, stable prefix the search uses.
         let i = moves.length;
         while (i && moves[i - 1].rank < rank) i--;
         moves.splice(i, 0, { at, rank, four });
-        if (moves.length > width) moves.pop();
-      }
+        if (moves.length > width) {
+          const skipped = moves.pop()!;
+          if (retainFours && skipped.four) (extraFours ??= []).push(skipped);
+        }
+      } else if (retainFours && four)
+        (extraFours ??= []).push({ at, rank, four });
     }
     if (width === Infinity) moves.sort((a, b) => b.rank - a.rank);
+    // Opponent fours can refute a position even when the static rank favors
+    // quiet replies. Keep them beyond the width limit as at the root.
+    if (extraFours)
+      moves.push(...extraFours.sort((a, b) => b.rank - a.rank || a.at - b.at));
     const value = bestAttack * 1.08 - bestDefense + pressure * 0.065;
     return { moves, wins, threats, value, legal };
   }
