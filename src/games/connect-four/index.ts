@@ -1,5 +1,6 @@
 import { computerTurn } from "../../platform/computer-turn";
 import { hasShortcutModifier } from "../../shared/input/keyboard";
+import { coachPanel } from "../../shared/ui/coach";
 import { page } from "../../shared/ui/game";
 import { $, key, read, tone, write } from "../../shared/ui/base";
 import {
@@ -8,6 +9,7 @@ import {
   review,
   type Settings,
 } from "../../shared/ui/board-match";
+import type { ConnectFourReason } from "./analysis";
 import {
   choose,
   depths,
@@ -17,15 +19,16 @@ import {
   puzzles,
   rewind,
 } from "./rules";
+import "../../shared/ui/coach.css";
 import "./style.css";
 const id = "connect-four";
 type Run = ReturnType<typeof fresh> & Settings & { drops?: number[] };
-const { mode, local, saved, settings, puzzle, mount, answer } = match<Run>(
-  id,
-  puzzles,
-);
+const { mode, local, saved, settings, puzzle, coach, mount, answer } =
+  match<Run>(id, puzzles, true);
 const scores = key(id, "results", mode);
-let totals = read(scores, { win: 0, loss: 0, draw: 0 });
+let totals = coach
+  ? { win: 0, loss: 0, draw: 0 }
+  : read(scores, { win: 0, loss: 0, draw: 0 });
 const start = () => (puzzle ? fromDrops(puzzle.moves)! : fresh());
 let run = saved ?? start(),
   drops = saved?.drops ?? [],
@@ -38,13 +41,13 @@ const ui = page(
   reset,
   {
     mode,
-    practice: !!puzzle,
-    suspend: computer.cancel,
+    practice: !!puzzle || coach,
+    suspend: cancel,
     resume: schedule,
     review: openReview,
   },
 );
-mount(ui, computer.cancel, () => run.moves > 0);
+mount(ui, cancel, () => run.moves > 0);
 ui.board.insertAdjacentHTML(
   "beforebegin",
   '<div class="legend"><span id="red"></span><b id="results"></b><span id="gold"></span></div>',
@@ -63,14 +66,38 @@ const columns = Array.from({ length: 7 }, (_, i) => {
   ui.board.append(b);
   return b;
 });
-function turn() {
-  return 1 + (run.moves % 2);
+const analysisEngine = coach
+  ? coachPanel<{ cells: number[]; player: 1 | 2 }, ConnectFourReason>(
+      ui.board,
+      () =>
+        new Worker(new URL("./coach.worker.ts", import.meta.url), {
+          type: "module",
+        }),
+      (column) => columns[column],
+      (column) => "第 " + (column + 1) + " 列",
+      {
+        win: "立即连成四颗",
+        block: "挡住对手的成四点",
+        fork: "留下两个或以上的成四点",
+        threat: "留下下一手成四点",
+        shape: "后续攻防的局势比较",
+        loss: "对手下一手可连成四颗",
+        draw: "落子后棋盘填满",
+      },
+    )
+  : undefined;
+function cancel() {
+  computer.cancel();
+  analysisEngine?.clear(finished ? "本局结束。" : undefined);
+}
+function turn(): 1 | 2 {
+  return run.moves % 2 === 0 ? 1 : 2;
 }
 function thinking() {
   return !puzzle && !local && turn() === (settings.second ? 1 : 2);
 }
 function reset() {
-  computer.cancel();
+  cancel();
   run = start();
   drops = [];
   finished = false;
@@ -88,9 +115,11 @@ function paint(last = -1, line: number[] = []) {
     local || puzzle ? "黄方" : settings.second ? "你" : "电脑";
   $("#results").textContent = puzzle
     ? "残局练习"
-    : local
-      ? `红胜 ${totals.win} · 平 ${totals.draw} · 黄胜 ${totals.loss}`
-      : `${totals.win} 胜 · ${totals.draw} 平 · ${totals.loss} 负`;
+    : coach
+      ? "陪练 · 本局不计战绩"
+      : local
+        ? `红胜 ${totals.win} · 平 ${totals.draw} · 黄胜 ${totals.loss}`
+        : `${totals.win} 胜 · ${totals.draw} 平 · ${totals.loss} 负`;
   $("#tip").textContent = puzzle
     ? puzzle.goal
     : finished
@@ -119,7 +148,12 @@ function paint(last = -1, line: number[] = []) {
   });
 }
 function schedule() {
-  if (finished || !thinking() || ui.blocked()) return;
+  if (finished || ui.blocked()) return;
+  if (!thinking()) {
+    analysisEngine?.analyze({ cells: run.cells, player: turn() });
+    return;
+  }
+  analysisEngine?.clear("电脑思考中…");
   computer.schedule(
     () => {
       const board = settings.second
@@ -162,6 +196,7 @@ function move(col: number, ai: boolean) {
   const player = turn();
   const result = play(run, col, player);
   if (!result) return;
+  analysisEngine?.clear();
   drops.push(col);
   ui.start();
   const { i, outcome, line } = result;
@@ -174,9 +209,11 @@ function move(col: number, ai: boolean) {
           ? "win"
           : "loss";
     tone(local && resultKey !== "draw" ? "win" : resultKey);
-    totals = read(scores, totals);
-    totals[resultKey]++;
-    write(scores, totals);
+    if (!coach) {
+      totals = read(scores, totals);
+      totals[resultKey]++;
+      write(scores, totals);
+    }
     ui.update(run.moves, null, true, totals.win);
     paint(i, line);
     ui.end(
@@ -199,12 +236,13 @@ function move(col: number, ai: boolean) {
   schedule();
 }
 back.onclick = () => {
-  computer.cancel();
+  cancel();
   const n = undoCount();
   run.cells = rewind(run.cells, run.moves, drops.splice(-n))!;
   run.moves -= n;
   paint();
   save();
+  if (coach) schedule();
 };
 function openReview(done?: () => void) {
   const base = run.moves - drops.length;
@@ -230,6 +268,7 @@ window.onkeydown = (e) => {
     move(Number(e.key) - 1, false);
 };
 paint();
+if (coach) schedule();
 if (saved) {
   ui.update(run.moves, saved, false);
   ui.resume();

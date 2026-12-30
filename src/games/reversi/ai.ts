@@ -36,7 +36,12 @@ function evaluate({ board, options, turn }: Position) {
   const mobility = turn * (options.length - legal(board, -turn).length);
   return weight + mobility * 7 + stones * (empty < 12 ? 6 : empty < 24 ? 1 : 0);
 }
-function search(state: Position, depth: number, alpha: number, beta: number) {
+export function search(
+  state: Position,
+  depth: number,
+  alpha: number,
+  beta: number,
+) {
   if (!state.turn || !depth) return evaluate(state);
   const max = state.turn === 1;
   let best = max ? -Infinity : Infinity;
