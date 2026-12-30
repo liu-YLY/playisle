@@ -33,3 +33,24 @@ export function replay(level: number, path: string) {
   for (const d of path) if (won(board) || !move(board, d)) return null;
   return board;
 }
+
+export function trapped(board: Board, p: number) {
+  const { map, size } = board;
+  return (
+    map[p] !== "." &&
+    (map[p - 1] === "#" || map[p + 1] === "#") &&
+    (map[p - size] === "#" || map[p + size] === "#")
+  );
+}
+
+// Keep the walking route up to, but not including, the last push.
+export function beforePush(level: number, path: string) {
+  const b = initial(level);
+  let last = 0;
+  for (let i = 0; i < path.length; i++) {
+    const pushes = b.pushes;
+    move(b, path[i]);
+    if (b.pushes !== pushes) last = i;
+  }
+  return path.slice(0, last);
+}

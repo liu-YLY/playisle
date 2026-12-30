@@ -6,6 +6,7 @@ import { better } from "../../platform/records";
 import { modeBar, selectMode } from "../../shared/ui/modes";
 import { icon, icons } from "../../shared/ui/islands";
 import { deal, flip, layouts } from "./rules";
+import { training, trainingBar } from "../../shared/ui/training";
 import "./style.css";
 const faces = [
   ["爱心", "#ff768c", "M50 85C-30 36 27 0 50 32C73 0 130 36 50 85Z"],
@@ -29,7 +30,7 @@ const faces = [
   ],
   ["皇冠", "#ffc36a", "M21 78L10 26 38 47 50 15 62 47 90 26 79 78Z M21 66H79"],
 ];
-const mode = selectMode("memory");
+const mode = selectMode("memory", training);
 const { cols, rows, group, limit } = layouts[mode];
 const total = (cols * rows) / group;
 const unit = group === 3 ? "组" : "对";
@@ -39,14 +40,14 @@ const hint = limit
     ? "每次翻三张，三张相同才能收集。"
     : "翻开两张牌，找出相同的图案。";
 const timeKey = key("memory", "bestTime", mode);
-const saved = read<ReturnType<typeof deal> | null>(
-  key("memory", "run", mode),
-  null,
-);
+const saved = training
+  ? null
+  : read<ReturnType<typeof deal> | null>(key("memory", "run", mode), null);
 let run = saved ?? deal(mode),
   timer: number | undefined,
   started = !!saved,
   finished = false;
+let preview = false;
 const shown: number[] = [];
 const ui = page(
   "memory",
@@ -55,6 +56,7 @@ const ui = page(
   restart,
   {
     mode,
+    practice: training,
     suspend() {
       clock.stop();
       cover();
@@ -65,7 +67,20 @@ const ui = page(
     },
   },
 );
-modeBar("memory", mode, ui.board);
+modeBar("memory", mode, ui.board, undefined, training);
+trainingBar(ui.board, "闪记训练", mode);
+if (training) {
+  const peek = document.createElement("button");
+  peek.id = "peek";
+  peek.textContent = "看牌 3 秒";
+  peek.onclick = () => {
+    if (finished || shown.length || preview) return;
+    preview = true;
+    paint();
+    timer = window.setTimeout(cover, 3000);
+  };
+  $(".trainingTools").append(peek);
+}
 ui.board.style.setProperty("--cols", String(cols));
 ui.board.style.setProperty("--rows", String(rows));
 ui.board.insertAdjacentHTML(
@@ -80,23 +95,27 @@ const buttons = run.deck.map((_, i) => {
   return b;
 });
 function paint() {
+  if (training)
+    $<HTMLButtonElement>("#peek").disabled =
+      preview || shown.length > 0 || finished;
   const found = run.matched.length / group;
   $("#progress").textContent = `已集齐 ${found} / ${total} ${unit}`;
   if (limit)
     $("#lives").textContent = `剩余机会 ${limit - run.attempts + found}`;
-  $("#tip").textContent =
-    shown.length === group
+  $("#tip").textContent = preview
+    ? "记住图案位置，3 秒后自动盖牌。"
+    : shown.length === group
       ? "图案不同，再试一次。"
       : shown.length
         ? `已翻 ${shown.length} 张，再翻 ${group - shown.length} 张。`
         : hint;
-  const best = read(timeKey, 0);
+  const best = training ? 0 : read(timeKey, 0);
   $("#record").textContent = best
     ? "纪录 " + formatTime(Math.ceil(best / 1000))
     : "";
   buttons.forEach((b, i) => {
     const matched = run.matched.includes(i),
-      open = shown.includes(i) || matched;
+      open = preview || shown.includes(i) || matched;
     const value = run.deck[i];
     const island = value - faces.length;
     const [name, color, path] = faces[value] ?? icons[island];
@@ -119,6 +138,7 @@ function paint() {
 }
 function cover() {
   clearTimeout(timer);
+  preview = false;
   shown.length = 0;
   paint();
 }
@@ -134,7 +154,7 @@ function save() {
   ui.update(run.attempts, run, false);
 }
 function choose(i: number) {
-  if (ui.blocked() || finished) return;
+  if (preview || ui.blocked() || finished) return;
   const result = flip(run, shown, i, mode);
   if (result === "ignore") return;
   started = true;
@@ -157,6 +177,7 @@ function choose(i: number) {
     clock.stop();
     const ms = clock.time();
     if (
+      !training &&
       better(
         run.attempts,
         ms,

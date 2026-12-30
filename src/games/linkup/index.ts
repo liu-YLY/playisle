@@ -16,6 +16,7 @@ import {
   findPair,
   fresh,
   type Pair,
+  partner,
   route,
   type Run,
   sizes,
@@ -43,7 +44,7 @@ let timer: number | undefined;
 const ui = page(
   id,
   "",
-  "选择两块相同的图案，连线只能横竖走，最多转弯两次，允许从外围绕行。再点一次取消选择。没有可消除的图案时自动重排。首次选牌开始计时，提示只标出一对，使用后本局不计最快纪录。",
+  "选择两块相同的图案，连线只能横竖走，最多转弯两次，允许从外围绕行。再点一次取消选择。没有可消除的图案时自动重排。首次选牌开始计时，提示优先连接已选图案，找不到时改为推荐其他可连的一对，使用后本局不计最快纪录。",
   restart,
   {
     mode,
@@ -219,12 +220,18 @@ function pick(i: number) {
 $("#hint").onclick = () => {
   if (ui.blocked() || timer !== undefined || finished) return;
   begin();
+  const target = selected;
+  const preferred = target < 0 ? null : partner(run.cells, cols, target);
   clearEffects();
   run.assisted = true;
   save();
   paint();
-  draw(findPair(run.cells, cols)!, true);
-  tip("试试高亮的这一对，提示不会自动消除。");
+  const pair = preferred ?? findPair(run.cells, cols)!;
+  draw(pair, true);
+  tip(
+    (target >= 0 && !preferred ? "所选图案暂无搭档，换一对。" : "高亮路线 · ") +
+      (pair.path.length === 2 ? "直线连接" : pair.path.length - 2 + " 次转弯"),
+  );
 };
 clock.reset(run.ms);
 paint();

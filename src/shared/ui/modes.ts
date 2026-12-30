@@ -5,7 +5,7 @@ import {
   modeName,
 } from "../../platform/catalog";
 import { read, write } from "../../platform/storage/local";
-export function selectMode(id: Game) {
+export function selectMode(id: Game, practice = false) {
   const modes = gameModes(id);
   const saved = read<string | null>(id + ":mode", null);
   const requested =
@@ -13,7 +13,7 @@ export function selectMode(id: Game) {
     saved ??
     defaultMode(id);
   const selected = modes.includes(requested) ? requested : defaultMode(id);
-  if (saved !== selected) write(id + ":mode", selected);
+  if (!practice && saved !== selected) write(id + ":mode", selected);
   return selected;
 }
 export function modeBar(
@@ -21,6 +21,7 @@ export function modeBar(
   current: string,
   board: HTMLElement,
   beforeChange?: () => void,
+  practice = false,
 ) {
   const bar = document.createElement("div");
   bar.className = "modeBar";
@@ -49,7 +50,7 @@ export function modeBar(
     select.add(new Option(modeName(id, mode), mode, false, current === mode));
   const change = (mode: string) => {
     beforeChange?.();
-    location.assign("?mode=" + mode);
+    location.assign("?mode=" + mode + (practice ? "&train=1" : ""));
   };
   select.onchange = () => change(select.value);
   label.append(select);
@@ -110,7 +111,7 @@ export function stagePicker(
     if (started())
       ui.confirmSwitch(
         "切换关卡？",
-        "将替换当前闯关进度，已解锁关卡保留。",
+        "将重新开始所选关卡，已解锁关卡保留。",
         apply,
       );
     else apply();

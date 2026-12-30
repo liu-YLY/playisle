@@ -17,11 +17,14 @@ import {
   tick,
   width,
 } from "./rules";
+import { speedControl, training, trainingBar } from "../../shared/ui/training";
 import "./style.css";
-const mode = selectMode("breakout"),
+const mode = selectMode("breakout", training),
   campaign = mode === "stages";
 const cleared = () => read(key("breakout", "best", mode), 0);
-const saved = read<Round | null>(key("breakout", "run", mode), null);
+const saved = training
+  ? null
+  : read<Round | null>(key("breakout", "run", mode), null);
 let level = campaign
   ? (saved?.stage?.level ?? Math.min(cleared(), stages.length - 1))
   : -1;
@@ -38,9 +41,11 @@ const ui = page(
     ? "每关三次发球机会，清空砖块即可解锁下一关。双框砖要击中两次。打碎标有「宽」或「慢」的砖会立即加长挡板或减慢球速，持续 10 秒，丢球后重置。切换关卡会替换本局进度。"
     : "共三条命，击碎一块砖得 10 分。用鼠标、手指或左右键移动挡板。点击棋盘或按空格发球。挡板两侧会让球斜着弹出。清空 40 块砖即可获胜。",
   restart,
-  { mode, suspend, resume },
+  { mode, suspend, resume, practice: training },
 );
-modeBar("breakout", mode, ui.board);
+modeBar("breakout", mode, ui.board, undefined, training);
+trainingBar(ui.board, "控球训练", mode);
+const speed = speedControl();
 const syncPicker = campaign
   ? stagePicker(
       ui,
@@ -122,7 +127,7 @@ function update() {
     run.remaining.filter(Boolean).length +
     " / " +
     (campaign ? stages[run.stage!.level].filter(Boolean).length : 40);
-  syncPicker?.(level, cleared());
+  syncPicker?.(level, training ? stages.length : cleared());
   serve.hidden = run.active || finished;
   serve.textContent = run.lives === 3 ? "▶ 发球" : "▶ 再次发球";
   ui.update(
@@ -153,7 +158,7 @@ function restart() {
 }
 function animate(now: number) {
   frame = 0;
-  elapsed += Math.min(0.1, Math.max(0, (now - previous) / 1000));
+  elapsed += speed() * Math.min(0.1, Math.max(0, (now - previous) / 1000));
   previous = now;
   while (elapsed >= step) {
     elapsed -= step;

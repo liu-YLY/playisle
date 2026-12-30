@@ -90,3 +90,7 @@
 .sokoban #tip {
   margin: 12px auto;
 }
+.sokoban #board i.trapped {
+  outline: 3px solid #ab173c;
+  outline-offset: -2px;
+}

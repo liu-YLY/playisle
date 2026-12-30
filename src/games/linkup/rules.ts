@@ -81,6 +81,13 @@ export function route(
     }
   return best;
 }
+export function partner(cells: number[], cols: number, a: number): Pair | null {
+  for (let b = 0; b < cells.length; b++) {
+    const path = route(cells, cols, a, b);
+    if (path) return { a, b, path };
+  }
+  return null;
+}
 export function findPair(cells: number[], cols: number): Pair | null {
   for (let a = 0; a < cells.length; a++) {
     if (!cells[a]) continue;

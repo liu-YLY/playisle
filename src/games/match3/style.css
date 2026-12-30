@@ -105,3 +105,8 @@
     gap: 4px;
   }
 }
+.match3 #board button.suggested {
+  outline: 3px dashed #242033;
+  outline-offset: -4px;
+  background: #ffdd65;
+}

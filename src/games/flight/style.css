@@ -40,3 +40,10 @@
   border: 3px solid var(--ink);
   pointer-events: none;
 }
+.game.flight:has(.trainingTools) {
+  width: min(100%, 430px, calc((100dvh - 445px) * 0.72));
+}
+.flight .modeBar {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
