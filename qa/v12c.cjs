@@ -30,9 +30,15 @@ module.exports = async ({ p, url, click, text, snap, resume, mobile }) => {
         ["touchMove", [{ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }]],
         ["touchMove", [to]],
         ["touchEnd", []],
-      ])
+      ]) {
+        // Model a deliberate drag rather than a one-frame flick.
+        if (type === "touchMove") await p.waitForTimeout(80);
+        if (type === "touchEnd") await p.waitForTimeout(120);
         await c.send("Input.dispatchTouchEvent", { type, touchPoints });
+      }
       await c.detach();
+      // Leave a separate gesture interval before the next touchscreen tap.
+      await p.waitForTimeout(500);
     } else {
       await p.mouse.move(from.x, from.y);
       await p.mouse.down();
