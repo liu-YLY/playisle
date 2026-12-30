@@ -5,6 +5,7 @@ import {
   counts,
   initial,
   legal,
+  legalCount,
   play,
   position,
   replay,
@@ -161,4 +162,19 @@ test("Reversi analysis uses the actual mover after passes and scores terminal re
   assert.deepEqual(analyze(draw), [
     { p: games.draw.at(-1), score: 0, reason: "draw" },
   ]);
+});
+
+test("legalCount matches legal move generation across sample positions", () => {
+  for (const moves of [
+    games.passes,
+    games.draw,
+    games.expertWin,
+    games.expertPass,
+  ]) {
+    for (let i = 0; i <= moves.length; i += 7) {
+      const state = replay(moves.slice(0, i)).at(-1);
+      assert.equal(legalCount(state.board, 1), legal(state.board, 1).length);
+      assert.equal(legalCount(state.board, -1), legal(state.board, -1).length);
+    }
+  }
 });

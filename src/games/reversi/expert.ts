@@ -1,4 +1,10 @@
-import { corners, legal, play, type Position } from "./rules.ts";
+import {
+  corners,
+  legalCount,
+  type Move,
+  play,
+  type Position,
+} from "./rules.ts";
 
 const limits = {
   expert: {
@@ -7,7 +13,6 @@ const limits = {
     endgameNodes: 250_000,
     endgameEmpties: 12,
     endgameDepth: 6,
-    cache: 250_000,
   },
   master: {
     timeMs: 2_300,
@@ -15,7 +20,6 @@ const limits = {
     endgameNodes: 10_000_000,
     endgameEmpties: 16,
     endgameDepth: 10,
-    cache: 65_536,
   },
 };
 const winScore = 10_000;
@@ -76,7 +80,13 @@ function evaluate(
   let frontier = 0;
   for (let at = 0; at < 64; at++) {
     const side = board[at];
-    if (side && neighbors[at].some((near) => !board[near])) frontier += side;
+    if (!side) continue;
+    const near = neighbors[at];
+    for (let i = 0; i < near.length; i++)
+      if (!board[near[i]]) {
+        frontier += side;
+        break;
+      }
   }
 
   let cornerScore = 0;
@@ -89,7 +99,7 @@ function evaluate(
         12 * (board[side] + board[vertical]) + 45 * board[diagonal];
     }
   }
-  const mobility = turn * (options.length - legal(board, -turn).length);
+  const mobility = turn * (options.length - legalCount(board, -turn));
   // Early discs can limit mobility, while late discs decide the result.
   const discWeight = empty > 38 ? -2 : empty > 20 ? 0 : (21 - empty) / 2;
   const frontierWeight = empty > 16 ? 6 : 3;
@@ -102,41 +112,53 @@ function evaluate(
   );
 }
 
-// Two bits per square pack each row into one 16-bit character.
-function rowKey(board: number[], at: number) {
-  return (
-    ((board[at] + 1) << 14) |
-    ((board[at + 1] + 1) << 12) |
-    ((board[at + 2] + 1) << 10) |
-    ((board[at + 3] + 1) << 8) |
-    ((board[at + 4] + 1) << 6) |
-    ((board[at + 5] + 1) << 4) |
-    ((board[at + 6] + 1) << 2) |
-    (board[at + 7] + 1)
-  );
+// Zobrist 双 32 位哈希：64 格 × 两色，固定种子 xorshift32 可复现
+const zobrist1 = new Uint32Array(128);
+const zobrist2 = new Uint32Array(128);
+const sideKey1 = 0x85ebca6b;
+const sideKey2 = 0xc2b2ae35;
+{
+  let seed = 0x9e3779b9;
+  const next = () => {
+    seed ^= seed << 13;
+    seed |= 0;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    seed |= 0;
+    return seed >>> 0;
+  };
+  for (let i = 0; i < 128; i++) {
+    zobrist1[i] = next();
+    zobrist2[i] = next();
+  }
 }
-
-function positionKey({ board, turn }: Position) {
-  return String.fromCharCode(
-    rowKey(board, 0),
-    rowKey(board, 8),
-    rowKey(board, 16),
-    rowKey(board, 24),
-    rowKey(board, 32),
-    rowKey(board, 40),
-    rowKey(board, 48),
-    rowKey(board, 56),
-    turn + 1,
-  );
-}
-
-type Entry = {
-  depth: number;
-  value: number;
-  bound: "exact" | "lower" | "upper";
-  move: number;
-};
+// 置换表：2^18 槽定长数组（约 3.1MB/Worker），替代原来的字符串键 Map
+const TT_BITS = 18;
+const TT_SIZE = 1 << TT_BITS;
+const TT_MASK = TT_SIZE - 1;
+const ttKey1 = new Uint32Array(TT_SIZE);
+const ttKey2 = new Uint32Array(TT_SIZE);
+const ttValue = new Int16Array(TT_SIZE);
+const ttDepth = new Uint8Array(TT_SIZE);
+const ttMeta = new Uint8Array(TT_SIZE); // 0 空；否则 (bound<<6)|move，1 精确 / 2 下界 / 3 上界
 const stopped = Symbol("expert search limit");
+
+function nextHash(
+  hash1: number,
+  hash2: number,
+  side: number,
+  move: Move,
+): [number, number] {
+  const own = side === 1 ? 0 : 1;
+  const other = 1 - own;
+  let h1 = hash1 ^ zobrist1[move.at * 2 + own];
+  let h2 = hash2 ^ zobrist2[move.at * 2 + own];
+  for (const at of move.flips) {
+    h1 ^= zobrist1[at * 2 + other] ^ zobrist1[at * 2 + own];
+    h2 ^= zobrist2[at * 2 + other] ^ zobrist2[at * 2 + own];
+  }
+  return [h1 >>> 0, h2 >>> 0];
+}
 
 export function chooseStrongMove(
   state: Position,
@@ -164,7 +186,16 @@ export function chooseStrongMove(
     ? Math.min(budgetMs ?? limit.timeMs, 9_350)
     : limit.timeMs;
   const deadline = performance.now() + timeMs;
-  const entries = new Map<string, Entry>();
+  ttMeta.fill(0); // 每步搜索从空表开始，与原先每步新建 Map 等价
+  let hash1 = 0;
+  let hash2 = 0;
+  for (let at = 0; at < 64; at++) {
+    const side = state.board[at];
+    if (!side) continue;
+    const zi = at * 2 + (side === 1 ? 0 : 1);
+    hash1 = (hash1 ^ zobrist1[zi]) >>> 0;
+    hash2 = (hash2 ^ zobrist2[zi]) >>> 0;
+  }
   const endgame = empty <= (timeMs > 5_000 ? 18 : limit.endgameEmpties);
   const maxNodes = endgame ? limit.endgameNodes : limit.midgameNodes;
   let nodes = 0;
@@ -175,6 +206,8 @@ export function chooseStrongMove(
     depth: number,
     alpha: number,
     beta: number,
+    h1: number,
+    h2: number,
   ): number {
     nodes++;
     if (
@@ -189,12 +222,25 @@ export function chooseStrongMove(
         discs + current.turn * (1 + 2 * current.options[0].flips.length),
       );
 
-    const key = depth >= 2 ? positionKey(current) : "";
-    const entry = entries.get(key);
-    if (entry && entry.depth >= depth) {
-      if (entry.bound === "exact") return entry.value;
-      if (entry.bound === "lower" && entry.value >= beta) return entry.value;
-      if (entry.bound === "upper" && entry.value <= alpha) return entry.value;
+    let ttSlot = -1;
+    let ttKeyA = 0;
+    let ttKeyB = 0;
+    let ttMove = -1;
+    if (depth >= 2) {
+      ttKeyA = (h1 ^ (current.turn === -1 ? sideKey1 : 0)) >>> 0;
+      ttKeyB = (h2 ^ (current.turn === -1 ? sideKey2 : 0)) >>> 0;
+      ttSlot = ttKeyA & TT_MASK;
+      const meta = ttMeta[ttSlot];
+      if (meta && ttKey1[ttSlot] === ttKeyA && ttKey2[ttSlot] === ttKeyB) {
+        ttMove = meta & 63;
+        if (ttDepth[ttSlot] >= depth) {
+          const value = ttValue[ttSlot];
+          const bound = meta >> 6;
+          if (bound === 1) return value;
+          if (bound === 2 && value >= beta) return value;
+          if (bound === 3 && value <= alpha) return value;
+        }
+      }
     }
     const startAlpha = alpha,
       startBeta = beta;
@@ -207,7 +253,7 @@ export function chooseStrongMove(
         ? new Map(current.options.map((move) => [move.at, play(current, move)]))
         : undefined;
     const priority = (at: number) => {
-      if (at === entry?.move) return 128;
+      if (at === ttMove) return 128;
       const next = children?.get(at);
       const replies = next?.turn === -current.turn ? next.options.length : 0;
       return (corners.includes(at) ? 64 : 0) - replies;
@@ -217,6 +263,7 @@ export function chooseStrongMove(
       .sort((a, b) => priority(b.at) - priority(a.at));
     for (const move of moves) {
       const next = children?.get(move.at) ?? play(current, move);
+      const [nh1, nh2] = nextHash(h1, h2, current.turn, move);
       const nextDiscs = discs + current.turn * (1 + 2 * move.flips.length);
       let value: number;
       if (master && depth > 1 && Number.isFinite(best) && beta - alpha > 0.5) {
@@ -229,10 +276,31 @@ export function chooseStrongMove(
           depth - 1,
           max ? pivot : pivot - 0.5,
           max ? pivot + 0.5 : pivot,
+          nh1,
+          nh2,
         );
         if (value > alpha && value < beta)
-          value = search(next, free - 1, nextDiscs, depth - 1, alpha, beta);
-      } else value = search(next, free - 1, nextDiscs, depth - 1, alpha, beta);
+          value = search(
+            next,
+            free - 1,
+            nextDiscs,
+            depth - 1,
+            alpha,
+            beta,
+            nh1,
+            nh2,
+          );
+      } else
+        value = search(
+          next,
+          free - 1,
+          nextDiscs,
+          depth - 1,
+          alpha,
+          beta,
+          nh1,
+          nh2,
+        );
       if (current.turn * value > current.turn * best) {
         best = value;
         bestMove = move.at;
@@ -241,27 +309,25 @@ export function chooseStrongMove(
       }
       if (alpha >= beta) break;
     }
-    if (key && (!entry || depth >= entry.depth)) {
-      if (entries.size >= limit.cache && !entries.has(key)) {
-        // Evict in batches to keep the worker's cache bounded during deep searches.
-        let remaining = Math.floor(limit.cache / 8);
-        for (const oldest of entries.keys()) {
-          entries.delete(oldest);
-          if (--remaining === 0) break;
-        }
+    if (depth >= 2) {
+      const same =
+        ttMeta[ttSlot] !== 0 &&
+        ttKey1[ttSlot] === ttKeyA &&
+        ttKey2[ttSlot] === ttKeyB;
+      if (!same || depth >= ttDepth[ttSlot]) {
+        ttKey1[ttSlot] = ttKeyA;
+        ttKey2[ttSlot] = ttKeyB;
+        ttValue[ttSlot] = best;
+        ttDepth[ttSlot] = depth;
+        const bound = best <= startAlpha ? 3 : best >= startBeta ? 2 : 1;
+        ttMeta[ttSlot] = (bound << 6) | bestMove;
       }
-      entries.set(key, {
-        depth,
-        value: best,
-        bound:
-          best <= startAlpha ? "upper" : best >= startBeta ? "lower" : "exact",
-        move: bestMove,
-      });
     }
     return best;
   }
 
-  const rootKey = positionKey(state);
+  const rootKeyA = (hash1 ^ (state.turn === -1 ? sideKey1 : 0)) >>> 0;
+  const rootSlot = rootKeyA & TT_MASK;
   const discs = state.board.reduce((sum, side) => sum + side, 0);
   const phaseDepth = empty > 38 ? 12 : empty > 24 ? 14 : maxDepth;
   const depth = Math.min(
@@ -276,12 +342,12 @@ export function chooseStrongMove(
   // Only replace the choice after the root search completes.
   try {
     for (let plies = 2; plies <= depth; plies++) {
-      search(state, empty, discs, plies, -Infinity, Infinity);
-      choice = entries.get(rootKey)!.move;
+      search(state, empty, discs, plies, -Infinity, Infinity, hash1, hash2);
+      choice = ttMeta[rootSlot] & 63;
     }
     if (endgame && empty > depth) {
-      search(state, empty, discs, empty, -Infinity, Infinity);
-      choice = entries.get(rootKey)!.move;
+      search(state, empty, discs, empty, -Infinity, Infinity, hash1, hash2);
+      choice = ttMeta[rootSlot] & 63;
     }
   } catch (error) {
     if (error !== stopped) throw error;

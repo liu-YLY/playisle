@@ -1,5 +1,5 @@
 import { search } from "./ai.ts";
-import { corners, legal, play, type Position } from "./rules.ts";
+import { corners, legalCount, play, type Position } from "./rules.ts";
 
 export type ReversiReason =
   | "win"
@@ -25,7 +25,7 @@ function explain(p: number, next: Position, score: number): ReversiReason {
   if (corners.includes(p)) return "corner";
   if (next.passed) return "pass";
   if (next.options.some(({ at }) => corners.includes(at))) return "corner-risk";
-  if (legal(next.board, -next.turn).length > next.options.length)
+  if (legalCount(next.board, -next.turn) > next.options.length)
     return "mobility";
   return "shape";
 }
