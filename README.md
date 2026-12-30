@@ -1,68 +1,131 @@
 # 小玩岛 · PlayIsle
 
-[在线试玩](https://liu-yly.github.io/playisle/) · [自动化测试与部署](https://github.com/liu-YLY/playisle/actions/workflows/pages.yml)
+[**打开游戏大厅**](https://liu-yly.github.io/playisle/) · [游戏列表](#选一款游戏) · [本地运行](#本地运行) · [测试](#测试) · [部署](#部署) · [增加一款游戏](#增加一款游戏) · [来源与致谢](#来源与致谢)
 
-V1.0 包含围住小猫、2048、贪吃蛇、扫雷、数字华容道、记忆翻牌、打砖块和四子棋。无需登录，可在电脑和手机浏览器里玩。
+小玩岛收录了 8 款中文单机小游戏。用手机或电脑打开就能玩，无需安装或登录。想不出玩哪款？点大厅里的「手气不错」，随机开一局。
+
+[![小玩岛游戏大厅，左侧是围住小猫，右侧和下方是另外七款游戏与随机入口](docs/images/lobby.png)](https://liu-yly.github.io/playisle/)
+
+## 选一款游戏
+
+| 点击试玩 | 怎么玩 | 操作提示 |
+| --- | --- | --- |
+| [围住小猫](https://liu-yly.github.io/playisle/play/catch-cat/) | 你筑一堵墙，小猫走一步。在它跑到边缘前封住所有出口。 | 点棋盘上的空位筑墙，可以撤销上一步。 |
+| [2048](https://liu-yly.github.io/playisle/play/2048/) | 把相同数字合成更大的方块。合出 2048 后还能继续挑战。 | 滑动、拖动或按方向键。 |
+| [贪吃蛇](https://liu-yly.github.io/playisle/play/snake/) | 在 20 × 20 的棋盘上吃苹果，每吃 5 颗提速一次。 | 滑动、按方向键或点屏幕箭头，不能直接掉头。 |
+| [扫雷](https://liu-yly.github.io/playisle/play/minesweeper/) | 根据数字找出所有安全格。第一次翻开一定安全。 | 右键或长按插旗，也可切换到插旗模式。 |
+| [数字华容道](https://liu-yly.github.io/playisle/play/fifteen/) | 按顺序排好 1 到 15，右下角留空。 | 点与空位同行或同列的数字，一次移动多块也只算一步。 |
+| [记忆翻牌](https://liu-yly.github.io/playisle/play/memory/) | 每次翻两张牌，记住图案的位置，找齐 8 对。 | 优先比尝试次数，次数相同再比用时。 |
+| [打砖块](https://liu-yly.github.io/playisle/play/breakout/) | 用挡板接住小球，在三条命用完前击碎 40 块砖。 | 点击或按空格发球，拖动或按左右键移动挡板。 |
+| [四子棋](https://liu-yly.github.io/playisle/play/connect-four/) | 你执红先手，与电脑轮流落子。横、竖、斜任一方向连成四颗就赢。 | 点击一列或按数字键 1–7。 |
+
+扫雷可以直接选难度。[初级](https://liu-yly.github.io/playisle/play/minesweeper/?mode=classic)是 9 × 9、10 颗雷，[中级](https://liu-yly.github.io/playisle/play/minesweeper/?mode=medium)是 16 × 16、40 颗雷。两种难度分别保存进度和最快用时，手机上可以滑动查看中级棋盘。
+
+### 下次怎么接着玩？
+
+切换标签页时游戏会暂停。重新打开小玩岛，在大厅找到标有「继续游戏」的卡片，就能接着上一局玩。记忆翻牌只保留已配对的牌面，贪吃蛇恢复后会先倒数。
+
+**存档和成绩只保存在当前浏览器的本地存储里。** 清除站点数据会删除记录。换设备、换浏览器，或从本地预览切换到线上站点，进度不会自动同步。
 
 ## 本地运行
 
-中文单机游戏大厅。使用 Node.js 24、TypeScript、Vite。没有外部运行时服务。
+项目使用 TypeScript 和 Vite，每款游戏都有独立的 HTML 入口。游戏逻辑在浏览器里运行，开发时无需配置数据库、后端服务或密钥。
 
-- 首次安装执行 `npm ci`，开发执行 `npm run dev`。
-- 执行 `npm test` 验证规则，执行 `npm run build` 做类型检查并生成 dist。
-- 本地体验执行 `npm run preview`，访问 http://127.0.0.1:4173/ 。进度保存在当前浏览器和站点，切换域名或端口不会共享。
-- 浏览器检查使用独立的 Playwright 配置。保持预览运行，安装 Chromium 后执行 `node qa/check.cjs`，也可用 CHROME_PATH 指定测试浏览器可执行文件。截图保存在 qa，2048 截图使用固定测试局面。
-- 围住小猫支持点击落墙、撤销一次。2048 支持方向键、触摸滑动或鼠标拖动。两款会在开局和每次有效操作后保存，结束后清除本局。切换标签暂停，返回时手动继续。
-- 贪吃蛇在 20×20 棋盘中吃苹果，方向键、滑动和屏幕按钮均可转向。每 5 颗提速。暂停、隐藏页面和离开时保存蛇身和方向。重新进入需确认续玩。
-- 扫雷初级为 9×9、10 雷，中级为 16×16、40 雷。首次翻开不踩雷。中级可在棋盘内滚动，右键、长按或插旗模式标记。两种难度分别保存。
-- 数字华容道可点击与空格同行同列的数字，一次移动多个方块只记一步。先比步数，再比用时。计时从首次有效操作开始，暂停期间不计时。
-- 记忆翻牌每次选两张牌。找齐八对后按尝试次数排名，同次数比较用时。续玩时只保留已配对的牌面。
-- 打砖块用鼠标、手指或左右键移动挡板，点击或按空格发球。每局有三条命，打完 40 块砖获胜。
-- 四子棋由玩家执红先手。点击列或按 1–7 落子，四子连线获胜。电脑思考期间锁定棋盘，暂停或重开会取消待执行的落子。
+使用 Node.js 24 和 npm，在终端运行以下命令，然后打开 Vite 输出的本地地址。
+
+```sh
+git clone https://github.com/liu-YLY/playisle.git
+cd playisle
+npm ci
+npm run dev
+```
+
+## 测试
+
+运行 `npm test` 检查游戏规则。用例覆盖合并顺序、扫雷首击、华容道可解性、碰撞判定和四子棋回合等行为。
+
+要跑浏览器回归测试，先在第一个终端构建并启动预览。
+
+```sh
+npm run build
+npm run preview
+```
+
+保持预览运行，在第二个终端进入项目目录，首次运行时安装 Chromium。
+
+```sh
+npx playwright install chromium
+npm run test:browser
+```
+
+[浏览器测试](qa/check.cjs)默认访问 [本地预览](http://127.0.0.1:4173/)，在 1280、390 和 320 像素宽的 Chromium 窗口中检查八款游戏、触控、存档恢复和站内链接。后两种宽度使用手机模拟。截图保存在 `qa/`，部分局面使用固定测试数据。已有测试浏览器时，可用 `CHROME_PATH` 指定可执行文件。
+
+## 部署
+
+| 目标 | 构建命令 | 产物目录 | 本地验证 |
+| --- | --- | --- | --- |
+| GitHub Pages 主站 | `npm run build:pages` | `dist-pages/` | `npm run preview:pages` · [打开预览](http://127.0.0.1:4174/playisle/) |
+| Cloudflare Workers 静态资源 | `npm run build` | `dist/` | `npm run cf:local` · [打开预览](http://127.0.0.1:8796/) |
+
+两种构建都会先做 TypeScript 类型检查。[Vite 配置](vite.config.js)为 GitHub Pages 添加 `/playisle/` 前缀，Cloudflare 则从 `/` 提供文件。发布时请使用对应的产物目录。
+
+### GitHub Pages
+
+在仓库的 **Settings → Pages → Source** 选择 **GitHub Actions**。[发布工作流](.github/workflows/pages.yml)会并行检查两种构建，包含规则测试、浏览器回归和 Cloudflare 部署预检。
+
+- 以 `main` 为目标分支的拉取请求只运行检查。
+- 推送到 `main` 或在 `main` 手动运行工作流时，两组检查都通过后才会发布 GitHub Pages。可在 [Actions](https://github.com/liu-YLY/playisle/actions/workflows/pages.yml) 查看结果。
+- 如果需要回滚，在 `main` 上还原有问题的提交，重新走同一发布流程。
+
+如果 Fork 后修改了仓库名，记得同步更新 [Vite 配置](vite.config.js)中的路径前缀和工作流里的 Pages 测试地址。
+
+### Cloudflare 静态托管
+
+[Wrangler 配置](wrangler.jsonc)只发布静态文件。各游戏直链对应独立目录，不需要单页应用回退。未知路径返回 404。
+
+构建后运行 `npm run cf:check` 做部署预检。工作流不会发布到 Cloudflare。需要手动发布时，先确认目标账号和 Worker 名称，保留上一版产物，再执行 `npx wrangler deploy`。
+
+<details>
+<summary>对其他预览地址运行浏览器测试</summary>
+
+先按上表启动对应的预览服务，再在另一个终端运行相应命令。以下示例适用于 Bash 和 Zsh。
+
+```sh
+# GitHub Pages 子路径
+PLAYISLE_URL=http://127.0.0.1:4174/playisle/ npm run test:browser
+
+# Cloudflare 本地模拟
+PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
+```
+
+</details>
 
 ## 增加一款游戏
 
-1. 在 [catalog.ts](src/catalog.ts) 登记稳定的 id、名称、插画、分类、颜色和成绩类型。大厅、随机选择和 Vite 多页构建都读取该清单。首项为推荐位。
-2. 创建 play/游戏ID/index.html 和 src/游戏ID/ 下的 index.ts、rules.ts、style.css。页面只加载自己的入口，规则层不依赖 DOM。游戏插画放在 public 中。不要重命名已发布的 id，以免影响链接或本机进度。
-3. 使用 [game.ts](src/game.ts) 处理暂停、续玩、新开与结算。通过 suspend 和 resume 管理时钟及事件。用 [base.ts](src/base.ts) 按游戏和模式隔离存档，沿用 arcade:v1 的键，计时游戏使用 [clock.ts](src/clock.ts)。
-4. 添加规则测试、触屏回归场景及素材来源，并核对下方致谢和游戏内关于页。
+可以从 [数字华容道](src/fifteen/) 入手。它把棋盘规则、页面交互和样式分开，适合参考如何接入计时和存档。
 
-## GitHub Pages
-
-主站部署在 [liu-yly.github.io/playisle/](https://liu-yly.github.io/playisle/)。在仓库 Settings → Pages 选择 GitHub Actions。向 main 提交或在 main 手动运行 [工作流](.github/workflows/pages.yml) 时，会分别构建并测试 Pages 子目录和 Cloudflare 根目录。仅打包 Pages 站点，等两组测试都通过后再发布。针对 main 的拉取请求只运行检查。
-
-- `npm run build:pages` 输出到 `dist-pages/`，然后用 `npm run preview:pages` 在 http://127.0.0.1:4174/playisle/ 预览。
-- `npx playwright install chromium` 安装测试浏览器。在预览运行时执行 `PLAYISLE_URL=http://127.0.0.1:4174/playisle/ npm run test:browser`。测试会检查游戏、界面、插画和许可链接有无跳出项目目录。
-- 新增站内路径时使用 src/base.ts 导出的 root。Fork 后若变更仓库名，请同步修改 vite.config.js 的 Pages 前缀和工作流中的测试地址。
-- 若需要回滚，在 main 上还原有问题的提交，通过同一流程重新发布。存档只保存在各浏览器的当前站点，换域名、设备或清理数据后不会自动迁移。
-
-## Cloudflare 静态托管
-
-执行 npm ci 和 npm run build，发布目录仅为 dist。[wrangler.jsonc](wrangler.jsonc) 使用 Workers Static Assets 的目录索引，不依赖服务端函数、KV 或数据库。每个游戏有独立路径，未匹配路径返回 404。无需 SPA 回退。
-
-- npm run cf:check 在本地执行部署预检，不发布。
-- npm run cf:local 在 http://127.0.0.1:8796/ 启动 Workers 本地模拟。另开终端运行 PLAYISLE_URL=http://127.0.0.1:8796/ node qa/check.cjs 做浏览器回归。
-- 正式发布需在目标账号确认后运行 npx wrangler deploy。GitHub Actions 仅校验 Cloudflare 构建，不会部署到 Cloudflare。发布前记录现有版本并保留上一版 dist 以备回滚。浏览器按来源隔离数据，本地试玩进度不会迁移到正式域名。
+1. 在 [游戏清单](src/catalog.ts) 登记 ID、名称、分类、插画、配色和成绩类型。大厅、随机入口和构建流程共用这份清单，第一项是推荐游戏。已发布的 ID 会用于直链和存档，改名会影响老玩家。
+2. 创建 `play/<id>/index.html` 和 `src/<id>/`。将纯规则放进 `rules.ts`，在 `index.ts` 处理输入和渲染，用 `style.css` 定义样式。插画放在 [public/](public/)，动态生成站内链接时使用 [base.ts](src/base.ts) 导出的 `root`。
+3. 接入 [游戏页](src/game.ts)的暂停、续玩、重开和结算。用 `suspend` 和 `resume` 管理动画与[计时器](src/clock.ts)，按游戏和模式区分存档。现有存档键使用 `arcade:v1:` 前缀。
+4. 在 [tests/](tests/) 添加规则测试，在 [qa/](qa/) 补充桌面和触屏场景，并更新浏览器测试中的游戏数量断言。将参考资料和素材许可同时写入下方表格和[游戏内关于页](src/credits.ts)。
 
 ## 来源与致谢
 
-[budingu.com 的 Trap Pony](https://budingu.com/play/trap-pony/) 是项目最初的围堵玩法灵感。没有从该站提取代码、图片或音频。
+[budingu.com 的 Trap Pony](https://budingu.com/play/trap-pony/) 是项目最初的围堵玩法灵感。八款游戏的规则都由小玩岛独立实现。[大厅和游戏插画](public/)均为原创 SVG，提示音由浏览器实时合成。项目没有使用该站或参考仓库的图片、字体、音频及打包文件。
 
-| 游戏 | 参考仓库与作者 | 参考内容 | 本项目实现 | 上游许可 |
-| --- | --- | --- | --- | --- |
-| 围住小猫 | [ganlvtech/phaser-catch-the-cat](https://github.com/ganlvtech/phaser-catch-the-cat/tree/75b67f97a405dd5b0fc8a48d8f647efb72f070a3) · Ganlv | [六邻格和落墙回合](https://github.com/ganlvtech/phaser-catch-the-cat/blob/75b67f97a405dd5b0fc8a48d8f647efb72f070a3/src/scenes/mainScene.ts)、[按出口距离和路线数选路](https://github.com/ganlvtech/phaser-catch-the-cat/blob/75b67f97a405dd5b0fc8a48d8f647efb72f070a3/src/solvers/nearestSolver.ts) | 从边界向内做广度优先搜索，用按钮网格和 SVG 显示棋盘与角色 | [MIT](public/cat-license.txt) |
-| 2048 | [gabrielecirulli/2048](https://github.com/gabrielecirulli/2048/tree/478b6ec346e3787f589e4af751378d06ded4cbbc) · Gabriele Cirulli | [方向移动、单回合合并、计分和随机出生规则](https://github.com/gabrielecirulli/2048/blob/478b6ec346e3787f589e4af751378d06ded4cbbc/js/game_manager.js) | 按方向逐行压缩和合并，支持键盘和指针手势 | [MIT](public/2048-license.txt) |
-| 贪吃蛇 | [matiasbeckerle/snake](https://github.com/matiasbeckerle/snake/tree/8b806166f751e6d17f3173ebb8961c8ee59f5f2f) · Matias Beckerle | 网格移动、吃食物和加速 | 独立编写 Canvas 绘制、触控转向和暂停倒数 | [MIT](https://github.com/matiasbeckerle/snake/blob/8b806166f751e6d17f3173ebb8961c8ee59f5f2f/js/snake.js) |
-| 扫雷 | [BrandonDusseau/minesweeper-classic](https://github.com/BrandonDusseau/minesweeper-classic/tree/53b2b012edd03afdb46462379c00990240a3bb7b) · Brandon Dusseau | 首击安全、邻雷计数和空白展开 | 首次翻开时布雷，支持长按插旗和分难度存档 | [MIT](https://github.com/BrandonDusseau/minesweeper-classic/blob/53b2b012edd03afdb46462379c00990240a3bb7b/LICENSE) |
-| 数字华容道 | [krishealty/puzzle](https://github.com/krishealty/puzzle/tree/0f14b68170e84c4426b51603f14439883aa4a261) · Krish Lalwani | 通过合法移动洗牌、同行同列移动 | 数字棋盘、计时和步数纪录 | [MIT](https://github.com/krishealty/puzzle/blob/0f14b68170e84c4426b51603f14439883aa4a261/LICENSE) |
-| 记忆翻牌 | [taniarascia/memory](https://github.com/taniarascia/memory/tree/4c991ddb6b7db2f72945b09d9c8e82af6356482b) · Tania Rascia | 双份卡组、配对和延迟扣回 | 四行四列的原创图形卡，按尝试次数与时间计成绩 | [MIT](https://github.com/taniarascia/memory/blob/4c991ddb6b7db2f72945b09d9c8e82af6356482b/LICENSE) |
-| 打砖块 | [akshatjain02/Breakout](https://github.com/akshatjain02/Breakout/tree/4acd4fb33ea8e6da74eba53a6e7a4490d267ccf5) · Akshat Jain | 经典挡板玩法与碰撞处理 | 固定时间步、触控坐标换算与暂停续玩 | [MIT](https://github.com/akshatjain02/Breakout/blob/4acd4fb33ea8e6da74eba53a6e7a4490d267ccf5/LICENSE) |
-| 四子棋 | [BanhmiDev/connect-four-js](https://github.com/BanhmiDev/connect-four-js/tree/ad421c5dc509dea820b743a6cf3cd3adb078e426) · Son Nguyen | Minimax 与 Alpha-Beta 剪枝 | 四层搜索、回合锁与本机胜平负记录 | [MIT](https://github.com/BanhmiDev/connect-four-js/blob/ad421c5dc509dea820b743a6cf3cd3adb078e426/LICENSE.md) |
+| 游戏 | 参考仓库与作者 | 借鉴的玩法或算法 | 上游许可 |
+| --- | --- | --- | --- |
+| 围住小猫 | [ganlvtech/phaser-catch-the-cat](https://github.com/ganlvtech/phaser-catch-the-cat/tree/75b67f97a405dd5b0fc8a48d8f647efb72f070a3) · Ganlv | [六个相邻格子的计算和筑墙顺序](https://github.com/ganlvtech/phaser-catch-the-cat/blob/75b67f97a405dd5b0fc8a48d8f647efb72f070a3/src/scenes/mainScene.ts)、[按出口距离和路线数选路](https://github.com/ganlvtech/phaser-catch-the-cat/blob/75b67f97a405dd5b0fc8a48d8f647efb72f070a3/src/solvers/nearestSolver.ts) | [MIT](public/cat-license.txt) |
+| 2048 | [gabrielecirulli/2048](https://github.com/gabrielecirulli/2048/tree/478b6ec346e3787f589e4af751378d06ded4cbbc) · Gabriele Cirulli | [移动、合并、计分和新方块的生成规则](https://github.com/gabrielecirulli/2048/blob/478b6ec346e3787f589e4af751378d06ded4cbbc/js/game_manager.js) | [MIT](public/2048-license.txt) |
+| 贪吃蛇 | [matiasbeckerle/snake](https://github.com/matiasbeckerle/snake/tree/8b806166f751e6d17f3173ebb8961c8ee59f5f2f) · Matias Beckerle | 网格移动、吃食物和加速 | [MIT](https://github.com/matiasbeckerle/snake/blob/8b806166f751e6d17f3173ebb8961c8ee59f5f2f/js/snake.js) |
+| 扫雷 | [BrandonDusseau/minesweeper-classic](https://github.com/BrandonDusseau/minesweeper-classic/tree/53b2b012edd03afdb46462379c00990240a3bb7b) · Brandon Dusseau | 首击安全、邻雷计数和空白展开 | [MIT](https://github.com/BrandonDusseau/minesweeper-classic/blob/53b2b012edd03afdb46462379c00990240a3bb7b/LICENSE) |
+| 数字华容道 | [krishealty/puzzle](https://github.com/krishealty/puzzle/tree/0f14b68170e84c4426b51603f14439883aa4a261) · Krish Lalwani | 通过合法移动洗牌、同行同列移动 | [MIT](https://github.com/krishealty/puzzle/blob/0f14b68170e84c4426b51603f14439883aa4a261/LICENSE) |
+| 记忆翻牌 | [taniarascia/memory](https://github.com/taniarascia/memory/tree/4c991ddb6b7db2f72945b09d9c8e82af6356482b) · Tania Rascia | 洗牌、配对和延迟翻回 | [MIT](https://github.com/taniarascia/memory/blob/4c991ddb6b7db2f72945b09d9c8e82af6356482b/LICENSE) |
+| 打砖块 | [akshatjain02/Breakout](https://github.com/akshatjain02/Breakout/tree/4acd4fb33ea8e6da74eba53a6e7a4490d267ccf5) · Akshat Jain | 经典挡板玩法与碰撞处理 | [MIT](https://github.com/akshatjain02/Breakout/blob/4acd4fb33ea8e6da74eba53a6e7a4490d267ccf5/LICENSE) |
+| 四子棋 | [BanhmiDev/connect-four-js](https://github.com/BanhmiDev/connect-four-js/tree/ad421c5dc509dea820b743a6cf3cd3adb078e426) · Son Nguyen | Minimax 与 Alpha-Beta 剪枝 | [MIT](https://github.com/BanhmiDev/connect-four-js/blob/ad421c5dc509dea820b743a6cf3cd3adb078e426/LICENSE.md) |
 
-八款游戏均按玩法独立编写。大厅、角色、图标均为本项目绘制的 SVG，见 [public](public/)。没有引入上游角色图片、字体、音效或打包文件。提示音由浏览器实时合成。
-
-Ganlv 在原项目中将围猫玩法和上游猫咪图片追溯至 [GameDesign 的 Chat Noir](https://www.gamedesign.jp/)。2048 原作者在 README 中介绍了 1024、Saming 的 2048 与 Threes 的影响。这里记录玩法来源，原作者及各自项目保留其作品的权利。
+Ganlv 在原项目中说明，围猫玩法和原版猫咪图片来自 [GameDesign 的 Chat Noir](https://www.gamedesign.jp/)。2048 原作者在 [README](https://github.com/gabrielecirulli/2048/tree/478b6ec346e3787f589e4af751378d06ded4cbbc#readme) 中介绍了 1024、Saming 的 2048 与 Threes 的影响。
 
 ## 许可
 
-小玩岛的代码及原创 SVG 以 [MIT](LICENSE) 发布。复制或分发时请保留版权和许可声明。各依赖遵循各自的许可。游戏中的[关于页](src/credits.ts)也提供来源和上游许可全文链接。
+小玩岛的代码及原创 SVG 以 [MIT](LICENSE) 发布。复制或分发时请保留版权和许可声明。各依赖遵循各自的许可。也可在[关于小玩岛](https://liu-yly.github.io/playisle/credits/)查看参考项目和上游许可。
