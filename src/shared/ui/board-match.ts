@@ -31,8 +31,8 @@ export function match<T extends Settings>(
   function mount(ui: UI, cancel: () => void, started: () => boolean) {
     const row = document.createElement("div");
     row.className = "matchTools";
-    ui.board.before(row);
     if (puzzle) {
+      ui.board.before(row);
       $("#best").parentElement!.hidden = true;
       const select = document.createElement("select");
       select.setAttribute("aria-label", "选择残局");
@@ -54,7 +54,9 @@ export function match<T extends Settings>(
       row.append(link);
       return;
     }
-    modeBar(id, mode, row, cancel);
+    modeBar(id, mode, ui.board, cancel);
+    row.classList.add("matchSettings");
+    $(".controls").after(row);
     function toggle(name: keyof Settings, description: () => string) {
       const button = document.createElement("button");
       button.id = name;

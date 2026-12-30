@@ -493,3 +493,79 @@ dialog p {
     gap: 8px;
   }
 }
+.compactPause {
+  display: none;
+  min-width: 44px;
+}
+@media (max-width: 700px) {
+  header:has(.compactPause) {
+    height: 62px;
+  }
+  main > .game {
+    margin-top: 10px;
+  }
+  .game .intro {
+    margin-bottom: 10px;
+  }
+  .game #tip {
+    margin: 14px 0;
+  }
+}
+@media (max-width: 700px) and (max-height: 720px) {
+  header:has(.compactPause) {
+    height: 52px;
+  }
+  header:has(.compactPause) .logo {
+    display: none;
+  }
+  header:has(.compactPause) .tools {
+    width: 100%;
+  }
+  header:has(.compactPause) .homeLink {
+    margin-right: auto;
+  }
+  :root:not(:fullscreen) body:not(.wide) .compactPause {
+    display: inline-block;
+  }
+  :root:not(:fullscreen) body:not(.wide) .game #pause {
+    display: none;
+  }
+  main > .game {
+    margin-top: 4px;
+  }
+  .game .intro,
+  .game .modeBar {
+    margin-bottom: 7px;
+  }
+  .game .stats div {
+    padding: 2px 6px;
+    border-radius: 10px;
+    line-height: 1.15;
+  }
+  .game .stats strong {
+    margin-top: 0;
+  }
+  .game .modeStep {
+    display: none;
+  }
+  .game #tip {
+    margin: 8px 0;
+  }
+}
+
+.focusPlay header:has(.compactPause) {
+  height: 46px;
+  justify-content: flex-end;
+}
+.focusPlay header:has(.compactPause) .logo,
+.focusPlay header:has(.compactPause) .tools > :not(.compactPause),
+.focusPlay .gameModes:not(:has(#training)) {
+  display: none;
+}
+:root:not(:fullscreen) body.focusPlay:not(.wide) .compactPause {
+  display: inline-block;
+  margin-inline-start: auto;
+}
+:root:not(:fullscreen) body.focusPlay:not(.wide) .game #pause {
+  display: none;
+}

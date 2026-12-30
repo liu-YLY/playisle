@@ -51,3 +51,23 @@
 .game.breakout:has(.trainingTools) {
   width: min(100%, 485px, calc((100dvh - 445px) / 1.1));
 }
+@media (max-width: 700px) and (max-height: 720px) {
+  .game.breakout,
+  .game.breakout:has(.trainingTools) {
+    width: min(100%, 485px);
+  }
+  .breakout #board {
+    --surrounding-height: 200px;
+    width: min(
+      100%,
+      max(230px, calc((100dvh - var(--surrounding-height)) / 1.1))
+    );
+    margin-inline: auto;
+  }
+  .breakout:has(.trainingTools) #board {
+    --surrounding-height: 255px;
+  }
+  .breakout .hud {
+    margin-bottom: 5px;
+  }
+}
