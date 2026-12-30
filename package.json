@@ -1,11 +1,11 @@
 {
   "name": "playisle",
-  "version": "1.6.0-b",
+  "version": "1.6.0-c",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "npm run games:sync && vite",
-    "build": "npm run games:sync && tsc && vite build",
+    "build": "npm run games:sync && tsc && vite build && npm run cf:budget",
     "test": "npm run games:sync && node --test tests/*/*.test.mjs",
     "cf:local": "wrangler dev --local --ip 127.0.0.1 --port 8796",
     "cf:check": "wrangler deploy --dry-run",
@@ -18,7 +18,8 @@
     "format:check": "prettier --check scripts src tests index.html play stats credits vite.config.js eslint.config.js --ignore-unknown",
     "format": "prettier --write scripts src tests index.html play stats credits vite.config.js eslint.config.js --ignore-unknown",
     "check": "npm run games:sync && npm run lint && npm run format:check && tsc && npm test",
-    "games:sync": "node scripts/sync-games.mjs"
+    "games:sync": "node scripts/sync-games.mjs",
+    "cf:budget": "node scripts/check-cloudflare-assets.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

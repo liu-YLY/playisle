@@ -31,7 +31,9 @@ npm run dev
 
 ## 部署
 
-使用[部署指南](docs/deployment.md)配置 GitHub Pages，或将站点部署为 Cloudflare Workers 静态资源。两种构建都将游戏逻辑交给浏览器执行。
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/liu-YLY/playisle)
+
+使用按钮在自己的 Cloudflare Free 账号部署。已有仓库或希望使用 GitHub Pages 时，按[部署指南](docs/deployment.md)配置。两种构建的游戏逻辑都在浏览器运行。
 
 | 目标 | 构建 | 产物 |
 | --- | --- | --- |
