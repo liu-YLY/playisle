@@ -27,7 +27,23 @@
 
 [Wrangler 配置](../wrangler.jsonc)只发布静态文件。各游戏直链对应独立目录，不需要单页应用回退。未知路径返回 404。
 
-构建后运行 `npm run cf:check` 做部署预检。工作流不会发布到 Cloudflare。需要手动发布时，先确认目标账号和 Worker 名称，保留上一版产物，再执行 `npx wrangler deploy`。
+### 首次部署到 Cloudflare Free
+
+1. 点击 [README 中的 Deploy to Cloudflare 按钮](../README.md#部署)，登录并选择自己的 Cloudflare Free 账号，再按提示授权 GitHub。按钮流程会在你选择的 GitHub 账号下新建一份仓库，并将其连接到 Workers Builds。
+2. 确认新仓库名称和 Worker 名称。检查构建命令为 `npm run build`，部署命令为 `npx wrangler deploy`，然后开始部署。构建从仓库根目录运行，静态文件目录 `dist/` 已在 Wrangler 配置中设置。
+3. 构建成功后打开分配的 `*.workers.dev` 地址，按[发布前核对](#发布前核对)检查。后续向连接的生产分支推送会触发部署。
+
+如果已经有自己的 fork，可在 Cloudflare 的 **Workers & Pages → Create application** 选择 **GitHub** 并连接该仓库，将 Worker 名称与 `wrangler.jsonc` 中的 `name` 保持一致。填写相同的构建和部署命令，选择 **Save and Deploy**。参见 [Deploy to Cloudflare 官方指南](https://developers.cloudflare.com/workers/platform/deploy-buttons/)和 [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/#connect-a-new-worker)。
+
+### 资源预算与本地发布
+
+`npm run build` 在生成 `dist/` 后输出文件数、总字节数和最大文件。可以用 `npm run cf:budget` 单独检查已有产物。当前预检统计 `dist/` 中的文件，超过 Workers Free 每版本 20,000 个静态文件或单文件 25 MiB 时构建失败。总大小用于跟踪构建体积。参见 [Workers 平台限制](https://developers.cloudflare.com/workers/platform/limits/#static-assets)。
+
+构建后执行 `npm run cf:check` 做 Wrangler 部署预检。GitHub Actions 的 Cloudflare 路径也会检查预算和 Wrangler 配置。手动发布时，先确认目标账号、`wrangler.jsonc` 中的 Worker 名称和上一版部署记录，再执行 `npx wrangler deploy`。
+
+### 回退部署
+
+在 Cloudflare 的 **Workers & Pages → 对应 Worker → Deployments** 中，找到上一版已验证的部署，通过该条目的菜单选择 **Rollback**。回退后重新查验大厅、游戏直链以及当前版本。如果问题来自仓库改动，同时在生产分支修正相应提交，供后续构建使用。参见 [Cloudflare 回退文档](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)。
 
 ## 选择发布哪些游戏
 
