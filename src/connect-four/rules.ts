@@ -91,3 +91,15 @@ export function search(
   }
   return { score, col };
 }
+export const depths: Record<string, number> = {
+  intro: 1,
+  easy: 2,
+  casual: 3,
+  classic: 4,
+  advanced: 5,
+  hard: 6,
+  expert: 7,
+};
+export function choose(board: number[], mode: string) {
+  return search(board, depths[mode]).col;
+}

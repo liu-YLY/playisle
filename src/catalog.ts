@@ -9,6 +9,22 @@ export const catalog = [
     metric: "moves",
   },
   {
+    id: "gomoku",
+    category: "棋类",
+    title: "五子棋",
+    art: "gomoku",
+    color: "peach",
+    metric: "wins",
+  },
+  {
+    id: "sudoku",
+    category: "益智",
+    title: "数独",
+    art: "sudoku",
+    color: "lime",
+    metric: "time",
+  },
+  {
     id: "2048",
     category: "益智",
     title: "2048",
@@ -72,6 +88,53 @@ export function formatTime(seconds: number) {
     .join(":");
 }
 
+export const modeLabels: Partial<Record<Game, Record<string, string>>> = {
+  minesweeper: { classic: "初级", medium: "中级" },
+  gomoku: {
+    rookie: "六级",
+    easy: "五级",
+    club: "四级",
+    normal: "三级",
+    hard: "二级",
+    first: "一级",
+    dan1: "初段",
+    dan2: "二段",
+    dan3: "三段",
+    dan4: "四段",
+    local: "双人",
+  },
+  "connect-four": {
+    intro: "入门",
+    easy: "简单",
+    casual: "轻松",
+    classic: "普通",
+    advanced: "进阶",
+    hard: "困难",
+    expert: "专家",
+  },
+  sudoku: {
+    intro: "入门",
+    easy: "简单",
+    normal: "普通",
+    advanced: "进阶",
+    hard: "困难",
+    expert: "专家",
+    master: "大师",
+    daily: "每日一题",
+  },
+};
 export function gameModes(id: Game) {
-  return id === "minesweeper" ? ["classic", "medium"] : ["classic"];
+  return Object.keys(modeLabels[id] ?? { classic: "" });
+}
+export function modeName(id: Game, mode: string) {
+  return modeLabels[id]?.[mode] ?? "";
+}
+
+export function defaultMode(id: Game) {
+  const modes = gameModes(id);
+  return modes.includes("classic")
+    ? "classic"
+    : modes.includes("normal")
+      ? "normal"
+      : modes[0];
 }

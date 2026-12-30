@@ -1,7 +1,8 @@
+import { hasRun as canContinue } from "./daily";
 import { header, $, root } from "../base";
 import { read, key } from "./storage";
 import { dateKey, overview, totals } from "./statistics";
-import { catalog, formatTime, type Game } from "../catalog";
+import { catalog, modeName, formatTime, type Game } from "../catalog";
 import { mountBackup } from "./backup-panel";
 import "./profile.css";
 
@@ -21,12 +22,14 @@ function duration(ms: number) {
 function result(id: Game, metric: string, mode: string) {
   const best = read(key(id, "best", mode), 0);
   if (metric === "wins") {
-    const { win, draw, loss } = read(key(id, "results"), {
+    const { win, draw, loss } = read(key(id, "results", mode), {
       win: 0,
       draw: 0,
       loss: 0,
     });
     const all = win + draw + loss;
+    if (mode === "local")
+      return all ? `黑 ${win} 胜 · 白 ${loss} 胜 · ${draw} 平` : "暂无对局";
     return all
       ? `${win} 胜 ${draw} 平 ${loss} 负 · 胜率 ${Math.round((win * 100) / all)}%`
       : "暂无对局";
@@ -58,9 +61,9 @@ function entry(g: (typeof rows)[number]) {
   const modes = g.modes
     .map((m) => {
       const { mode, rounds } = m;
-      const hasRun = read(key(g.id, "run", mode), null) !== null;
+      const hasRun = canContinue(g.id, mode);
       const levels = g.modes.length > 1;
-      const label = levels ? (mode === "classic" ? "初级" : "中级") : "";
+      const label = modeName(g.id, mode);
       const link =
         root + "play/" + g.id + "/" + (levels ? "?mode=" + mode : "");
       return `<a class="record" href="${link}"><div><strong>${label} ${result(g.id, g.metric, mode)}</strong><small>${rounds} 局 · ${duration(totals(m))}</small></div><span class="${hasRun ? "resume" : ""}">${hasRun ? "继续" : "开玩"} ↗</span></a>`;

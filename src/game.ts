@@ -12,7 +12,7 @@ export function page(
   const value = (n: number) => (metric === "time" ? formatTime(n) : String(n));
   const labels = {
     pairs: ["尝试", "最少次数"],
-    wins: ["本局手数", "累计胜局"],
+    wins: ["本局手数", options.mode === "local" ? "黑棋胜局" : "累计胜局"],
     moves: ["步数", "最少步数"],
     points: ["得分", "最高分"],
     time: ["用时", "最快"],

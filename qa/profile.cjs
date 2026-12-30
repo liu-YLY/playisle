@@ -6,13 +6,16 @@ module.exports = async function profile({ p, url, width, click, text, snap }) {
   await click(".profileLink");
   await p.waitForSelector("#rounds");
   assert.equal(p.url(), url + "stats/");
-  assert.equal(await text("#rounds"), "8 局");
+  assert.equal(await text("#rounds"), "10 局");
   await snap("profile");
   await click("#backup");
   const download = p.waitForEvent("download");
   await click("#download");
   const contents = await fs.readFile(await (await download).path());
   const exported = JSON.parse(contents);
+  assert.equal(exported.data["gomoku:local:results"].win, 1);
+  assert.equal(exported.data["gomoku:hard:run"].moves.length, 2);
+  assert.equal(exported.data["sudoku:daily:run"].hints, 1);
   assert.equal(exported.data["connect-four:classic:results"].win, 1);
   assert.equal(exported.data["2048:classic:stats"].rounds, 1);
   const upload = (buffer) =>
@@ -78,7 +81,7 @@ module.exports = async function profile({ p, url, width, click, text, snap }) {
   await snap("import");
   await click("#apply");
   await p.waitForSelector("#undo:visible");
-  assert.equal(await text("#rounds"), "8 局");
+  assert.equal(await text("#rounds"), "10 局");
   if (other) {
     const after = await data();
     await other.goto("about:blank");

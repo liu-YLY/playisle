@@ -1,0 +1,128 @@
+.game.sudoku {
+  width: min(100%, 485px, max(340px, calc(100dvh - 457px)));
+  min-width: min(100%, 300px);
+  margin-top: 0;
+}
+.sudoku #board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(9, 1fr);
+  aspect-ratio: 1;
+  border-radius: 13px;
+  overflow: hidden;
+  background: #fffdf7;
+}
+.sudoku #board button {
+  border: 0;
+  border-right: 1px solid #bab4c4;
+  border-bottom: 1px solid #bab4c4;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  transform: none;
+  display: grid;
+  place-items: center;
+  background: #fffdf7;
+  color: #5343c1;
+  font: bold 6.4cqw Arial;
+  position: relative;
+}
+.sudoku #board button:nth-child(3n) {
+  border-right: 2px solid #242033;
+}
+.sudoku #board button:nth-child(9n) {
+  border-right: 0;
+}
+.sudoku #board button:nth-child(n + 19):nth-child(-n + 27),
+.sudoku #board button:nth-child(n + 46):nth-child(-n + 54) {
+  border-bottom: 2px solid #242033;
+}
+.sudoku #board button.given {
+  color: #242033;
+}
+.sudoku #board button.peer {
+  background: #f1eafa;
+}
+.sudoku #board button.same {
+  background: #9ae7d4;
+}
+.sudoku #board button.selected {
+  background: #ffdc62;
+  box-shadow: inset 0 0 0 2px #242033;
+}
+.sudoku #board button.invalid {
+  background: #ffd1d5;
+  color: #a51734;
+}
+.sudoku #board button:focus-visible {
+  outline-offset: -3px;
+}
+.sudoku #board span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  color: #513aa7;
+}
+.sudoku #board i {
+  font: 700 2.95cqw Arial;
+  align-self: center;
+}
+.digits {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 5px;
+  margin: 18px 0 14px;
+}
+.digits button {
+  font: bold clamp(17px, 4vw, 23px) Arial;
+  padding: 0;
+  height: 42px;
+  color: #242033;
+  background: #c6e989;
+  border-radius: 11px;
+  box-shadow: 1px 3px var(--line);
+}
+.progress {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 650;
+  margin: 0 4px 9px;
+}
+.sudoku #tip {
+  margin: 11px 0;
+  font-size: 14px;
+}
+@media (max-width: 440px) {
+  .digits {
+    gap: 3px;
+  }
+  .digits button {
+    height: 39px;
+  }
+  .sudoku .gameActions button {
+    padding: 7px 9px;
+  }
+  .sudoku .modeBar a {
+    padding: 7px 8px;
+  }
+}
+@media (max-width: 359px) {
+  .sudoku .gameActions button,
+  .sudoku .modeBar a {
+    padding: 6px 5px;
+  }
+  .progress {
+    font-size: 12px;
+  }
+}
+@media (min-width: 701px) {
+  body:has(.sudoku) header {
+    height: 76px;
+  }
+  .game.sudoku {
+    width: min(100%, 500px, max(350px, calc(100dvh - 475px)));
+  }
+}

@@ -1,18 +1,27 @@
+import { hasRun } from "./platform/daily";
 import { root, header, read, key, $ } from "./base";
-import { catalog, formatTime, type Game } from "./catalog";
+import {
+  catalog,
+  modeName,
+  defaultMode,
+  formatTime,
+  type Game,
+} from "./catalog";
 import "./home.css";
 function card(game: (typeof catalog)[number], index: number) {
   const { id, title, art, color, metric } = game;
-  const mode = read<string>(id + ":mode", "classic");
+  const mode = read<string>(id + ":mode", defaultMode(id));
   const best = read(key(id, "best", mode), 0);
-  const saved = read(key(id, "run", mode), null);
+  const saved = hasRun(id, mode);
   const record =
     metric === "pairs"
       ? "最少 " + best + " 次"
       : metric === "wins"
-        ? "赢了 " + best + " 局"
+        ? (mode === "local" ? "黑棋 " : modeName(id, mode) + " 赢了 ") +
+          best +
+          " 局"
         : metric === "time"
-          ? (mode === "medium" ? "中级 " : "初级 ") + formatTime(best)
+          ? modeName(id, mode) + " " + formatTime(best)
           : metric === "moves"
             ? "最少 " + best + " 步"
             : "最高 " + best + " 分";
