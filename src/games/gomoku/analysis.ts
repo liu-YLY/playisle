@@ -173,3 +173,10 @@ export function normalCandidate(
   const at = choose(moves, "normal", moves.length % 2 === 0, restricted);
   return ranked.find(({ p }) => p === at) ?? analyzeMove(moves, restricted, at);
 }
+// 陪练第一推荐与参考胜率假设保持一致：优先展示三级策略选点，其余保持分析分数排序。
+export function coachCandidates(moves: number[], restricted = false) {
+  const ranked = analyze(moves, restricted);
+  const top = normalCandidate(moves, restricted, ranked);
+  if (!top) return ranked;
+  return [top, ...ranked.filter(({ p }) => p !== top.p)].slice(0, 5);
+}
