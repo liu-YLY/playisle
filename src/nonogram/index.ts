@@ -24,7 +24,7 @@ const date = dateKey(new Date()),
   seed = daily ? dailySeed(date) : 0;
 if (daily) refreshAtMidnight();
 const recordsKey = key(id, "records");
-const records = read<Record<string, number>>(recordsKey, {});
+let records = read<Record<string, number>>(recordsKey, {});
 const list = daily ? [dailyPuzzle(seed)] : bank[mode];
 const old = read<Run | null>(key(id, "run", mode), null);
 const saved = old?.seed === seed ? old : null;
@@ -197,7 +197,7 @@ function paint() {
     if (complete) done++;
   });
   $("#done").textContent = done + " / " + n * 2 + " 线";
-  undo.disabled = !run.history.length;
+  undo.disabled = !!gesture || !run.history.length;
   cells.forEach((b, i) => {
     const v = run.cells[i];
     if (b.dataset.value === v) return;
@@ -232,6 +232,7 @@ function commit(before: string) {
   const seconds = Math.max(1, Math.ceil(clock.time() / 1000));
   if (daily) completeDaily(id, seed, seconds);
   else {
+    records = read(recordsKey, records);
     records[puzzle.id] = Math.min(seconds, records[puzzle.id] ?? Infinity);
     write(recordsKey, records);
   }
@@ -264,9 +265,11 @@ function finishStroke() {
   if (!gesture) return;
   const { before } = gesture;
   gesture = undefined;
-  commit(before);
+  if (run.cells === before) paint();
+  else commit(before);
 }
 undo.onclick = () => {
+  if (finished || gesture) return;
   const prior = run.history.pop();
   if (prior !== undefined) {
     run.cells = prior;

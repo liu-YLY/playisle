@@ -74,8 +74,9 @@ function cancel() {
 }
 function pause() {
   cancel();
+  if (over) return;
   clock.stop();
-  if (!over && progressRules.minesweeper.started(run)) persist();
+  if (progressRules.minesweeper.started(run)) persist();
 }
 function persist() {
   run.ms = clock.time();

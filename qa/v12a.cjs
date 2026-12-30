@@ -13,6 +13,7 @@ module.exports = async ({ p, click, text, snap, url, resume }) => {
     name: "v11c.json",
     mimeType: "application/json",
   });
+  assert.match(await text("#comparison div:last-child"), /5 份进度/);
   await click("#apply");
   await p.waitForSelector("#undo:visible");
   await p.goto(url);

@@ -4,7 +4,7 @@ import { levels, initial, move, won, replay } from "./rules";
 import "./style.css";
 
 const recordsKey = key("sokoban", "records");
-const records = read<Record<number, { steps: number; pushes: number }>>(
+let records = read<Record<number, { steps: number; pushes: number }>>(
   recordsKey,
   {},
 );
@@ -55,6 +55,7 @@ function draw() {
   const steps = path.length,
     pushes = board.pushes;
   if (done) {
+    records = read(recordsKey, records);
     const old = records[level];
     records[level] = {
       steps: Math.min(old?.steps ?? Infinity, steps),
@@ -65,7 +66,7 @@ function draw() {
   const completed = Object.keys(records).length;
   ui.update(
     steps,
-    done || (!path && level === 0) ? null : { level, path },
+    done || !path ? null : { level, path },
     completed > 0,
     completed,
   );

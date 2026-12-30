@@ -142,3 +142,9 @@ test("last drop can win instead of drawing", () => {
   assert(!winner(b.cells));
   assert.equal(play(b, 1, 2).outcome, "loss");
 });
+
+test("A missing computer move cannot fall into a neighboring column", () => {
+  const board = empty();
+  assert.equal(play(board, -1, 1), undefined);
+  assert.deepEqual(board, empty());
+});

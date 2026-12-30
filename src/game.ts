@@ -1,3 +1,4 @@
+import { watchRun } from "./platform/storage";
 import { played } from "./platform/library";
 import { session, dateKey } from "./platform/statistics";
 import { root, header, key, read, write, $ } from "./base";
@@ -21,6 +22,7 @@ export function page(
   }[metric];
   const storageKey = (k: string) => key(id, k, options.mode);
 
+  watchRun(storageKey("run"));
   const openedOn = options.mode === "daily" ? dateKey(new Date()) : null;
   const stats = session(id, options.mode);
   let tracked = false;
@@ -62,7 +64,10 @@ export function page(
     actions: Record<string, () => void>,
     esc?: () => void,
   ) {
+    const wasOpen = dialog.open;
     suspend();
+    // Suspending a final nonogram stroke can itself open the result dialog.
+    if (!wasOpen && dialog.open) return;
     $("dialog h2").textContent = title;
     $("dialog p").textContent = message;
     const box = $(".choices");
@@ -157,6 +162,7 @@ export function page(
     },
     update(score: number, state: unknown, record: boolean, result = score) {
       $("#score").textContent = value(score);
+      if (record) best = read(storageKey("best"), best);
       if (
         record &&
         (!best ||
@@ -166,8 +172,8 @@ export function page(
       ) {
         best = result;
         write(storageKey("best"), best);
-        $("#best").textContent = value(best);
       }
+      if (record && best) $("#best").textContent = value(best);
       // A sleeping tab may close after another tab starts the next daily puzzle.
       if (!openedOn || openedOn === dateKey(new Date()))
         write(storageKey("run"), state);

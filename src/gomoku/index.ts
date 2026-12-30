@@ -10,7 +10,7 @@ const id = "gomoku",
 const computer = computerTurn();
 const saved = read<{ moves: number[] } | null>(key(id, "run", mode), null);
 const scores = key(id, "results", mode);
-const results = read(scores, { win: 0, loss: 0, draw: 0 });
+let results = read(scores, { win: 0, loss: 0, draw: 0 });
 let moves = saved?.moves ?? [],
   finished = false;
 const ui = page(
@@ -109,6 +109,7 @@ function put(p: number, byComputer: boolean) {
   tone(byComputer || !!won);
   if (finished) {
     const outcome = !won ? "draw" : moves.length % 2 ? "win" : "loss";
+    results = read(scores, results);
     results[outcome]++;
     write(scores, results);
     ui.update(moves.length, null, true, results.win);

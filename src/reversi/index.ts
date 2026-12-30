@@ -10,8 +10,8 @@ const id = "reversi",
   local = mode === "local";
 const computer = computerTurn();
 const saved = read<{ moves: number[] } | null>(key(id, "run", mode), null);
-const scores = key(id, "results", mode),
-  results = read(scores, { win: 0, loss: 0, draw: 0 });
+const scores = key(id, "results", mode);
+let results = read(scores, { win: 0, loss: 0, draw: 0 });
 const moves = saved?.moves ?? [];
 const history = replay(moves)!;
 let state = history.at(-1)!;
@@ -143,6 +143,7 @@ function put(move: Move) {
   }
   const { black, white } = counts(state.board);
   const result = black === white ? "draw" : black > white ? "win" : "loss";
+  results = read(scores, results);
   results[result]++;
   write(scores, results);
   ui.update(moves.length, null, true, results.win);

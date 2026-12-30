@@ -1,3 +1,5 @@
+import { stuck } from "../2048/rules.ts";
+import { winner } from "../connect-four/rules.ts";
 import { validRun as validReversi } from "../reversi/rules.ts";
 import { bank, validPuzzle, solved } from "../nonogram/rules.ts";
 import { challenges, validDateSeed } from "./daily.ts";
@@ -53,6 +55,8 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
       (v) =>
         count(v) && (v === 0 || (v >= 2 && Number.isInteger(Math.log2(v)))),
     ) &&
+    d.cells.some(Boolean) &&
+    !stuck(d.cells) &&
     count(d.score) &&
     bool(d.continued),
   snake: (d) =>
@@ -71,6 +75,8 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
       positions(mines, size) &&
       (mines.length === total || (!mines.length && !open.some(Boolean))) &&
       !mines.some((n) => open[n]) &&
+      !open.some((v, i) => v && flags[i]) &&
+      open.filter(Boolean).length < size - total &&
       millis(d.ms)
     );
   },
@@ -85,7 +91,8 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
       !Array.isArray(deck) ||
       deck.length !== 16 ||
       !deck.every((v) => index(v, 8)) ||
-      !positions(matched, 16)
+      !positions(matched, 16) ||
+      matched.length === 16
     )
       return false;
     return (
@@ -100,6 +107,8 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
   },
   breakout: (d) =>
     bits(d.remaining, 40) &&
+    d.remaining.some(Boolean) &&
+    d.vy !== 0 &&
     count(d.score) &&
     count(d.lives) &&
     d.lives >= 1 &&
@@ -148,11 +157,13 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
       d.history.every(cells)
     );
   },
-  sudoku(d) {
+  sudoku(d, mode) {
     const digit = (n: unknown) => index(n, 10);
     const mask = (n: unknown) => index(n, 1024) && Number(n) % 2 === 0;
     return (
-      index(d.seed, 4294967296) &&
+      count(d.seed) &&
+      d.seed < 4294967296 &&
+      (mode !== "daily" || validDateSeed(d.seed)) &&
       millis(d.ms) &&
       index(d.hints, 4) &&
       Array.isArray(d.values) &&
@@ -179,6 +190,8 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
       Array.isArray(a) &&
       a.length === 42 &&
       a.every((n) => index(n, 3)) &&
+      !winner(a) &&
+      a.every((n, i) => !n || i >= 35 || a[i + 7] !== 0) &&
       count(d.moves) &&
       d.moves < 42 &&
       a.filter((n) => n === 1).length === Math.ceil(d.moves / 2) &&
@@ -258,10 +271,14 @@ for (const { id, metric } of catalog) {
       key(id, "stats", mode),
       (v) =>
         record(v) &&
+        !Object.hasOwn(v, "mode") &&
         count(v.rounds) &&
         record(v.days) &&
         Object.entries(v.days).every(
-          ([date, ms]) => /^\d{4}-\d{2}-\d{2}$/.test(date) && count(ms),
+          ([date, ms]) =>
+            /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+            validDateSeed(Number(date.replaceAll("-", ""))) &&
+            count(ms),
         ),
     );
   }
