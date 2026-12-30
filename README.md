@@ -17,7 +17,7 @@
 | [数字华容道](https://liu-yly.github.io/playisle/play/fifteen/) | 按顺序排好 1 到 15，右下角留空。 | 点与空位同行或同列的数字，一次移动多块也只算一步。 |
 | [记忆翻牌](https://liu-yly.github.io/playisle/play/memory/) | 入门、经典、进阶、困难共四档，另有三张一组和限错挑战。 | 各档独立续玩，先比尝试次数，再比用时。 |
 | [岛屿飞行队](https://liu-yly.github.io/playisle/play/flight/) | 驾机完成五波巡航并击败首领。 | 拖动或按方向键飞行，自动开火。离开后从本波起点恢复。 |
-| [打砖块](https://liu-yly.github.io/playisle/play/breakout/) | 用挡板接住小球，在三条命用完前击碎 40 块砖。 | 点击或按空格发球，拖动或按左右键移动挡板。 |
+| [打砖块](https://liu-yly.github.io/playisle/play/breakout/) | 用挡板接住小球，在三条命用完前击碎 40 块砖，或挑战独立的[八关模式](https://liu-yly.github.io/playisle/play/breakout/?mode=stages)，击碎特殊砖获得加长和减速效果。 | 点击或按空格发球，拖动或按左右键移动挡板。 |
 | [四子棋](https://liu-yly.github.io/playisle/play/connect-four/) | 你执红先手，与电脑轮流落子。横、竖、斜任一方向连成四颗就赢。 | 点击一列或按数字键 1–7。 |
 | [彩虹泡泡](https://liu-yly.github.io/playisle/play/bubbles/) | 消除相连的同色泡泡，清空即胜。每六发下降一行。 | 拖动瞄准，松开发射。左右键调角度，空格发射。 |
 | [推箱子](https://liu-yly.github.io/playisle/play/sokoban/) | 把所有木箱推上星标。共 30 关，每次只能推一箱。 | 滑动、点箭头、方向键或 WASD 移动，Z 撤销。 |
@@ -142,6 +142,8 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 </details>
 
 [兼容性样本](tests/fixtures/v1.json) 来自 V1.0 的独立测试浏览器，包含八款游戏的九份进行中存档。另有[模拟 V1.1-C 备份](tests/fixtures/v11c.json)，覆盖多难度、推箱子关卡纪录和彩虹泡泡。浏览器回归在隔离环境中检查旧版续玩、真实文件导出、导入预览、取消、替换和撤回。运行两种构建时均会包含 stats/ 页面。
+
+打砖块的八关挑战独立记录通关数、双层砖状态和道具剩余时间，经典存档仍使用原键。含打砖块新模式数据的备份需在 V1.4-C 或后续兼容版本恢复。
 
 ## 三消关卡维护
 
