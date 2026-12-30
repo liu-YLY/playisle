@@ -71,3 +71,7 @@ export function formatTime(seconds: number) {
     .map((v) => String(v).padStart(2, "0"))
     .join(":");
 }
+
+export function gameModes(id: Game) {
+  return id === "minesweeper" ? ["classic", "medium"] : ["classic"];
+}

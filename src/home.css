@@ -245,3 +245,46 @@ nav button[aria-pressed="true"] {
     height: 60%;
   }
 }
+.profileLink {
+  font-weight: 800;
+  font-size: 15px;
+  border-bottom: 2px solid var(--fg);
+  white-space: nowrap;
+}
+@media (min-width: 601px) and (max-width: 870px) {
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 12px;
+    padding: 15px 0;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+}
+@media (max-width: 600px) {
+  .profileLink {
+    font-size: 13px;
+  }
+  .tools {
+    gap: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .tools button {
+    padding: 7px 6px;
+    font-size: 12px;
+  }
+  .logo img {
+    width: 27px;
+  }
+  .logo {
+    gap: 4px;
+    font-size: 18px;
+  }
+  header {
+    gap: 10px;
+  }
+}

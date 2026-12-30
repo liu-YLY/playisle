@@ -1,0 +1,306 @@
+main {
+  max-width: 1020px;
+}
+.pageTitle,
+.subtitle,
+.chart h2,
+.record,
+.gameRow,
+.label,
+.figures {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pageTitle {
+  margin: 8px 0 22px;
+}
+h1 {
+  font-size: 34px;
+  font-weight: 950;
+  letter-spacing: -1px;
+}
+h2 {
+  font-size: 22px;
+}
+#backup,
+#download {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.summary,
+.records {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.summary section,
+.gameRow {
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 3px 4px var(--line);
+  background: var(--surface);
+}
+.summary section {
+  padding: 22px 26px;
+}
+.summary .passport {
+  position: relative;
+  color: var(--ink);
+  background:
+    radial-gradient(#ffffff55 2px, transparent 2px) 0 0/20px 20px,
+    var(--purple);
+  font-weight: 700;
+}
+.passport img {
+  position: absolute;
+  width: 35%;
+  height: 60%;
+  object-fit: contain;
+  right: 2%;
+  top: 0;
+  transform: rotate(9deg);
+}
+.passport strong {
+  display: block;
+  font-size: clamp(23px, 3vw, 36px);
+  line-height: 1.15;
+  margin: 12px 0 28px;
+  letter-spacing: -1px;
+  width: 72%;
+}
+.figures {
+  border-top: 2px dashed #24203366;
+  padding-top: 13px;
+  font-size: 14px;
+}
+.figures b {
+  display: block;
+  font-size: 18px;
+  margin-top: 4px;
+}
+.chart h2 {
+  font-size: 18px;
+}
+.chart h2 span {
+  font-size: 14px;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 7px;
+  margin: 12px 0 8px;
+}
+.week button {
+  border: none;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  font: 600 12px Arial;
+  border-radius: 8px;
+}
+.week span {
+  display: flex;
+  align-items: end;
+  height: 88px;
+  border-radius: 10px;
+  background: #988fc12b;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.week i {
+  display: block;
+  background: #80e1bb;
+  border-radius: 8px;
+  width: 100%;
+  border: 2px solid var(--ink);
+}
+.week i[style="height:0%"] {
+  display: none;
+}
+.week button[aria-pressed="true"] span {
+  outline: 2px solid var(--fg);
+  background: #ffda5444;
+}
+#day,
+.note,
+small {
+  font-size: 13px;
+  opacity: 0.78;
+}
+.subtitle {
+  margin: 30px 0 15px;
+  align-items: start;
+}
+.subtitle details {
+  max-width: 65%;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.subtitle summary {
+  text-align: right;
+  cursor: pointer;
+}
+.subtitle p {
+  margin-top: 9px;
+}
+.records {
+  gap: 14px 18px;
+  align-items: start;
+}
+.gameRow {
+  padding: 12px 17px 12px 8px;
+  min-height: 96px;
+  align-self: stretch;
+}
+.gameRow > div:last-child {
+  flex: 1;
+}
+.label {
+  flex-direction: column;
+  gap: 0;
+  width: 28%;
+}
+.label img {
+  width: 80px;
+  height: 53px;
+}
+h3 {
+  font-size: 16px;
+  margin: 0;
+  font-weight: 900;
+}
+.record {
+  padding: 6px 0;
+  gap: 5px;
+  font-size: 14px;
+}
+.record + .record {
+  border-top: 1px dashed #aaa;
+}
+small {
+  display: block;
+  margin-top: 4px;
+}
+.record span {
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border: 1.5px solid;
+  border-radius: 30px;
+}
+.resume {
+  background: #80e1bb;
+  color: var(--ink);
+}
+.note {
+  text-align: center;
+  margin: 24px auto;
+}
+#manage {
+  width: min(440px, 94vw);
+  padding: 22px;
+}
+#manage .pageTitle {
+  margin: 0;
+}
+#close {
+  padding: 0;
+  width: 33px;
+  height: 33px;
+  font-size: 22px;
+}
+#actions button {
+  width: 100%;
+  margin-bottom: 12px;
+}
+#manage p {
+  font-size: 14px;
+  margin: 14px auto;
+}
+#message:empty {
+  display: none;
+}
+#message {
+  font-weight: 700;
+}
+#comparison div {
+  padding: 12px;
+  border-radius: 12px;
+  background: #a99add30;
+  font-size: 14px;
+}
+#comparison div + div {
+  margin-top: 8px;
+  background: #80e1bb40;
+}
+#apply {
+  color: var(--ink);
+  background: #ff9976;
+}
+#cancel {
+  color: var(--fg);
+  background: var(--surface);
+}
+@media (max-width: 860px) {
+  .summary,
+  .records {
+    grid-template-columns: 1fr;
+  }
+  main {
+    max-width: 570px;
+  }
+  .summary section {
+    padding: 18px;
+  }
+  .figures b {
+    font-size: 16px;
+  }
+  .figures {
+    font-size: 13px;
+  }
+  .passport strong {
+    font-size: 26px;
+    margin-bottom: 22px;
+  }
+  .passport img {
+    height: 55%;
+  }
+  .week span {
+    height: 58px;
+  }
+  .pageTitle h1 {
+    font-size: 27px;
+  }
+  .subtitle h2 {
+    font-size: 19px;
+  }
+  .gameRow {
+    padding: 9px;
+    gap: 8px;
+  }
+  .label img {
+    width: 68px;
+  }
+  .label h3 {
+    font-size: 14px;
+  }
+  .record span {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .record {
+    font-size: 13px;
+  }
+  small {
+    font-size: 12px;
+  }
+  .week {
+    gap: 5px;
+  }
+  .week button {
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,219 @@
+import { catalog, gameModes, type Game } from "../catalog.ts";
+import { key, prefix, revisionKey } from "./storage.ts";
+
+type Data = Record<string, unknown>;
+export type Backup = {
+  format: "playisle";
+  version: 1;
+  createdAt: string;
+  data: Data;
+};
+export const undoKey = prefix + "beforeImport";
+const record = (v: unknown): v is Data =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const bool = (v: unknown) => typeof v === "boolean";
+const numeric = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v);
+const count = (v: unknown): v is number =>
+  numeric(v) && Number.isSafeInteger(v) && v >= 0;
+const millis = (v: unknown) =>
+  numeric(v) && v >= 0 && v <= Number.MAX_SAFE_INTEGER;
+const index = (v: unknown, n: number) => count(v) && v < n;
+const positions = (v: unknown, n: number): v is number[] =>
+  Array.isArray(v) &&
+  v.length <= n &&
+  new Set(v).size === v.length &&
+  v.every((i) => index(i, n));
+const bits = (v: unknown, n: number): v is boolean[] =>
+  Array.isArray(v) && v.length === n && v.every(bool);
+function cat(v: unknown) {
+  return (
+    record(v) &&
+    index(v.cat, 121) &&
+    positions(v.walls, 121) &&
+    !v.walls.includes(v.cat as number) &&
+    count(v.steps)
+  );
+}
+// Validate only at the import boundary. Existing V1.0 storage needs no migration.
+const runs: Record<Game, (d: Data, mode: string) => boolean> = {
+  "catch-cat": (d) =>
+    cat(d.current) && (d.previous === undefined || cat(d.previous)),
+  "2048": (d) =>
+    Array.isArray(d.cells) &&
+    d.cells.length === 16 &&
+    d.cells.every(
+      (v) =>
+        count(v) && (v === 0 || (v >= 2 && Number.isInteger(Math.log2(v)))),
+    ) &&
+    count(d.score) &&
+    bool(d.continued),
+  snake: (d) =>
+    positions(d.body, 400) &&
+    d.body.length >= 4 &&
+    index(d.food, 400) &&
+    !d.body.includes(d.food as number) &&
+    typeof d.dir === "string" &&
+    ["Left", "Up", "Right", "Down"].includes(d.dir),
+  minesweeper(d, mode) {
+    const [size, total] = mode === "medium" ? [256, 40] : [81, 10];
+    const { mines, flags, open } = d;
+    return (
+      bits(open, size) &&
+      bits(flags, size) &&
+      positions(mines, size) &&
+      (mines.length === total || (!mines.length && !open.some(Boolean))) &&
+      !mines.some((n) => open[n]) &&
+      millis(d.ms)
+    );
+  },
+  fifteen: (d) =>
+    positions(d.tiles, 16) &&
+    d.tiles.length === 16 &&
+    count(d.steps) &&
+    millis(d.ms),
+  memory(d) {
+    const { deck, matched } = d;
+    if (
+      !Array.isArray(deck) ||
+      deck.length !== 16 ||
+      !deck.every((v) => index(v, 8)) ||
+      !positions(matched, 16)
+    )
+      return false;
+    return (
+      new Set(deck).size === 8 &&
+      deck.every((v) => deck.filter((x) => x === v).length === 2) &&
+      matched.every((i) =>
+        matched.some((j) => j !== i && deck[j] === deck[i]),
+      ) &&
+      count(d.attempts) &&
+      millis(d.ms)
+    );
+  },
+  breakout: (d) =>
+    bits(d.remaining, 40) &&
+    count(d.score) &&
+    count(d.lives) &&
+    d.lives >= 1 &&
+    d.lives <= 3 &&
+    bool(d.active) &&
+    [d.x, d.y, d.bar, d.vx, d.vy].every(
+      (n) => numeric(n) && Math.abs(n) < 1000,
+    ),
+  "connect-four"(d) {
+    const a = d.cells;
+    return (
+      Array.isArray(a) &&
+      a.length === 42 &&
+      a.every((n) => index(n, 3)) &&
+      count(d.moves) &&
+      d.moves < 42 &&
+      a.filter((n) => n === 1).length === Math.ceil(d.moves / 2) &&
+      a.filter((n) => n === 2).length === Math.floor(d.moves / 2)
+    );
+  },
+};
+const checks = new Map<string, (v: unknown) => boolean>([
+  ["dark", bool],
+  ["muted", bool],
+  ["recent", (v) => catalog.some((g) => g.id === v)],
+  ["minesweeper:mode", (v) => v === "medium" || v === "classic"],
+  [
+    key("connect-four", "results"),
+    (v) => record(v) && count(v.win) && count(v.draw) && count(v.loss),
+  ],
+  [key("memory", "bestTime"), millis],
+  [key("fifteen", "bestTime"), millis],
+]);
+for (const { id } of catalog)
+  for (const mode of gameModes(id)) {
+    checks.set(key(id, "run", mode), (v) => record(v) && runs[id](v, mode));
+    checks.set(key(id, "best", mode), count);
+    checks.set(
+      key(id, "stats", mode),
+      (v) =>
+        record(v) &&
+        count(v.rounds) &&
+        record(v.days) &&
+        Object.entries(v.days).every(
+          ([date, ms]) => /^\d{4}-\d{2}-\d{2}$/.test(date) && count(ms),
+        ),
+    );
+  }
+function validate(b: unknown): asserts b is Backup {
+  if (
+    !record(b) ||
+    b.format !== "playisle" ||
+    b.version !== 1 ||
+    typeof b.createdAt !== "string" ||
+    !Number.isFinite(Date.parse(b.createdAt)) ||
+    !record(b.data)
+  )
+    throw Error("请选择小玩岛导出的 JSON 备份，当前仅支持格式版本 1。");
+  for (const [k, v] of Object.entries(b.data)) {
+    if (!checks.get(k)?.(v))
+      throw Error("文件含有无法识别或损坏的存档，请检查文件和版本。");
+  }
+}
+export function parseBackup(text: string) {
+  let b: unknown;
+  try {
+    b = JSON.parse(text);
+  } catch {
+    throw Error("文件不是有效的 JSON，未更改任何进度。");
+  }
+  validate(b);
+  if (!Object.keys(b.data).length) throw Error("备份为空，没有可恢复的记录。");
+  return b;
+}
+export function snapshot(storage: Storage): Backup {
+  const data: Data = {};
+  for (const k of checks.keys()) {
+    const raw = storage.getItem(prefix + k);
+    if (raw !== null) data[k] = JSON.parse(raw);
+  }
+  const b: Backup = {
+    format: "playisle",
+    version: 1,
+    createdAt: new Date().toISOString(),
+    data,
+  };
+  validate(b);
+  return b;
+}
+function replace(storage: Storage, data: Data) {
+  for (const k of checks.keys())
+    if (!Object.hasOwn(data, k)) storage.removeItem(prefix + k);
+  for (const [k, v] of Object.entries(data))
+    storage.setItem(prefix + k, JSON.stringify(v));
+}
+// The previous snapshot is not part of the export. Save it before replacing any game.
+export function restore(storage: Storage, incoming: Backup, expected: Backup) {
+  validate(incoming);
+  const before = snapshot(storage);
+  if (JSON.stringify(before.data) !== JSON.stringify(expected.data))
+    throw Error("预览后本机存档发生变化，请重新选择备份。");
+  const previous = storage.getItem(undoKey);
+  const revision = storage.getItem(revisionKey);
+  // Save the undo point before touching any existing game key.
+  storage.setItem(undoKey, JSON.stringify(before));
+  try {
+    storage.setItem(revisionKey, String(Number(revision) + 1));
+    replace(storage, incoming.data);
+  } catch {
+    storage.removeItem(undoKey);
+    if (revision === null) storage.removeItem(revisionKey);
+    else storage.setItem(revisionKey, revision);
+    replace(storage, before.data);
+    if (previous !== null) storage.setItem(undoKey, previous);
+    throw Error("写入失败，已恢复原存档。请检查可用空间。");
+  }
+}
+export function previousBackup(storage: Storage) {
+  const raw = storage.getItem(undoKey);
+  if (!raw) return null;
+  const b: unknown = JSON.parse(raw);
+  validate(b);
+  return b;
+}

@@ -57,6 +57,8 @@ function move(n: number) {
   if (locked || ui.blocked()) return;
   const result = trap(run.current, n);
   if (!result) return;
+  ui.start();
+  if (result.outcome !== "playing") ui.finish();
   run = { previous: run.current, current: result.state };
   draw(result.outcome);
   tone(result.outcome === "win");
@@ -85,4 +87,4 @@ undo.onclick = () => {
   }
 };
 draw();
-if (save) ui.resume();
+if (save) ui.resume(run.current.steps > 0);

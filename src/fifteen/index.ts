@@ -66,6 +66,7 @@ function draw() {
 }
 function move(n: number) {
   if (ui.blocked() || over || !shift(run.tiles, n)) return;
+  ui.start();
   if (!run.steps) clock.start();
   run.steps++;
   over = complete(run.tiles);
@@ -109,5 +110,5 @@ clock.reset(run.ms);
 draw();
 if (saved) {
   save();
-  ui.resume();
+  ui.resume(run.steps > 0);
 }

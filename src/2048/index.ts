@@ -54,12 +54,13 @@ function draw(merged: number[] = [], added = -1, origins: number[] = []) {
       `本局得分 ${run.score}，要继续挑战更大的数字吗？`,
       {
         继续挑战: () => {
+          ui.start();
           run.continued = true;
           draw();
         },
         新开一局: () => {
-          run = fresh();
-          draw();
+          ui.finish();
+          ui.restart();
         },
       },
     );
@@ -69,6 +70,7 @@ function move(dir: Direction) {
   if (ui.blocked()) return;
   const result = slide(run.cells, dir);
   if (!result.changed) return;
+  ui.start();
   run.cells = result.cells;
   run.score += result.gain;
   const added = spawn(run.cells);
@@ -114,4 +116,5 @@ board.onpointerup = (e) => {
   );
 };
 draw();
-if (save && !ui.blocked()) ui.resume();
+if (save && !ui.blocked())
+  ui.resume(run.score > 0 || run.cells.filter(Boolean).length > 2);

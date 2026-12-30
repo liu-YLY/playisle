@@ -100,6 +100,8 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 
 </details>
 
+[兼容性样本](tests/fixtures/v1.json) 来自 V1.0 的独立测试浏览器，包含八款游戏的九份进行中存档。浏览器回归在隔离环境中检查旧版续玩、真实文件导出、导入预览、取消、替换和撤回。运行两种构建时均会包含 stats/ 页面。
+
 ## 增加一款游戏
 
 可以从 [数字华容道](src/fifteen/) 入手。它把棋盘规则、页面交互和样式分开，适合参考如何接入计时和存档。
@@ -107,7 +109,8 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 1. 在 [游戏清单](src/catalog.ts) 登记 ID、名称、分类、插画、配色和成绩类型。大厅、随机入口和构建流程共用这份清单，第一项是推荐游戏。已发布的 ID 会用于直链和存档，改名会影响老玩家。
 2. 创建 `play/<id>/index.html` 和 `src/<id>/`。将纯规则放进 `rules.ts`，在 `index.ts` 处理输入和渲染，用 `style.css` 定义样式。插画放在 [public/](public/)，动态生成站内链接时使用 [base.ts](src/base.ts) 导出的 `root`。
 3. 接入 [游戏页](src/game.ts)的暂停、续玩、重开和结算。用 `suspend` 和 `resume` 管理动画与[计时器](src/clock.ts)，按游戏和模式区分存档。现有存档键使用 `arcade:v1:` 前缀。
-4. 在 [tests/](tests/) 添加规则测试，在 [qa/](qa/) 补充桌面和触屏场景，并更新浏览器测试中的游戏数量断言。将参考资料和素材许可同时写入下方表格和[游戏内关于页](src/credits.ts)。
+4. 在 [备份模块](src/platform/backup.ts) 登记局面校验及额外存储键。默认按游戏和模式处理 run、best、stats。首次有效操作调用 ui.start()，正常结算走 ui.end()。新增难度时同时更新 [gameModes](src/catalog.ts)。[统计模块](src/platform/statistics.ts) 只按天汇总时长、按模式累计局数，不保存每次操作。
+5. 在 [tests/](tests/) 添加规则测试，在 [qa/](qa/) 补充桌面和触屏场景，并更新浏览器测试中的游戏数量断言。将参考资料和素材许可同时写入下方表格和[游戏内关于页](src/credits.ts)。
 
 ## 来源与致谢
 

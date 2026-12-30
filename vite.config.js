@@ -8,6 +8,7 @@ export default ({ mode }) => ({
       input: [
         "index.html",
         "credits/index.html",
+        "stats/index.html",
         ...catalog.map((game) => "play/" + game.id + "/index.html"),
       ],
     },

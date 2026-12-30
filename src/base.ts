@@ -2,33 +2,8 @@ import "./style.css";
 export const root = import.meta.env.BASE_URL;
 export const $ = <T extends HTMLElement = HTMLElement>(s: string) =>
   document.querySelector<T>(s)!;
-import type { Game } from "./catalog";
-export const key = (id: Game, kind: string, mode = "classic") =>
-  id + ":" + mode + ":" + kind;
-const prefix = "arcade:v1:";
-function warn() {
-  if (!$("#warning"))
-    document.body.insertAdjacentHTML(
-      "beforeend",
-      '<p id="warning">当前浏览器无法保存进度</p>',
-    );
-}
-export function read<T>(k: string, fallback: T): T {
-  try {
-    return JSON.parse(localStorage.getItem(prefix + k) ?? "null") ?? fallback;
-  } catch {
-    warn();
-    return fallback;
-  }
-}
-export function write(k: string, v: unknown) {
-  try {
-    if (v === null) localStorage.removeItem(prefix + k);
-    else localStorage.setItem(prefix + k, JSON.stringify(v));
-  } catch {
-    warn();
-  }
-}
+import { read, write } from "./platform/storage";
+export { read, write, key } from "./platform/storage";
 export function header(back = false) {
   $("main").innerHTML =
     `<header><a class="logo" href="${root}"><img src="${root}logo.svg" alt="">小玩岛</a><div class="tools">` +

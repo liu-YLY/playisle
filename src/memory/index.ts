@@ -99,6 +99,7 @@ function choose(i: number) {
   if (ui.blocked() || finished) return;
   const result = flip(run, shown, i);
   if (result === "ignore") return;
+  ui.start();
   clock.start();
   tone(result === "pair" || result === "won");
   if (result === "won") {

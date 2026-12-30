@@ -104,6 +104,7 @@ function flip(i: number) {
   if (over || ui.blocked()) return;
   const outcome = reveal(run, i, mode);
   if (outcome === "ignored") return;
+  ui.start();
   over = outcome !== "playing";
   tone(outcome === "win");
   if (!over) {
@@ -186,4 +187,4 @@ function paint(hit = -1) {
 clock.reset(run.ms);
 setMark(false);
 paint();
-if (saved) ui.resume();
+if (saved) ui.resume(run.mines.length > 0);

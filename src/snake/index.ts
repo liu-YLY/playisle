@@ -150,6 +150,7 @@ function countdown() {
   beep();
 }
 function begin() {
+  ui.start();
   playing = true;
   persist();
   countdown();

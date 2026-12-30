@@ -6,11 +6,12 @@ const assert = require("node:assert/strict");
   try {
     for (const width of [1280, 390, 320]) {
       let mobile = width < 700;
-      let p = await b.newPage({
+      const context = await b.newContext({
         viewport: { width, height: mobile ? 844 : 850 },
         isMobile: mobile,
         hasTouch: mobile,
       });
+      const p = await context.newPage();
       p.on("pageerror", (e) => errors.push(e.message));
       p.on("response", (r) => {
         if (r.status() >= 400) errors.push(r.url());
@@ -269,6 +270,8 @@ const assert = require("node:assert/strict");
       await click(".homeLink");
       await p.waitForSelector("footer a");
       assert.equal(p.url(), url);
+      await require("./profile.cjs")({ p, url, width, click, text, snap });
+      await go();
       await click("footer a:last-child");
 
       await p.waitForSelector("article");
@@ -286,7 +289,7 @@ const assert = require("node:assert/strict");
         assert.match(await response.text(), /Permission is hereby granted/);
       }
       console.log("passed", width);
-      await p.close();
+      await context.close();
     }
     assert.deepEqual(errors, []);
   } finally {

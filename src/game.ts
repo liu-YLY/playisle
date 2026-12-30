@@ -1,10 +1,11 @@
+import { session } from "./platform/statistics";
 import { root, header, key, read, write, $ } from "./base";
 import { catalog, formatTime, type Game } from "./catalog";
 export function page(
   id: Game,
   tip: string,
   rules: string,
-  restart: () => void,
+  newGame: () => void,
   options: { mode?: string; suspend?: () => void; resume?: () => void } = {},
 ) {
   const { title, art, metric } = catalog.find((g) => g.id === id)!;
@@ -18,6 +19,15 @@ export function page(
   }[metric];
   const storageKey = (k: string) => key(id, k, options.mode);
 
+  const stats = session(id, options.mode);
+  function restart() {
+    stats.reset();
+    newGame();
+  }
+  function suspend() {
+    stats.pause();
+    options.suspend?.();
+  }
   header(true);
   write("recent", id);
   let best = read(storageKey("best"), 0);
@@ -38,7 +48,7 @@ export function page(
     actions: Record<string, () => void>,
     esc?: () => void,
   ) {
-    options.suspend?.();
+    suspend();
     $("dialog h2").textContent = title;
     $("dialog p").textContent = message;
     const box = $(".choices");
@@ -64,9 +74,12 @@ export function page(
     dialog.close();
   }
   dialog.onclose = () => {
-    if (!dialog.open && !document.hidden) options.resume?.();
+    if (!dialog.open && !document.hidden) {
+      stats.resume();
+      options.resume?.();
+    }
   };
-  window.addEventListener("pagehide", () => options.suspend?.());
+  window.addEventListener("pagehide", suspend);
   function pause() {
     if (!dialog.open)
       ask(
@@ -108,15 +121,22 @@ export function page(
   };
   return {
     pause,
+    start: stats.start,
+    finish: stats.finish,
+    restart,
     board: $("#board"),
     ask,
     blocked: () => dialog.open,
-    resume() {
+    resume(started = true) {
+      function proceed() {
+        close();
+        if (started) stats.start();
+      }
       ask(
         "继续上次的游戏？",
         "已保留上次的棋盘和成绩。",
-        { 继续游戏: close, 新开一局: restart },
-        close,
+        { 继续游戏: proceed, 新开一局: restart },
+        proceed,
       );
     },
     update(score: number, state: unknown, record: boolean, result = score) {
@@ -135,6 +155,7 @@ export function page(
       write(storageKey("run"), state);
     },
     end(title: string, text: string) {
+      stats.finish();
       ask(title, text, {
         再来一局: restart,
         返回大厅: () => location.assign(root),

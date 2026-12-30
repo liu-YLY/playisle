@@ -22,6 +22,10 @@ function card(game: (typeof catalog)[number], index: number) {
 }
 function render() {
   header();
+  $(".tools").insertAdjacentHTML(
+    "afterbegin",
+    `<a class="profileLink" href="${root}stats/">我的战绩</a>`,
+  );
   const recent = catalog.find(
     (g) => g.id === read<Game | null>("recent", null),
   );

@@ -124,6 +124,7 @@ function animate(now: number) {
 }
 function launch() {
   if (ui.blocked() || finished || run.active) return;
+  ui.start();
   run.active = true;
   update();
   resume();
@@ -163,4 +164,4 @@ window.onkeyup = (e) => held.delete(e.key);
 window.onblur = () => held.clear();
 update();
 paint();
-if (saved) ui.resume();
+if (saved) ui.resume(run.active || run.lives < 3);

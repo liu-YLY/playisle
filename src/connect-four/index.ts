@@ -77,6 +77,7 @@ function move(col: number, player: number) {
   if (finished || ui.blocked()) return;
   const result = play(run, col, player);
   if (!result) return;
+  ui.start();
   const { i, outcome, line } = result;
   tone(player === 2);
   if (outcome !== "playing") {
