@@ -37,6 +37,19 @@ export function read<T>(k: string, fallback: T): T {
     return fallback;
   }
 }
+// A direct preference change is independent of the game or restore revision.
+export function writePreference(
+  key: "dark" | "muted" | "reduceMotion",
+  value: boolean,
+) {
+  try {
+    localStorage.setItem(prefix + key, JSON.stringify(value));
+    return true;
+  } catch {
+    warn("当前浏览器无法保存设置");
+    return false;
+  }
+}
 export function write(k: string, v: unknown) {
   try {
     if (!current()) {

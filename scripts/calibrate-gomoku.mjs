@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { analyze } from "../src/games/gomoku/analysis.ts";
+import { analyze, normalCandidate } from "../src/games/gomoku/analysis.ts";
 import { binCount, oddsBin } from "../src/games/gomoku/odds-bins.ts";
 import {
   cells,
@@ -9,7 +9,7 @@ import {
   side,
 } from "../src/games/gomoku/rules.ts";
 
-const samplesPerRule = 500;
+const samplesPerRule = 750;
 let seed = 32452843;
 function pick(limit) {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -31,7 +31,8 @@ function finish(moves, restricted, limit = side * side) {
 }
 function randomPosition(restricted) {
   const moves = [];
-  const length = 5 + pick(9);
+  const opening = pick(5) === 0;
+  const length = opening ? pick(5) : 5 + pick(9);
   while (moves.length < length) {
     const point = 3 + pick(9) + (3 + pick(9)) * side;
     if (moves.includes(point)) continue;
@@ -40,7 +41,11 @@ function randomPosition(restricted) {
     moves.push(point);
     if (winner(moves)) return null;
   }
-  const { path, won } = finish(moves, restricted, length + pick(23));
+  const { path, won } = finish(
+    moves,
+    restricted,
+    opening ? length : length + pick(23),
+  );
   return won || path.length < length ? null : path;
 }
 function sample(restricted) {
@@ -57,13 +62,19 @@ function sample(restricted) {
     const candidates = analyze(moves, restricted);
     if (!candidates.length) continue;
     const turns = (i % 5 === 0 ? test : train)[first ? 0 : 1];
-    for (const { p, score, reason } of candidates) {
+    const normal = normalCandidate(moves, restricted, candidates);
+    const evaluated =
+      normal && !candidates.includes(normal)
+        ? [...candidates, normal]
+        : candidates;
+    for (const { p, score, reason } of evaluated) {
       if (["win", "loss", "draw"].includes(reason)) continue;
       const { won } = finish([...moves, p], restricted);
       turns.push([
         oddsBin(score),
         Number(won === (first ? 1 : 2)),
         Number(!won),
+        p === normal?.p,
       ]);
     }
     i++;
@@ -123,19 +134,28 @@ for (const restricted of [false, true]) {
   train.forEach((values, color) => {
     const { rates, draws, baseline, counts } = fit(values);
     const validation = test[color];
-    const meanError = (prediction) =>
-      validation.reduce(
-        (sum, [i, win]) => sum + (prediction(i) - win) ** 2,
-        0,
-      ) / validation.length;
+    const meanError = (group, prediction) =>
+      group.reduce((sum, [i, win]) => sum + (prediction(i) - win) ** 2, 0) /
+      group.length;
+    const policyTest = validation.filter((sample) => sample[3]);
+    const policyTrain = values.filter((sample) => sample[3]);
+    const policyBaseline =
+      policyTrain.reduce((sum, [, win]) => sum + win, 0) / policyTrain.length;
     model.push({ rates, draws, counts });
     report.push({
       restricted,
       color: color + 1,
       train: values.length,
       heldOut: validation.length,
-      brier: Number(meanError((i) => rates[i] / 100).toFixed(4)),
-      baseline: Number(meanError(() => baseline).toFixed(4)),
+      brier: Number(meanError(validation, (i) => rates[i] / 100).toFixed(4)),
+      baseline: Number(meanError(validation, () => baseline).toFixed(4)),
+      policyHeldOut: policyTest.length,
+      policyBrier: Number(
+        meanError(policyTest, (i) => rates[i] / 100).toFixed(4),
+      ),
+      policyBaseline: Number(
+        meanError(policyTest, () => policyBaseline).toFixed(4),
+      ),
     });
   });
 }

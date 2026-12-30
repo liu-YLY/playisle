@@ -108,6 +108,7 @@ export function page(
     .filter(Boolean)
     .join(" · ");
   let cancel = () => {};
+  let pauseTrigger: HTMLElement | null = null;
   function ask(
     title: string,
     message: string,
@@ -155,6 +156,18 @@ export function page(
   }
   dialog.onclose = () => {
     if (!dialog.open && !document.hidden) {
+      if (
+        dialog.dataset.kind === "pause" &&
+        pauseTrigger &&
+        !pauseTrigger.getClientRects().length
+      ) {
+        const footerPause = $("#pause");
+        (footerPause.getClientRects().length
+          ? footerPause
+          : $(".compactPause")
+        ).focus();
+      }
+      pauseTrigger = null;
       stats?.resume();
       options.resume?.();
     }
@@ -162,7 +175,12 @@ export function page(
   window.addEventListener("pagehide", suspend);
   function pause() {
     if (!dialog.open) {
-      stopTone();
+      const trigger = document.activeElement;
+      pauseTrigger =
+        trigger instanceof HTMLElement &&
+        trigger.matches("#pause, .compactPause")
+          ? trigger
+          : null;
       ask(
         "已暂停",
         "点击「继续游戏」或按 P 键返回。",
@@ -170,6 +188,7 @@ export function page(
         close,
         "pause",
       );
+      if (dialog.dataset.kind === "pause") stopTone();
     }
   }
   window.addEventListener("keydown", (e) => {

@@ -181,6 +181,7 @@ function schedule() {
       return ai;
     },
     (at) => put(at, true),
+    () => choose(moves, "normal", settings.second, settings.restricted),
   );
 }
 function put(p: number, byComputer: boolean) {

@@ -1,7 +1,7 @@
 import "../styles/base.css";
 import { applyMotionPreference } from "./motion";
 import { tone } from "../audio/tone";
-import { read, write } from "../../platform/storage/local";
+import { read, writePreference } from "../../platform/storage/local";
 export { tone };
 export { read, write, key } from "../../platform/storage/local";
 
@@ -24,13 +24,11 @@ export function header(back = false) {
     $("#sound").textContent = muted ? "音效关" : "音效开";
   }
   $("#theme").onclick = () => {
-    dark = !dark;
-    write("dark", dark);
+    if (writePreference("dark", !dark)) dark = !dark;
     paint();
   };
   $("#sound").onclick = () => {
-    muted = !muted;
-    write("muted", muted);
+    if (writePreference("muted", !muted)) muted = !muted;
     paint();
     tone();
   };

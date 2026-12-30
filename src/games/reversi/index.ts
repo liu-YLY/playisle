@@ -3,6 +3,7 @@ import { coachPanel } from "../../shared/ui/coach";
 import { page } from "../../shared/ui/game";
 import { $, key, read, tone, write } from "../../shared/ui/base";
 import { match, review, type Settings } from "../../shared/ui/board-match";
+import { choose, depths } from "./ai";
 import type { ReversiReason } from "./analysis";
 import { puzzles } from "./puzzles";
 import {
@@ -160,6 +161,7 @@ function schedule() {
       return ai;
     },
     (at) => put(state.options.find((m) => m.at === at)!),
+    () => choose(state, depths[mode] > 2 ? "classic" : mode),
   );
 }
 function paint(move?: Move) {

@@ -62,14 +62,16 @@
   outline: 3px solid #ed4a49;
 }
 @media (hover: hover) {
-  .gomoku #board button:enabled:hover:after {
+  .gomoku #board button:enabled:not([data-candidate]):hover:after {
     content: "";
     position: absolute;
     inset: 5%;
     border-radius: 50%;
     background: #2228;
   }
-  .gomoku #board[data-turn="white"] button:enabled:hover:after {
+  .gomoku
+    #board[data-turn="white"]
+    button:enabled:not([data-candidate]):hover:after {
     background: #fffc;
   }
 }

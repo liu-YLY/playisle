@@ -5,6 +5,20 @@ const assert = require("node:assert/strict");
   const errors = [];
   const url = process.env.PLAYISLE_URL || "http://127.0.0.1:4173/";
   try {
+    const { registeredGames } =
+      await import("../../src/games/registry.generated.ts");
+    const { configuredGames } =
+      await import("../../scripts/game-selection.mjs");
+    const selected = configuredGames(registeredGames);
+    if (selected.length !== registeredGames.length) {
+      await require("./configured.cjs")({
+        browser: b,
+        url,
+        selected,
+        registeredGames,
+      });
+      return;
+    }
     await require("./mobile-layout.cjs")({ browser: b, url });
     for (const width of [1280, 390, 320]) {
       let mobile = width < 700;
@@ -55,7 +69,7 @@ const assert = require("node:assert/strict");
       const links = await p
         .locator(".wall a")
         .evaluateAll((items) => items.map((a) => a.href));
-      assert.equal(new Set(links).size, 17);
+      assert.equal(new Set(links).size, selected.length);
       for (const link of links) assert(link.startsWith(url + "play/"));
       assert.equal(
         await p.locator(".logo").getAttribute("href"),
@@ -67,7 +81,7 @@ const assert = require("node:assert/strict");
       );
 
       await snap("home");
-      assert.equal(await p.locator(".wall a").count(), 17);
+      assert.equal(await p.locator(".wall a").count(), selected.length);
       const resume = () => click("dialog button:first-child");
       await require("./gomoku-sudoku.cjs")({
         p,

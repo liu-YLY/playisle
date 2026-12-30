@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { estimate } from "../../src/games/gomoku/odds.ts";
+import { estimate, reviewOdds } from "../../src/games/gomoku/odds.ts";
 import data from "../../src/games/gomoku/odds-data.json" with { type: "json" };
 
 test("fixed-policy estimates respect terminal positions and report held-out calibration", () => {
@@ -24,4 +24,23 @@ test("fixed-policy estimates respect terminal positions and report held-out cali
       ),
     );
   }
+});
+
+test("sampled reviews cover both sides and distinguish a completed draw", () => {
+  const positions = [[], []];
+  for (let p = 0; p < 225; p++) {
+    const row = Math.floor(p / 15);
+    positions[((p % 15) + 2 * row) % 4 < 2 ? 0 : 1].push(p);
+  }
+  const moves = positions[0].flatMap((p, i) =>
+    positions[1][i] === undefined ? [p] : [p, positions[1][i]],
+  );
+  const sampled = reviewOdds(moves.slice(0, 34), false).slice(0, -2);
+  assert(sampled.some(({ move }) => move % 2 === 0));
+  assert(sampled.some(({ move }) => move % 2 === 1));
+  assert.deepEqual(reviewOdds(moves, false).at(-1), {
+    move: 225,
+    black: 0,
+    note: "本局和棋",
+  });
 });
