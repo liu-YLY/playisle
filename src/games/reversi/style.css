@@ -1,0 +1,168 @@
+.game.reversi {
+  width: min(100%, 540px, max(350px, calc(100dvh - 413px)));
+}
+.reversi #board {
+  aspect-ratio: 1;
+  grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  gap: 1px;
+  padding: 7px;
+  background: #175449;
+  border-radius: 16px;
+  box-shadow:
+    0 4px #237260,
+    0 7px var(--line);
+}
+.reversi #board button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #47bb92;
+  border: 0;
+  border-radius: 2px;
+  box-shadow: none;
+  transform: none;
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+}
+.reversi #board button:nth-child(16n + 1),
+.reversi #board button:nth-child(16n + 3),
+.reversi #board button:nth-child(16n + 5),
+.reversi #board button:nth-child(16n + 7),
+.reversi #board button:nth-child(16n + 10),
+.reversi #board button:nth-child(16n + 12),
+.reversi #board button:nth-child(16n + 14),
+.reversi #board button:nth-child(16n + 16) {
+  background: #52c69d;
+}
+.reversi #board button:focus-visible {
+  outline-offset: -3px;
+  outline-color: var(--yellow);
+}
+.reversi .legal:before {
+  content: "";
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: #134a4080;
+  border: 1px solid #1f6755;
+}
+.reversi #board[data-turn="-1"] .legal:before {
+  background: #ffffffe0;
+}
+@media (hover: hover) {
+  .reversi #board button:enabled:hover {
+    background: #9fe4ab;
+  }
+}
+.reversi :where(#board) i,
+.tally b:before {
+  border: 1.5px solid #1b1a2c;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 24%, #636274, #232135 56%, #111321);
+  box-shadow:
+    0 0.48cqw #141522,
+    0 0.8cqw 0.8cqw #14322f66;
+}
+.reversi :where(#board) i {
+  position: absolute;
+  inset: 8% 8% 11%;
+}
+.reversi .white,
+.tally #white:before {
+  background: radial-gradient(circle at 35% 22%, #fff, #fff9e8 54%, #d0c6ac);
+}
+.reversi .last:after {
+  content: "";
+  position: absolute;
+  inset: 37%;
+  border-radius: 50%;
+  background: #ff6952;
+  border: 1px solid #802c36;
+}
+.reversi .flip {
+  animation: turnDisk 0.31s ease-out;
+}
+.reversi .drop {
+  animation: placeDisk 0.18s ease-out;
+}
+@keyframes turnDisk {
+  from {
+    transform: rotateY(90deg) scale(1.16);
+  }
+  to {
+    transform: rotateY(0);
+  }
+}
+@keyframes placeDisk {
+  from {
+    transform: scale(1.2);
+    opacity: 0.4;
+  }
+}
+.tally,
+.tally b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tally {
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 4px 11px;
+}
+.tally b:before {
+  content: "";
+  width: 17px;
+  aspect-ratio: 1;
+  box-shadow: 0 1px var(--ink);
+  outline: 1px solid #888;
+}
+.reversi #board[data-turn="1"] .legal:before {
+  background: #25213588;
+}
+.reversi .gameActions {
+  margin: 18px auto 0;
+}
+.reversi #hints {
+  cursor: pointer;
+}
+.reversi #tip {
+  margin: 13px auto;
+}
+@media (min-width: 701px) {
+  body:has(.reversi) header {
+    height: 76px;
+  }
+}
+@media (max-width: 370px) {
+  .tally {
+    font-size: 12px;
+  }
+}
+.positionStats {
+  width: 100%;
+  margin: 12px auto;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  border-spacing: 0;
+  overflow: hidden;
+  background: var(--surface);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.positionStats th,
+.positionStats td {
+  padding: 5px;
+}
+.positionStats thead {
+  background: #91e7cb;
+  color: var(--ink);
+}
+.positionStats td {
+  font-weight: 800;
+}
+.positionStats tr + tr > * {
+  border-top: 1px solid var(--dots);
+}
