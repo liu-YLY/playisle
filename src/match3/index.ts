@@ -205,8 +205,7 @@ function exchange(a: number, b: number) {
       }
       tone(n > 0);
       tip(`第 ${n + 1} 轮 ×${n + 1} · +${w.points} 分`);
-      for (const i of w.removed)
-        tiles[i].querySelector("svg")!.classList.add("pop");
+      for (const i of w.removed) tiles[i].classList.add("pop");
       wait(155, () => {
         paint(w.cells);
         tiles.forEach((tile, i) => {

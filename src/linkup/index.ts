@@ -1,5 +1,10 @@
 import { $, key, read, tone } from "../base";
-import { completeDaily, dailySeed, validDateSeed } from "../platform/daily";
+import {
+  completeDaily,
+  dailySeed,
+  validDateSeed,
+  refreshAtMidnight,
+} from "../platform/daily";
 import { dateKey } from "../platform/statistics";
 import { page } from "../game";
 import { stopwatch } from "../clock";
@@ -24,6 +29,7 @@ const practice =
   params.get("v") === "1" && Number.isInteger(puzzle) && validDateSeed(puzzle);
 const mode = practice ? "daily" : selectMode(id);
 const daily = mode === "daily";
+if (daily && !practice) refreshAtMidnight();
 const seed = practice ? puzzle : dailySeed(dateKey(new Date()));
 const { cols, rows } = sizes[mode];
 const existing = read<Run | null>(key(id, "run", mode), null);

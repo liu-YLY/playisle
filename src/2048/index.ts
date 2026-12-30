@@ -48,12 +48,13 @@ function draw(merged: number[] = [], added = -1, origins: number[] = []) {
     over || !progressRules["2048"].started(run) ? null : run,
     true,
   );
+  const milestone = !run.continued && run.cells.includes(2048);
   if (over)
     ui.end(
-      "没有空位了",
+      milestone ? "合出 2048 啦！没有空位了" : "没有空位了",
       `本局得分 ${run.score}，最大方块 ${Math.max(...run.cells)}。`,
     );
-  else if (!run.continued && run.cells.includes(2048)) {
+  else if (milestone) {
     ui.ask(
       "合出 2048 啦！",
       `本局得分 ${run.score}，要继续挑战更大的数字吗？`,

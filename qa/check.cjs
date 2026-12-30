@@ -303,7 +303,10 @@ const assert = require("node:assert/strict");
         resume,
         mobile,
       });
-      if (!mobile) await require("./regressions.cjs")({ p, url });
+      if (!mobile) {
+        await require("./regressions.cjs")({ p, url });
+        await require("./stability.cjs")({ p, url });
+      }
       await require("./brickStages.cjs")({ p, url, click, text, resume, snap });
       await require("./memory.cjs")({ p, url, click, text, resume, snap });
       await require("./bonus.cjs")({ p, url, click, text, resume, snap });

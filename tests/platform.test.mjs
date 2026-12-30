@@ -189,6 +189,11 @@ test("A backup cannot replace a registered mode or reopen terminal and floating 
   for (const [k, v] of [
     [four, ending],
     [four, floating],
+    ["catch-cat:classic:run", { current: { cat: 0, walls: [1, 2], steps: 1 } }],
+    [
+      "catch-cat:classic:run",
+      { current: { cat: 60, walls: [59, 61, 49, 50, 71, 72], steps: 1 } },
+    ],
     [
       "memory:classic:run",
       { ...memory, matched: memory.deck.map((_, i) => i) },
@@ -196,6 +201,7 @@ test("A backup cannot replace a registered mode or reopen terminal and floating 
     ["minesweeper:classic:run", { ...mines, flags }],
     ["breakout:classic:run", { ...breakout, remaining: Array(40).fill(false) }],
     ["breakout:classic:run", { ...breakout, vy: 0 }],
+    ["breakout:classic:run", { ...breakout, vx: 0, vy: -1e-100 }],
     [
       "2048:classic:run",
       { cells: Array(16).fill(0), score: 0, continued: false },
@@ -265,4 +271,47 @@ test("match3 imports stable saves per mode, undo restores pre-match3 keys", () =
   ]) {
     assert.throws(() => parse({ ...level, ...change }));
   }
+});
+
+test("import requires a playable snake, solvable tiles and alternating drops", () => {
+  const backup = snapshot(store(legacy));
+  const load = (id, run) =>
+    parseBackup(
+      JSON.stringify({
+        ...backup,
+        data: { [id + ":classic:run"]: run },
+      }),
+    );
+  const tiles = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 13, 14, 15, 12];
+  const snake = { body: [20, 21, 41, 40], dir: "Left", food: 1 };
+  const cells = Array(42).fill(0);
+  cells[35] = 1;
+  cells[28] = 2;
+  load("connect-four", { cells, moves: 2 });
+  load("fifteen", { tiles, steps: 1, ms: 40 });
+  load("snake", snake);
+  cells[35] = 2;
+  cells[28] = 1;
+  assert.throws(() => load("connect-four", { cells, moves: 2 }), /损坏/);
+  [tiles[0], tiles[1]] = [tiles[1], tiles[0]];
+  const broken = { tiles, steps: 1, ms: 40 };
+  assert.throws(() => load("fifteen", broken), /损坏/);
+  const original = store({
+    ...legacy,
+    "arcade:v1:fifteen:classic:run": JSON.stringify(broken),
+  });
+  assert.throws(() => snapshot(original), /数字华容道.*重新开局/);
+  assert.equal(
+    original.getItem("arcade:v1:snake:classic:run"),
+    legacy["arcade:v1:snake:classic:run"],
+  );
+  assert.throws(
+    () => load("snake", { ...snake, body: [20, 21, 22, 24] }),
+    /损坏/,
+  );
+  assert.throws(
+    () => load("snake", { ...snake, body: [21, 20, 19, 18], dir: "Right" }),
+    /损坏/,
+  );
+  assert.throws(() => load("snake", { ...snake, dir: "Up" }), /损坏/);
 });

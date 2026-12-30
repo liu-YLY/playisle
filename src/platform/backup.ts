@@ -3,7 +3,10 @@ import { validStage, stages as brickStages } from "../breakout/stages.ts";
 import { layouts } from "../memory/rules.ts";
 import { validCells } from "../linkup/rules.ts";
 import { stuck } from "../2048/rules.ts";
-import { winner } from "../connect-four/rules.ts";
+import { edge, escapeStep } from "../catch-cat/rules.ts";
+import { solvable } from "../fifteen/rules.ts";
+import { connected } from "../snake/rules.ts";
+import { reachable, winner } from "../connect-four/rules.ts";
 import { validRun as validReversi } from "../reversi/rules.ts";
 import { bank, validPuzzle, solved } from "../nonogram/rules.ts";
 import { dailyGames, validDateSeed } from "./daily.ts";
@@ -11,7 +14,13 @@ import { slots } from "./library.ts";
 import { levels, replay, won } from "../sokoban/rules.ts";
 import { validBoard } from "../bubbles/rules.ts";
 import { validMoves } from "../gomoku/rules.ts";
-import { catalog, metricFor, gameModes, type Game } from "../catalog.ts";
+import {
+  catalog,
+  metricFor,
+  gameModes,
+  modeName,
+  type Game,
+} from "../catalog.ts";
 import { key, prefix, revisionKey } from "./storage.ts";
 
 type Data = Record<string, unknown>;
@@ -45,6 +54,8 @@ function cat(v: unknown) {
     index(v.cat, 121) &&
     positions(v.walls, 121) &&
     !v.walls.includes(v.cat as number) &&
+    !edge(v.cat as number) &&
+    escapeStep(v.cat as number, v.walls) !== undefined &&
     count(v.steps)
   );
 }
@@ -69,7 +80,7 @@ const runs: Record<Game, (d: Data, mode: string, data: Data) => boolean> = {
     index(d.food, 400) &&
     !d.body.includes(d.food as number) &&
     typeof d.dir === "string" &&
-    ["Left", "Up", "Right", "Down"].includes(d.dir),
+    connected(d.body, d.dir),
   minesweeper(d, mode) {
     const [size, total] = mode === "medium" ? [256, 40] : [81, 10];
     const { mines, flags, open } = d;
@@ -87,6 +98,7 @@ const runs: Record<Game, (d: Data, mode: string, data: Data) => boolean> = {
   fifteen: (d) =>
     positions(d.tiles, 16) &&
     d.tiles.length === 16 &&
+    solvable(d.tiles) &&
     count(d.steps) &&
     millis(d.ms),
   match3(d, mode, data) {
@@ -162,20 +174,20 @@ const runs: Record<Game, (d: Data, mode: string, data: Data) => boolean> = {
       : validStage(d.stage, d.remaining, d.score) &&
         record(d.stage) &&
         count(d.stage.level) &&
-        d.stage.level <= Number(data[key("breakout", "best", "stages")] ?? 0) &&
-        numeric(d.vx) &&
-        numeric(d.vy) &&
-        Math.hypot(d.vx, d.vy) <= 381) &&
+        d.stage.level <=
+          Number(data[key("breakout", "best", "stages")] ?? 0)) &&
     d.remaining.some(Boolean) &&
-    d.vy !== 0 &&
+    numeric(d.vx) &&
+    numeric(d.vy) &&
+    // Require visible vertical travel and keep the collision step within its speed bound.
+    Math.abs(d.vy) >= 1 &&
+    Math.hypot(d.vx, d.vy) <= 381 &&
     count(d.score) &&
     count(d.lives) &&
     d.lives >= 1 &&
     d.lives <= 3 &&
     bool(d.active) &&
-    [d.x, d.y, d.bar, d.vx, d.vy].every(
-      (n) => numeric(n) && Math.abs(n) < 1000,
-    ),
+    [d.x, d.y, d.bar].every((n) => numeric(n) && Math.abs(n) < 1000),
   sokoban(d) {
     if (!index(d.level, levels.length) || typeof d.path !== "string")
       return false;
@@ -260,7 +272,8 @@ const runs: Record<Game, (d: Data, mode: string, data: Data) => boolean> = {
       count(d.moves) &&
       d.moves < 42 &&
       a.filter((n) => n === 1).length === Math.ceil(d.moves / 2) &&
-      a.filter((n) => n === 2).length === Math.floor(d.moves / 2)
+      a.filter((n) => n === 2).length === Math.floor(d.moves / 2) &&
+      reachable(a, d.moves)
     );
   },
 };
@@ -359,7 +372,7 @@ for (const game of catalog) {
     );
   }
 }
-function validate(b: unknown): asserts b is Backup {
+function validate(b: unknown, local = false): asserts b is Backup {
   if (
     !record(b) ||
     b.format !== "playisle" ||
@@ -370,8 +383,15 @@ function validate(b: unknown): asserts b is Backup {
   )
     throw Error("请选择小玩岛导出的 JSON 备份，当前仅支持格式版本 1。");
   for (const [k, v] of Object.entries(b.data)) {
-    if (!checks.get(k)?.(v, b.data))
-      throw Error("文件含有无法识别或损坏的存档，请检查文件和版本。");
+    if (checks.get(k)?.(v, b.data)) continue;
+    const slot = slots.find((s) => s.slot === k);
+    if (slot && local) {
+      const { game, mode } = slot;
+      throw Error(
+        `本机「${[game.title, modeName(game.id, mode)].filter(Boolean).join(" · ")}」的进度异常。请先检查该局，确认可放弃后在游戏中重新开局，再重试。其他存档未更改。`,
+      );
+    }
+    throw Error("文件含有无法识别或损坏的存档，请检查文件和版本。");
   }
 }
 export function parseBackup(text: string) {
@@ -397,7 +417,7 @@ export function snapshot(storage: Storage): Backup {
     createdAt: new Date().toISOString(),
     data,
   };
-  validate(b);
+  validate(b, true);
   return b;
 }
 function replace(storage: Storage, data: Data) {

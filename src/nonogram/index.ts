@@ -33,6 +33,7 @@ let puzzle =
   list.find((p) => !records[p.id]) ??
   list[0];
 let run = saved ?? fresh(puzzle, seed),
+  started = !!saved,
   finished = false,
   tool = "1",
   zoom = false;
@@ -58,10 +59,10 @@ const ui = page(
       if (finished) return;
       clock.stop();
       if (gesture) finishStroke();
-      if (!finished && clock.time() > 0) save();
+      if (!finished && started) save();
     },
     resume() {
-      if (run.ms && !finished) clock.start();
+      if (started && !finished) clock.start();
     },
   },
 );
@@ -96,7 +97,7 @@ function change(index: number) {
     puzzle = list[index];
     ui.restart();
   };
-  if (finished || !run.ms) go();
+  if (finished || !started) go();
   else
     ui.ask(
       "切换题目？",
@@ -112,7 +113,7 @@ if (select)
     change(index);
   };
 function reset() {
-  finished = false;
+  started = finished = false;
   document.querySelector(".pixelArt")?.remove();
   run = fresh(puzzle, seed);
   clock.reset();
@@ -215,6 +216,7 @@ function save() {
 }
 function mark(i: number) {
   if (run.cells[i] === tool) return;
+  started = true;
   ui.start();
   clock.start();
   run.cells = run.cells.slice(0, i) + tool + run.cells.slice(i + 1);

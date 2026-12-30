@@ -45,6 +45,7 @@ const saved = read<ReturnType<typeof deal> | null>(
 );
 let run = saved ?? deal(mode),
   timer: number | undefined,
+  started = !!saved,
   finished = false;
 const shown: number[] = [];
 const ui = page(
@@ -57,10 +58,10 @@ const ui = page(
     suspend() {
       clock.stop();
       cover();
-      if (!finished && clock.time() > 0) save();
+      if (!finished && started) save();
     },
     resume() {
-      if (!finished && run.ms > 0) clock.start();
+      if (!finished && started) clock.start();
     },
   },
 );
@@ -122,7 +123,7 @@ function cover() {
   paint();
 }
 function restart() {
-  finished = false;
+  started = finished = false;
   run = deal(mode);
   clock.reset();
   cover();
@@ -136,6 +137,7 @@ function choose(i: number) {
   if (ui.blocked() || finished) return;
   const result = flip(run, shown, i, mode);
   if (result === "ignore") return;
+  started = true;
   ui.start();
   clock.start();
   tone(result === "pair" || result === "won");

@@ -102,7 +102,8 @@ window.onkeydown = (e) => {
     ArrowLeft: 1,
     ArrowRight: -1,
   };
-  if (ui.blocked() || !delta[e.key] || e.altKey || e.metaKey) return;
+  if (ui.blocked() || !delta[e.key] || e.altKey || e.metaKey || e.ctrlKey)
+    return;
   e.preventDefault();
   const n = run.tiles.indexOf(0) + delta[e.key];
   if (n >= 0 && n < 16) move(n);

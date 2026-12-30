@@ -104,3 +104,23 @@ export const depths: Record<string, number> = {
 export function choose(board: number[], mode: string) {
   return search(board, depths[mode]).col;
 }
+
+// With no winning line, any alternating sequence of drops is a legal game.
+// Each column is a fixed stack, so its height completely describes its prefix.
+export function reachable(cells: number[], moves: number) {
+  const heights = Array<number>(7).fill(0);
+  const failed = new Set<number>();
+  function drop(turn: number, state: number): boolean {
+    if (turn === moves) return true;
+    if (failed.has(state)) return false;
+    for (let c = 0; c < 7; c++) {
+      if (cells[35 + c - 7 * heights[c]] !== (turn % 2) + 1) continue;
+      heights[c]++;
+      if (drop(turn + 1, state + 7 ** c)) return true;
+      heights[c]--;
+    }
+    failed.add(state);
+    return false;
+  }
+  return drop(0, 0);
+}
