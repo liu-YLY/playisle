@@ -1,6 +1,6 @@
-import { catalog, defaultMode, gameModes, type Game } from "../catalog.ts";
-import { key, read, write } from "./storage.ts";
-import { hasRun } from "./progress.ts";
+import { catalog, defaultMode, type Game, gameModes } from "./catalog.ts";
+import { key, read, write } from "./storage/local.ts";
+import { hasRun } from "./storage/progress.ts";
 
 export const slots = catalog.flatMap((game) =>
   gameModes(game.id).map((mode) => ({

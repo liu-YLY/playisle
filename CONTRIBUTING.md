@@ -11,6 +11,13 @@
 
 1. 执行 `git fetch origin`，再执行 `git switch --no-track -c feat/example origin/main`。一个分支聚焦一项改动。
 2. 复用现有游戏入口和平台存储接口。保留已有游戏 ID、模式 ID 和存档键。新增游戏须更新目录、来源与许可证说明、备份校验及对应测试。
-3. 执行 `npm ci`、`npm test`、`npm run build`、`npm run build:pages` 和 `npm run cf:check`。按 README 的预览方法分别检查根路径和 /playisle/，覆盖桌面和触屏。不要提交个人存档、凭证或本机路径。
+3. 执行 `npm ci`、`npm run check`、`npm run build`、`npm run build:pages` 和 `npm run cf:check`。按 README 的预览方法分别检查根路径和 /playisle/，覆盖桌面和触屏。不要提交个人存档、凭证或本机路径。
 4. 检查差异后提交到当前分支。PR 写明玩法或行为变化、验证结果、存档影响和已知限制，界面变动附截图。合并后确认 main 的 Pages 部署结果。回滚也通过新分支和 PR 完成。
 5. PR 合并后删除原功能分支。GitHub 自动清理仓库内的源分支，维护者核对删除结果。执行 `git fetch origin --prune`，确认功能分支已合入 origin/main、没有额外提交或未保存改动后，切换到最新 main 或下一个功能分支，用 `git branch -d 分支名` 清理本地分支。若仍有独立提交或其他工作树正在使用，保留并核查，禁止强删。
+
+## 目录和代码风格
+
+- 遵循[模块分工和存档兼容约定](docs/architecture.md)。目录名使用小写英文，多个单词以连字符连接。游戏目录名沿用已经发布的 ID。
+- 将规则与界面分开。在 TypeScript 中明确标记仅供类型检查的导入。同一条导入声明中的成员按名称排序，保留有副作用的模块加载顺序。公共模块须有实际调用方，避免在多个游戏中复制相同的输入判断。
+- `npm run lint` 检查代码，`npm run format:check` 检查格式。`npm run format` 会改写受检文件，执行后检查差异。题库、关卡与历史 JSON 样本保留原有布局。
+- `npm run check` 覆盖静态检查和单元测试。两条 CI 路径还会分别执行生产构建和浏览器测试，保留原来的必需检查名称。

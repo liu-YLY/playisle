@@ -1,5 +1,5 @@
-import { key, read, write } from "./storage.ts";
-import { catalog, gameModes, type Game } from "../catalog.ts";
+import { key, read, write } from "./storage/local.ts";
+import { catalog, type Game, gameModes } from "./catalog.ts";
 export type Stats = { rounds: number; days: Record<string, number> };
 export function dateKey(date: Date) {
   return [
