@@ -14,6 +14,8 @@ type Candidate = {
 };
 const mate = 1_000_000;
 const timeout = Symbol("expert search budget");
+const PVS_WINDOW = 1e-6;
+const KILLER_BONUS = 3000;
 const middle = Math.floor(side / 2);
 const distanceFromCenter = Array.from(
   { length: side * side },
@@ -128,6 +130,9 @@ export function expertMove(
     hash2 = (hash2 ^ zobrist2[zi]) >>> 0;
   }
   ttFlag.fill(0); // 每步搜索从空表开始，与原先每步新建 Map 等价
+  // 杀手启发（每层 2 个）与历史启发（β 截断累计 depth²）
+  const killers = new Int16Array(256).fill(-1);
+  const history = new Float64Array(boardArea);
 
   function play(at: number, stone: number) {
     grid[at] = stone;
@@ -250,27 +255,67 @@ export function expertMove(
       alpha = Math.max(alpha, best);
     }
     if (!queue.length) return value;
-    const preferred = hit
-      ? queue.findIndex(({ at }) => at === ttBestMove[tti])
-      : -1;
-    if (preferred > 0) queue.unshift(...queue.splice(preferred, 1));
+    // 排序：TT 着法最优先，其余按静态棋型分 + 杀手加权 + 历史分
+    const ttMove = hit ? ttBestMove[tti] : -1;
+    const killerA = killers[ply * 2];
+    const killerB = killers[ply * 2 + 1];
+    const killer = (at: number) => at === killerA || at === killerB;
+    // 杀手只做温和加权：保持车/冲四等高棋型分着法优先，避免把战术点排到安静着法之后
+    const order = (c: Candidate) =>
+      c.rank + history[c.at] + (killer(c.at) ? KILLER_BONUS : 0);
+    queue.sort(
+      (a, b) =>
+        Number(b.at === ttMove) - Number(a.at === ttMove) ||
+        order(b) - order(a),
+    );
     let next = -1;
+    let first = true;
     for (const { at } of queue) {
+      const nextDepth = depth - 1;
+      const nextExtensions = quiet ? extensions - 1 : extensions;
       play(at, stone);
-      const score = -search(
-        3 - stone,
-        depth - 1,
-        quiet ? extensions - 1 : extensions,
-        ply + 1,
-        -beta,
-        -alpha,
-      );
+      let score: number;
+      if (first) {
+        score = -search(
+          3 - stone,
+          nextDepth,
+          nextExtensions,
+          ply + 1,
+          -beta,
+          -alpha,
+        );
+        first = false;
+      } else {
+        // PVS：先用零窗口试探，确认能提升 alpha 且未直接剪枝时再全窗口复搜
+        score = -search(
+          3 - stone,
+          nextDepth,
+          nextExtensions,
+          ply + 1,
+          -alpha - PVS_WINDOW,
+          -alpha,
+        );
+        if (score > alpha && score < beta)
+          score = -search(
+            3 - stone,
+            nextDepth,
+            nextExtensions,
+            ply + 1,
+            -beta,
+            -alpha,
+          );
+      }
       unplay(at, stone);
       if (score > best) {
         best = score;
         next = at;
       }
-      if (best >= beta) break;
+      if (best >= beta) {
+        killers[ply * 2 + 1] = killerA;
+        killers[ply * 2] = at;
+        history[at] += depth * depth;
+        break;
+      }
       alpha = Math.max(alpha, best);
     }
     ttKey1[tti] = key1;
@@ -359,9 +404,25 @@ export function expertMove(
       );
       let value = -Infinity;
       let move = best;
+      let first = true;
       for (const { at } of queue) {
         play(at, toMove);
-        const score = -search(3 - toMove, depth - 1, 6, 1, -Infinity, -value);
+        let score: number;
+        if (first) {
+          score = -search(3 - toMove, depth - 1, 6, 1, -Infinity, -value);
+          first = false;
+        } else {
+          score = -search(
+            3 - toMove,
+            depth - 1,
+            6,
+            1,
+            -value - PVS_WINDOW,
+            -value,
+          );
+          if (score > value)
+            score = -search(3 - toMove, depth - 1, 6, 1, -Infinity, -value);
+        }
         unplay(at, toMove);
         if (score > value) {
           value = score;
