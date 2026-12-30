@@ -25,3 +25,11 @@ export function shuffle() {
   if (complete(a)) shift(a, 14);
   return a;
 }
+
+// On a four-wide board a vertical slide flips both parities.
+export function solvable(tiles: number[]) {
+  let parity = Math.floor(tiles.indexOf(0) / 4);
+  for (let i = 0; i < tiles.length; i++)
+    for (let j = 0; j < i; j++) if (tiles[i] && tiles[j] > tiles[i]) parity++;
+  return parity % 2 === 1;
+}

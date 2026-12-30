@@ -40,3 +40,19 @@ export function advance(s: Snake, dir: Dir) {
     }
   return "eat";
 }
+
+export function connected(body: number[], dir: string) {
+  return (
+    Object.hasOwn(directions, dir) &&
+    body[0] - body[1] === directions[dir as Dir] &&
+    body.every((cell, i) => {
+      if (!i) return true;
+      const previous = body[i - 1];
+      return (
+        Math.abs(cell - previous) === size ||
+        (Math.abs(cell - previous) === 1 &&
+          Math.floor(cell / size) === Math.floor(previous / size))
+      );
+    })
+  );
+}

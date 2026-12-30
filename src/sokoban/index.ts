@@ -176,14 +176,22 @@ window.addEventListener("keydown", (e) => {
     else step(d);
   }
 });
+let swipe: PointerEvent | undefined;
 ui.board.onpointerdown = (e) => {
+  if (!e.isPrimary || e.button !== 0 || ui.blocked()) return;
   ui.board.setPointerCapture(e.pointerId);
-  ui.board.onpointerup = (end) => {
-    const x = end.clientX - e.clientX,
-      y = end.clientY - e.clientY;
-    if (Math.max(Math.abs(x), Math.abs(y)) > 12)
-      step(Math.abs(x) > Math.abs(y) ? (x > 0 ? "R" : "L") : y > 0 ? "D" : "U");
-  };
+  swipe = e;
+};
+ui.board.onpointerup = (end) => {
+  if (!swipe || end.pointerId !== swipe.pointerId) return;
+  const x = end.clientX - swipe.clientX,
+    y = end.clientY - swipe.clientY;
+  swipe = undefined;
+  if (Math.max(Math.abs(x), Math.abs(y)) > 12)
+    step(Math.abs(x) > Math.abs(y) ? (x > 0 ? "R" : "L") : y > 0 ? "D" : "U");
+};
+ui.board.onpointercancel = (e) => {
+  if (e.pointerId === swipe?.pointerId) swipe = undefined;
 };
 draw();
 if (saved?.path) ui.resume();

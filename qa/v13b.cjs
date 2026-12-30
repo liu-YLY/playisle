@@ -86,6 +86,22 @@ module.exports = async ({ p, click, text, resume, snap, url, mobile }) => {
     "1",
   );
   assert.equal((await storage("stages:stats")).rounds, 1);
+  // The replacement at 13 is another blue gem, so the SVG is reused.
+  await pair(4, 12);
+  await idle();
+  await p.waitForFunction(
+    () =>
+      document.querySelectorAll("#board svg").length === 64 &&
+      [...document.querySelectorAll("#board svg")].every(
+        (el) => !el.getAnimations().length,
+      ),
+  );
+  assert.equal(
+    await p
+      .locator(cell(13) + " svg")
+      .evaluate((el) => getComputedStyle(el).opacity),
+    "1",
+  );
   await p.goto(url + "stats/");
   assert.match(await text('a[href*="match3/?mode=classic"]'), /最高 1100 分/);
   assert.match(await text('a[href*="match3/?mode=stages"]'), /已通关 1 关/);

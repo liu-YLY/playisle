@@ -32,6 +32,7 @@ const level = daily ? "normal" : (mode as Difficulty);
 let { clues, answer } = puzzle(level, run.seed);
 let selected = clues.indexOf(0),
   note = false,
+  started = !!saved,
   finished = false,
   checking = false;
 const tip = "选中空格，再点数字或按 1–9 填写。";
@@ -45,10 +46,10 @@ const ui = page(
     suspend() {
       if (finished) return;
       clock.stop();
-      if (clock.time() > 0) save();
+      if (started) save();
     },
     resume() {
-      if (!finished && run.ms > 0) clock.start();
+      if (!finished && started) clock.start();
     },
   },
 );
@@ -93,7 +94,7 @@ function save() {
 }
 function restart() {
   clock.reset();
-  finished = false;
+  started = finished = false;
   note = false;
   checking = false;
   run = fresh(nextSeed());
@@ -148,6 +149,7 @@ function paint() {
 function enter(n: number, hint = false) {
   if (finished || ui.blocked() || !edit(run, clues, selected, n, note && !hint))
     return;
+  started = true;
   ui.start();
   clock.start();
   checking = false;
