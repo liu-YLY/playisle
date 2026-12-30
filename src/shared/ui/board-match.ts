@@ -1,4 +1,4 @@
-import { defaultMode } from "../../platform/catalog";
+import { defaultMode, gameModes, modeName } from "../../platform/catalog";
 import { $, key, read } from "./base";
 import type { page } from "./game";
 import { modeBar, selectMode } from "./modes";
@@ -64,8 +64,23 @@ export function match<T extends Settings>(
       $("#best").parentElement!.hidden = true;
       row.insertAdjacentHTML(
         "beforeend",
-        '<strong>AI 陪练</strong><a href="?">返回正式局</a>',
+        '<strong>AI 陪练</strong><label>陪练强度 <select aria-label="陪练强度"></select></label><a href="?">返回正式局</a>',
       );
+      const strength = row.querySelector("select")!;
+      for (const option of gameModes(id))
+        strength.add(
+          new Option(modeName(id, option), option, false, option === mode),
+        );
+      strength.onchange = () => {
+        const next = strength.value;
+        const apply = () => {
+          cancel();
+          location.assign("?coach=1&mode=" + encodeURIComponent(next));
+        };
+        if (started())
+          ui.confirmSwitch("更换陪练强度？", "将重新开始本次练习。", apply);
+        else apply();
+      };
     } else {
       modeBar(id, mode, ui.board, cancel);
     }

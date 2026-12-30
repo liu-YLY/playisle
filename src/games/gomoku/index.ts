@@ -1,3 +1,4 @@
+import { modeName } from "../../platform/catalog";
 import { computerTurn } from "../../platform/computer-turn";
 import { coachPanel } from "../../shared/ui/coach";
 import { page } from "../../shared/ui/game";
@@ -45,7 +46,7 @@ const ui = page(
 );
 mount(ui, cancel, () => moves.length > 0);
 const limit =
-  !puzzle && !coach && mode === "dan6"
+  !puzzle && mode === "dan6"
     ? thinkingControl(() => {
         computer.cancel();
         schedule();
@@ -96,7 +97,10 @@ const dots = Array.from({ length: 225 }, (_, i) => {
 });
 
 const analysis = coach
-  ? coachPanel<{ moves: number[]; restricted: boolean }, GomokuReason>(
+  ? coachPanel<
+      { moves: number[]; restricted: boolean; strength: string },
+      GomokuReason
+    >(
       ui.board,
       () =>
         new Worker(new URL("./coach.worker.ts", import.meta.url), {
@@ -175,16 +179,17 @@ function paint(won: number[] = []) {
 function schedule() {
   if (finished || ui.blocked()) return;
   if (!thinking()) {
-    analysis?.analyze({ moves, restricted: !!settings.restricted });
+    analysis?.analyze({
+      moves,
+      restricted: !!settings.restricted,
+      strength: modeName(id, mode),
+    });
     return;
   }
   analysis?.clear("电脑思考中…");
   computer.schedule(
     () => {
       if (!moves.length) return 112;
-      // 陪练对手与参考胜率口径一致，固定使用三级策略
-      if (coach)
-        return choose(moves, "normal", settings.second, settings.restricted);
       if (!mode.startsWith("dan"))
         return choose(moves, mode, settings.second, settings.restricted);
       const create = () =>
