@@ -20,6 +20,8 @@ export const manifest = {
     dan2: "二段",
     dan3: "三段",
     dan4: "四段",
+    dan5: "五段",
+    dan6: "六段",
     local: "双人",
   },
 } as const satisfies GameManifest;

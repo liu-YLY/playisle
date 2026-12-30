@@ -69,21 +69,36 @@ test("last drop can win instead of drawing", () => {
   assert.deepEqual(analyze(b.cells, 1), []);
 });
 
-test("Connect Four expert finds the only forced win beyond the old horizon", () => {
+test("Connect Four expert and master find the only forced win beyond the old horizon", () => {
   const drops = [..."32454200666163146655543440233001"].map(Number);
   // The computer moves first in these positions, so swap the colors as the UI does.
   for (const mirrored of [false, true]) {
     const state = fromDrops(mirrored ? drops.map((col) => 6 - col) : drops);
     const cells = Object.freeze(state.cells.map((n) => (n ? 3 - n : 0)));
     // The win takes nine plies against best defense.
-    assert.equal(choose(cells, "expert"), mirrored ? 4 : 2);
+    for (const mode of ["expert", "master"])
+      assert.equal(choose(cells, mode), mirrored ? 4 : 2);
   }
 });
 
-test("Connect Four expert preserves a draw when the old horizon chose a loss", () => {
+test("Connect Four expert and master preserve a draw when the old horizon chose a loss", () => {
   const state = fromDrops([..."6413452152166006130555233442543"].map(Number));
-  const move = choose(state.cells, "expert");
-  assert([1, 2].includes(move));
+  for (const mode of ["expert", "master"])
+    assert([1, 2].includes(choose(state.cells, mode)));
+});
+
+test("Connect Four master uses the supplied deadline and keeps the last completed move", (t) => {
+  const state = fromDrops([2, 5, 3, 5]);
+  const board = state.cells.map((n) => (n ? 3 - n : 0));
+  let checks = 0;
+  t.mock.method(performance, "now", () => (checks++ < 2 ? 0 : 250));
+  // One depth finishes before the deadline and finds the fork in column 2.
+  assert.equal(choose(board, "master", 250), 1);
+  assert.equal(checks, 3);
+});
+
+test("Connect Four master opens in the center at the longest setting", () => {
+  assert.equal(choose(empty().cells, "master", 9_350), 3);
 });
 
 test("A missing computer move cannot fall into a neighboring column", () => {

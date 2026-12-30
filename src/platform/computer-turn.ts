@@ -1,21 +1,31 @@
+export type MoveTask = {
+  onmessage: ((event: MessageEvent<number>) => void) | null;
+  onerror: ((event: ErrorEvent) => void) | null;
+  terminate(): void;
+};
+
 // A suspended or replaced board must never receive an earlier move.
 export function computerTurn() {
-  let timer: number | undefined, worker: Worker | undefined;
+  let timer: number | undefined, deadline: number | undefined;
+  let worker: MoveTask | undefined;
   function cancel() {
     clearTimeout(timer);
-    timer = undefined;
+    clearTimeout(deadline);
+    timer = deadline = undefined;
     worker?.terminate();
     worker = undefined;
   }
   function schedule(
-    calculate: () => number | Worker,
+    calculate: () => number | MoveTask,
     apply: (at: number) => void,
     fallback: () => number,
+    limit?: number,
   ) {
     if (timer !== undefined || worker) return;
+    const start = performance.now();
     timer = window.setTimeout(() => {
       timer = undefined;
-      let result: number | Worker;
+      let result: number | MoveTask;
       try {
         result = calculate();
       } catch {
@@ -27,11 +37,19 @@ export function computerTurn() {
         return;
       }
       worker = result;
-      result.onerror = (event) => {
+      function recover() {
         if (worker !== result) return;
-        event.preventDefault();
         cancel();
         apply(fallback());
+      }
+      if (limit !== undefined)
+        deadline = window.setTimeout(
+          recover,
+          Math.max(0, limit - (performance.now() - start)),
+        );
+      result.onerror = (event) => {
+        event.preventDefault();
+        recover();
       };
       result.onmessage = ({ data }: MessageEvent<number>) => {
         if (worker !== result) return;

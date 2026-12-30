@@ -41,9 +41,10 @@ test("old defaults and four-in-a-row difficulty modes", () => {
     "advanced",
     "hard",
     "expert",
+    "master",
   ]);
   assert.deepEqual(
-    modes.slice(0, -1).map((m) => depths[m]),
+    modes.slice(0, -2).map((m) => depths[m]),
     [1, 2, 3, 4, 5, 6],
   );
   for (const mode of modes) assert.equal(four(board, mode), 3);

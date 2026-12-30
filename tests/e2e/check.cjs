@@ -386,6 +386,8 @@ const assert = require("node:assert/strict");
         resume,
       });
       await require("./coach.cjs")({ p, url, click });
+      if (!mobile)
+        await require("./strong-boards.cjs")({ p, click, text, url, resume });
       console.log("passed", width);
       await context.close();
     }

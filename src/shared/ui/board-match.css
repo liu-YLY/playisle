@@ -14,6 +14,9 @@
 .matchSettings {
   margin: 12px 0 0;
 }
+.matchSettings label {
+  white-space: nowrap;
+}
 .matchTools button,
 .matchTools a,
 .matchTools select,

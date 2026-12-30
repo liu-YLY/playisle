@@ -38,9 +38,15 @@ export function read<T>(k: string, fallback: T): T {
   }
 }
 // A direct preference change is independent of the game or restore revision.
-export function writePreference(
-  key: "dark" | "muted" | "reduceMotion",
-  value: boolean,
+type Preferences = {
+  dark: boolean;
+  muted: boolean;
+  reduceMotion: boolean;
+  aiSeconds: 3 | 5 | 10;
+};
+export function writePreference<K extends keyof Preferences>(
+  key: K,
+  value: Preferences[K],
 ) {
   try {
     localStorage.setItem(prefix + key, JSON.stringify(value));

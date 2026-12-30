@@ -1,6 +1,7 @@
 import { computerTurn } from "../../platform/computer-turn";
 import { coachPanel } from "../../shared/ui/coach";
 import { page } from "../../shared/ui/game";
+import { thinkingControl } from "../../shared/ui/thinking";
 import { $, key, read, tone, write } from "../../shared/ui/base";
 import { match, review, type Settings } from "../../shared/ui/board-match";
 import {
@@ -13,6 +14,8 @@ import {
   undo,
 } from "./rules";
 import { reviewCoach } from "./review-coach";
+import type { Request } from "./ai.worker";
+import { parallelSearch } from "./parallel";
 import type { GomokuReason } from "./analysis";
 import "../../shared/ui/coach.css";
 import "./style.css";
@@ -30,7 +33,7 @@ let moves = puzzle?.moves ?? saved?.moves ?? [],
 const ui = page(
   id,
   "",
-  "六级至一级、初段至四段依次提升，段级只表示本游戏的陪练强度。黑先白后，在 15 × 15 个交叉点上落子。横、竖或斜向连成至少五子即胜，默认自由规则。可选黑方禁手，长连、两个方向成四或两个方向形成活三时禁止落子。恰好五连优先于双三、双四。按棋形判断，不递归判假活三。人机可选黑白，悔棋回到你上一次落子前。双人模式轮流落子，每次撤销一手。",
+  "六级至一级、初段至六段依次提升，段级只表示本游戏的陪练强度。黑先白后，在 15 × 15 个交叉点上落子。横、竖或斜向连成至少五子即胜，默认自由规则。可选黑方禁手，长连、两个方向成四或两个方向形成活三时禁止落子。恰好五连优先于双三、双四。按棋形判断，不递归判假活三。人机可选黑白，悔棋回到你上一次落子前。双人模式轮流落子，每次撤销一手。",
   reset,
   {
     mode,
@@ -41,6 +44,13 @@ const ui = page(
   },
 );
 mount(ui, cancel, () => moves.length > 0);
+const limit =
+  !puzzle && mode === "dan6"
+    ? thinkingControl(() => {
+        computer.cancel();
+        schedule();
+      })
+    : undefined;
 ui.board.insertAdjacentHTML(
   "beforebegin",
   '<div class="players"><b id="black"></b><span id="history"></span><b id="white"></b></div>',
@@ -174,14 +184,27 @@ function schedule() {
       if (!moves.length) return 112;
       if (!mode.startsWith("dan"))
         return choose(moves, mode, settings.second, settings.restricted);
-      const ai = new Worker(new URL("./ai.worker.ts", import.meta.url), {
-        type: "module",
-      });
-      ai.postMessage({ moves, mode, ...settings });
+      const create = () =>
+        new Worker(new URL("./ai.worker.ts", import.meta.url), {
+          type: "module",
+        });
+      const request: Request = {
+        moves,
+        mode,
+        second: !!settings.second,
+        restricted: !!settings.restricted,
+        budgetMs: limit?.engineMs(),
+      };
+      const lanes = Math.min(4, navigator.hardwareConcurrency - 1);
+      if (limit && lanes > 1)
+        return parallelSearch(create, request, lanes, limit.engineMs());
+      const ai = create();
+      ai.postMessage(request);
       return ai;
     },
     (at) => put(at, true),
     () => choose(moves, "normal", settings.second, settings.restricted),
+    limit?.turnMs(),
   );
 }
 function put(p: number, byComputer: boolean) {

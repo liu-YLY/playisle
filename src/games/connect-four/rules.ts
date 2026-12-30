@@ -102,8 +102,11 @@ export const depths: Record<string, number> = {
   advanced: 5,
   hard: 6,
 };
-export function choose(board: number[], mode: string) {
-  if (mode === "expert") return winner(board) ? -1 : chooseExpert(board);
+export function choose(board: number[], mode: string, budgetMs = 2_300) {
+  if (mode === "expert" || mode === "master")
+    return winner(board)
+      ? -1
+      : chooseExpert(board, mode === "master" ? budgetMs : undefined);
   return search(board, depths[mode]).col;
 }
 

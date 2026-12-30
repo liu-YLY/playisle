@@ -23,7 +23,7 @@ module.exports = async ({ p, click, text, snap, url, resume }) => {
   await click(".wall .seafoam a");
   await p.waitForSelector(".reversi");
   assert.equal(await p.locator("#board .legal").count(), 4);
-  assert.equal(await p.locator(".modeBar option").count(), 8);
+  assert.equal(await p.locator(".modeBar option").count(), 9);
   await click("#hints");
   assert.equal(await p.locator("#board .legal").count(), 0);
   await click("#hints");

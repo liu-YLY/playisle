@@ -2,6 +2,7 @@ import { computerTurn } from "../../platform/computer-turn";
 import { hasShortcutModifier } from "../../shared/input/keyboard";
 import { coachPanel } from "../../shared/ui/coach";
 import { page } from "../../shared/ui/game";
+import { thinkingControl } from "../../shared/ui/thinking";
 import { $, key, read, tone, write } from "../../shared/ui/base";
 import {
   type Frame,
@@ -40,6 +41,13 @@ const ui = page(
   },
 );
 mount(ui, cancel, () => run.moves > 0);
+const limit =
+  !puzzle && mode === "master"
+    ? thinkingControl(() => {
+        computer.cancel();
+        schedule();
+      })
+    : undefined;
 ui.board.insertAdjacentHTML(
   "beforebegin",
   '<div class="legend"><span id="red"></span><b id="results"></b><span id="gold"></span></div>',
@@ -151,15 +159,17 @@ function schedule() {
     : run.cells;
   computer.schedule(
     () => {
-      if (mode !== "hard" && mode !== "expert") return choose(board, mode);
+      if (mode !== "hard" && mode !== "expert" && mode !== "master")
+        return choose(board, mode);
       const worker = new Worker(new URL("./ai.worker.ts", import.meta.url), {
         type: "module",
       });
-      worker.postMessage({ cells: board, mode });
+      worker.postMessage({ cells: board, mode, budgetMs: limit?.engineMs() });
       return worker;
     },
     (col) => move(col, true),
     () => choose(board, "classic"),
+    limit?.turnMs(),
   );
 }
 function save() {

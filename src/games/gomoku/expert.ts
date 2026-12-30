@@ -82,11 +82,55 @@ type Candidate = {
 const mate = 1_000_000;
 const timeout = Symbol("expert search budget");
 
+export type ExpertIteration = {
+  depth: number;
+  move: number;
+  score: number;
+  forced?: boolean;
+};
+type ExpertOptions = {
+  tier?: 4 | 5 | 6;
+  budgetMs?: number;
+  lane?: { index: number; count: number };
+  report?: (iteration: ExpertIteration) => void;
+};
+const tiers = {
+  4: {
+    ms: 720,
+    width: 22,
+    depth: 8,
+    nodes: 18000,
+    tacticsMs: 120,
+    probes: 320,
+    forcingDepth: 5,
+  },
+  5: {
+    ms: 1450,
+    width: 26,
+    depth: 14,
+    nodes: Infinity,
+    tacticsMs: 240,
+    probes: 1100,
+    forcingDepth: 8,
+  },
+  6: {
+    ms: 2300,
+    width: 32,
+    depth: 22,
+    nodes: Infinity,
+    tacticsMs: 400,
+    probes: 2200,
+    forcingDepth: 12,
+  },
+};
+
 export function expertMove(
   moves: number[],
   restricted = false,
-  budgetMs = 720,
+  { tier = 4, budgetMs, lane, report }: ExpertOptions = {},
 ) {
+  const limits = tiers[tier];
+  const deadline = performance.now() + (budgetMs ?? limits.ms);
   const grid = cells(moves);
   const middle = Math.floor(side / 2);
   const center = middle * side + middle;
@@ -183,7 +227,6 @@ export function expertMove(
     return { moves, wins, threats, value, legal };
   }
 
-  const deadline = performance.now() + budgetMs;
   let nodes = 0;
   type Entry = {
     depth: number;
@@ -201,7 +244,10 @@ export function expertMove(
     alpha: number,
     beta: number,
   ): number {
-    if (++nodes > 18000 || (!(nodes & 15) && performance.now() >= deadline))
+    if (
+      ++nodes > limits.nodes ||
+      (!(nodes & 15) && performance.now() >= deadline)
+    )
       throw timeout;
     const key = position | (stone === 2 ? squares.at(-1)! : 0n);
     const previous = cache.get(key);
@@ -260,17 +306,21 @@ export function expertMove(
       if (best >= beta) break;
       alpha = Math.max(alpha, best);
     }
-    cache.set(key, {
-      depth,
-      extensions,
-      score: best,
-      move: next,
-      flag: best <= alphaStart ? -1 : best >= beta ? 1 : 0,
-    });
+    if (cache.size < 40000 || previous)
+      cache.set(key, {
+        depth,
+        extensions,
+        score: best,
+        move: next,
+        flag: best <= alphaStart ? -1 : best >= beta ? 1 : 0,
+      });
     return best;
   }
 
-  const tacticsDeadline = Math.min(deadline, performance.now() + 120);
+  const tacticsDeadline = Math.min(
+    deadline,
+    performance.now() + Math.min(limits.tacticsMs, (budgetMs ?? limits.ms) / 5),
+  );
   let tacticalProbes = 0;
   // A four forces an answer at its only winning continuation. With two
   // winning points, the opponent must win immediately to save the position.
@@ -284,7 +334,10 @@ export function expertMove(
     for (const move of state.moves) {
       if (!move.four || (state.threats.length && move.at !== state.threats[0]))
         continue;
-      if (++tacticalProbes > 320 || performance.now() >= tacticsDeadline)
+      if (
+        ++tacticalProbes > limits.probes ||
+        performance.now() >= tacticsDeadline
+      )
         return;
       play(move.at, stone);
       const next = options(3 - stone);
@@ -310,9 +363,7 @@ export function expertMove(
     root.moves.some(({ at }) => at === root.threats[0])
   )
     return root.threats[0];
-  const forcedWin = forcingWin(toMove, root, 5);
-  if (forcedWin !== undefined) return forcedWin;
-  const pool = root.moves.slice(0, 22);
+  const pool = root.moves.slice(0, limits.width);
   if (!pool.length)
     return grid.findIndex(
       (v, at) => !v && (toMove !== 1 || !restricted || !forbidden(grid, at)),
@@ -321,18 +372,32 @@ export function expertMove(
   // to answer a nearby threat or build connected threes instead.
   for (const cand of root.moves)
     if (cand.four && !pool.includes(cand)) pool.push(cand);
-  let best = pool[0].at;
+  const queue = lane
+    ? pool.filter((_, i) => i % lane.count === lane.index)
+    : pool;
+  if (!queue.length) return -1;
+  const forcedWin = forcingWin(
+    toMove,
+    lane ? { ...root, moves: queue } : root,
+    limits.forcingDepth,
+  );
+  if (forcedWin !== undefined) {
+    report?.({ depth: 0, move: forcedWin, score: mate, forced: true });
+    return forcedWin;
+  }
+  let best = queue[0].at;
+  report?.({ depth: 0, move: best, score: queue[0].rank });
   try {
-    for (let depth = 1; depth <= 8; depth++) {
+    for (let depth = 1; depth <= limits.depth; depth++) {
       const previous = best;
-      pool.sort(
+      queue.sort(
         (a, b) =>
           Number(b.at === previous) - Number(a.at === previous) ||
           b.rank - a.rank,
       );
       let value = -Infinity;
       let move = best;
-      for (const { at } of pool) {
+      for (const { at } of queue) {
         play(at, toMove);
         const score = -search(3 - toMove, depth - 1, 6, 1, -Infinity, -value);
         unplay(at, toMove);
@@ -342,7 +407,9 @@ export function expertMove(
         }
       }
       best = move;
-      if (value >= mate - 3) break;
+      const forced = value >= mate - 3;
+      report?.({ depth, move, score: value, forced });
+      if (forced) break;
     }
   } catch (error) {
     if (error !== timeout) throw error;

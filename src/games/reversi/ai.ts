@@ -1,4 +1,4 @@
-import { chooseExpert } from "./expert.ts";
+import { chooseStrongMove } from "./expert.ts";
 import { legal, play, type Position } from "./rules.ts";
 export const depths: Record<string, number> = {
   casual: 1,
@@ -6,6 +6,7 @@ export const depths: Record<string, number> = {
   advanced: 3,
   hard: 4,
   expert: 8,
+  master: 16,
 };
 // Corner and edge weights in board order.
 // prettier-ignore
@@ -62,8 +63,9 @@ export function search(
   }
   return best;
 }
-export function choose(state: Position, mode: string) {
-  if (mode === "expert") return chooseExpert(state, depths.expert);
+export function choose(state: Position, mode: string, budgetMs?: number) {
+  if (mode === "expert" || mode === "master")
+    return chooseStrongMove(state, mode, depths[mode], budgetMs);
   const { options, turn } = state;
   if (mode === "intro")
     return options[Math.floor(Math.random() * options.length)].at;
