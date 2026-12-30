@@ -2,61 +2,113 @@ import { computerTurn } from "../../platform/computer-turn";
 import { hasShortcutModifier } from "../../shared/input/keyboard";
 import { page } from "../../shared/ui/game";
 import { $, key, read, tone, write } from "../../shared/ui/base";
-import { modeBar, selectMode } from "../../shared/ui/modes";
-import { choose, depths, fresh, play } from "./rules";
+import {
+  type Frame,
+  match,
+  review,
+  type Settings,
+} from "../../shared/ui/board-match";
+import {
+  choose,
+  depths,
+  fresh,
+  fromDrops,
+  play,
+  puzzles,
+  rewind,
+} from "./rules";
 import "./style.css";
-const mode = selectMode("connect-four");
-const saved = read<ReturnType<typeof fresh> | null>(
-  key("connect-four", "run", mode),
-  null,
+const id = "connect-four";
+type Run = ReturnType<typeof fresh> & Settings & { drops?: number[] };
+const { mode, local, saved, settings, puzzle, mount, answer } = match<Run>(
+  id,
+  puzzles,
 );
-const scores = key("connect-four", "results", mode);
-let totals = read(scores, {
-  win: 0,
-  loss: 0,
-  draw: 0,
-});
-let run = saved ?? fresh(),
+const scores = key(id, "results", mode);
+let totals = read(scores, { win: 0, loss: 0, draw: 0 });
+const start = () => (puzzle ? fromDrops(puzzle.moves)! : fresh());
+let run = saved ?? start(),
+  drops = saved?.drops ?? [],
   finished = false;
 const computer = computerTurn();
 const ui = page(
-  "connect-four",
-  "点任意一列落子，你先手。",
-  "你用红棋，电脑用黄棋。点击一列，棋子会落到该列最低的空位。横、竖或斜向先连成四颗的一方获胜。也可以用数字键 1 到 7 选列。",
+  id,
+  "",
+  "点击列或按数字键 1–7 落子，红先黄后，横、竖、斜向连四获胜。人机悔棋回到自己上次落子前，双人撤一手。旧存档从续玩位置开始记录棋谱。",
   reset,
-  { mode, suspend: computer.cancel, resume: schedule },
+  {
+    mode,
+    practice: !!puzzle,
+    suspend: computer.cancel,
+    resume: schedule,
+    review: openReview,
+  },
 );
-modeBar("connect-four", mode, ui.board, computer.cancel);
+mount(ui, computer.cancel, () => run.moves > 0);
 ui.board.insertAdjacentHTML(
   "beforebegin",
-  '<div class="legend"><span>你</span><b id="results"></b><span>电脑</span></div>',
+  '<div class="legend"><span id="red"></span><b id="results"></b><span id="gold"></span></div>',
 );
+ui.board.insertAdjacentHTML(
+  "afterend",
+  '<div class="gameActions"><button id="undo">悔棋</button><button id="review">复盘</button></div>',
+);
+const back = $<HTMLButtonElement>("#undo"),
+  inspect = $<HTMLButtonElement>("#review");
 const columns = Array.from({ length: 7 }, (_, i) => {
   const b = document.createElement("button");
-  b.onclick = () => move(i, 1);
+  b.onclick = () => move(i, false);
   b.setAttribute("aria-label", "第 " + (i + 1) + " 列");
   for (let j = 0; j < 6; j++) b.append(document.createElement("span"));
   ui.board.append(b);
   return b;
 });
+function turn() {
+  return 1 + (run.moves % 2);
+}
+function thinking() {
+  return !puzzle && !local && turn() === (settings.second ? 1 : 2);
+}
 function reset() {
   computer.cancel();
-  run = fresh();
+  run = start();
+  drops = [];
   finished = false;
   paint();
-  ui.update(0, null, false);
+  ui.update(run.moves, null, false);
+  schedule();
+}
+function undoCount() {
+  return local || thinking() ? 1 : 2;
 }
 function paint(last = -1, line: number[] = []) {
-  $("#results").textContent =
-    `${totals.win} 胜 · ${totals.draw} 平 · ${totals.loss} 负`;
-  const thinking = run.moves % 2 === 1;
-  $("#tip").textContent = finished
-    ? "本局结束"
-    : thinking
-      ? "电脑正在思考…"
-      : "轮到你了，点一列落下红棋。";
+  $("#red").textContent =
+    local || puzzle ? "红方" : settings.second ? "电脑" : "你";
+  $("#gold").textContent =
+    local || puzzle ? "黄方" : settings.second ? "你" : "电脑";
+  $("#results").textContent = puzzle
+    ? "残局练习"
+    : local
+      ? `红胜 ${totals.win} · 平 ${totals.draw} · 黄胜 ${totals.loss}`
+      : `${totals.win} 胜 · ${totals.draw} 平 · ${totals.loss} 负`;
+  $("#tip").textContent = puzzle
+    ? puzzle.goal
+    : finished
+      ? "本局结束"
+      : thinking()
+        ? "电脑正在思考…"
+        : local
+          ? turn() === 1
+            ? "红方落子"
+            : "黄方落子"
+          : settings.second
+            ? "轮到你了，点一列落下黄棋。"
+            : "轮到你了，点一列落下红棋。";
+  back.disabled = finished || drops.length < undoCount();
+  inspect.disabled = !drops.length;
+  if (puzzle) back.parentElement!.hidden = true;
   columns.forEach((b, x) => {
-    b.disabled = finished || thinking || !!run.cells[x];
+    b.disabled = finished || thinking() || !!run.cells[x];
     Array.from(b.children).forEach((el, y) => {
       const i = x + y * 7;
       el.className =
@@ -67,50 +119,117 @@ function paint(last = -1, line: number[] = []) {
   });
 }
 function schedule() {
-  if (finished || run.moves % 2 === 0 || ui.blocked()) return;
+  if (finished || !thinking() || ui.blocked()) return;
   computer.schedule(
     () => {
-      if (depths[mode] < 6) return choose(run.cells, mode);
+      const board = settings.second
+        ? run.cells.map((n) => (n ? 3 - n : 0))
+        : run.cells;
+      if (depths[mode] < 6) return choose(board, mode);
       const worker = new Worker(new URL("./ai.worker.ts", import.meta.url), {
         type: "module",
       });
-      worker.postMessage({ cells: run.cells, mode });
+      worker.postMessage({ cells: board, mode });
       return worker;
     },
-    (col) => move(col, 2),
+    (col) => move(col, true),
   );
 }
-function move(col: number, player: number) {
-  if (finished || ui.blocked()) return;
+function save() {
+  ui.update(
+    run.moves,
+    run.moves
+      ? {
+          cells: run.cells,
+          moves: run.moves,
+          ...settings,
+          ...(drops.length ? { drops } : {}),
+        }
+      : null,
+    false,
+  );
+}
+function move(col: number, ai: boolean) {
+  if (finished || ui.blocked() || ai !== thinking() || run.cells[col]) return;
+  if (puzzle) {
+    answer(ui, col, () => {
+      const s = { cells: run.cells.slice(), moves: run.moves };
+      const { i } = play(s, puzzle.solution, turn())!;
+      return { cells: s.cells, last: i, label: puzzle.detail };
+    });
+    return;
+  }
+  const player = turn();
   const result = play(run, col, player);
   if (!result) return;
+  drops.push(col);
   ui.start();
   const { i, outcome, line } = result;
   tone(player === 2);
   if (outcome !== "playing") {
     finished = true;
+    const resultKey =
+      outcome === "draw"
+        ? "draw"
+        : (local ? player === 1 : !ai)
+          ? "win"
+          : "loss";
     totals = read(scores, totals);
-    totals[outcome]++;
+    totals[resultKey]++;
     write(scores, totals);
     ui.update(run.moves, null, true, totals.win);
     paint(i, line);
     ui.end(
-      { win: "你赢了！", loss: "电脑获胜", draw: "平局" }[outcome],
+      resultKey === "draw"
+        ? "平局"
+        : local
+          ? player === 1
+            ? "红方胜！"
+            : "黄方胜！"
+          : ai
+            ? "电脑获胜"
+            : "你赢了！",
       `本局共 ${run.moves} 手 · ${$("#results").textContent}`,
     );
     return;
   }
   paint(i);
-  ui.update(run.moves, run, false);
+  save();
   schedule();
 }
+back.onclick = () => {
+  computer.cancel();
+  const n = undoCount();
+  run.cells = rewind(run.cells, run.moves, drops.splice(-n))!;
+  run.moves -= n;
+  paint();
+  save();
+};
+function openReview(done?: () => void) {
+  const base = run.moves - drops.length;
+  const s = { cells: rewind(run.cells, run.moves, drops)!, moves: base };
+  const frames: Frame[] = [
+    { cells: s.cells.slice(), label: base ? "旧档起点 · 此前无棋谱" : "开局" },
+  ];
+  for (const col of drops) {
+    const player = 1 + (s.moves % 2);
+    const { i } = play(s, col, player)!;
+    frames.push({
+      cells: s.cells.slice(),
+      last: i,
+      label: (player === 1 ? "红" : "黄") + "方 · 第 " + (col + 1) + " 列",
+    });
+  }
+  review(ui, frames, done, base);
+}
+inspect.onclick = () => openReview();
 window.onkeydown = (e) => {
   if (e.target instanceof HTMLSelectElement) return;
   if (!e.repeat && !hasShortcutModifier(e) && /^[1-7]$/.test(e.key))
-    move(Number(e.key) - 1, 1);
+    move(Number(e.key) - 1, false);
 };
 paint();
 if (saved) {
-  ui.update(run.moves, run, false);
+  ui.update(run.moves, saved, false);
   ui.resume();
-}
+} else if (puzzle) ui.update(run.moves, null, false);

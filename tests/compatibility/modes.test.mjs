@@ -32,7 +32,7 @@ test("old defaults and four-in-a-row search depth by mode", () => {
   assert.equal(defaultMode("sudoku"), "normal");
   const board = Array(42).fill(0);
   board.splice(35, 7, 2, 2, 2, 0, 1, 1, 1);
-  const modes = gameModes("connect-four");
+  const modes = gameModes("connect-four").filter((m) => m !== "local");
   assert.deepEqual(
     modes.map((m) => depths[m]),
     [1, 2, 3, 4, 5, 6, 7],

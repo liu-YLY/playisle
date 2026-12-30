@@ -124,3 +124,50 @@ export function reachable(cells: number[], moves: number) {
   }
   return drop(0, 0);
 }
+
+// Older saves know the position but not the order of the drops.
+export function rewind(cells: number[], moves: number, drops: number[]) {
+  const initial = cells.slice();
+  for (let j = drops.length - 1; j >= 0; j--) {
+    const col = drops[j];
+    if (!Number.isInteger(col) || col < 0 || col >= 7) return null;
+    const top = landing(initial, col);
+    const i = top === -1 ? col : top + 7;
+    if (initial[i] !== 1 + ((moves - 1) % 2)) return null;
+    initial[i] = 0;
+    moves--;
+  }
+  return initial;
+}
+export function fromDrops(drops: number[]) {
+  const s = fresh();
+  for (const col of drops) {
+    const result = play(s, col, 1 + (s.moves % 2));
+    if (result?.outcome !== "playing") return null;
+  }
+  return s;
+}
+export const puzzles = [
+  {
+    title: "封口",
+    moves: "002446033154206420404163613",
+    solution: 1,
+    detail: "第 2 列落黄棋，纵向连成四颗。",
+  },
+  {
+    title: "斜桥",
+    moves: "35312602532156122303165231646",
+    solution: 4,
+    detail: "第 5 列落黄棋，沿左上到右下连成四颗。",
+  },
+  {
+    title: "中线",
+    moves: "4110144514300025014460125",
+    solution: 3,
+    detail: "第 4 列落黄棋，在倒数第二排横向连四。",
+  },
+].map((p) => ({
+  ...p,
+  moves: [...p.moves].map(Number),
+  goal: "黄方走 · 一手连四",
+}));

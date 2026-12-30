@@ -77,10 +77,10 @@ export function validRun(moves: unknown) {
   if (!Array.isArray(moves) || !moves.length || moves.length > 60) return false;
   return !!replay(moves)?.at(-1)?.turn;
 }
-export function undoIndex(history: Position[], local: boolean) {
+export function undoIndex(history: Position[], local: boolean, second = false) {
   let i = history.length - 2;
-  while (i > 0 && !local && history[i].turn !== 1) i--;
-  return Math.max(i, 0);
+  while (i >= 0 && !local && history[i].turn !== (second ? -1 : 1)) i--;
+  return i < 0 ? history.length - 1 : i;
 }
 export function counts(board: number[]) {
   let black = 0,
@@ -90,4 +90,35 @@ export function counts(board: number[]) {
     else if (n === -1) white++;
   }
   return { black, white };
+}
+
+export function analysis(state: Position) {
+  const corners = [0, 7, 56, 63];
+  const owned = (side: number) =>
+    corners.filter((i) => state.board[i] === side).length;
+  const offered = state.options.filter((m) => corners.includes(m.at));
+  const risky = state.options
+    .filter((move) => {
+      const next = play(state, move);
+      return (
+        next.turn === -state.turn &&
+        next.options.some((reply) => corners.includes(reply.at))
+      );
+    })
+    .map((move) => notation(move.at));
+  const free = state.board.filter((v) => !v).length;
+  const blackMoves = legal(state.board, 1).length,
+    whiteMoves = legal(state.board, -1).length;
+  return {
+    risky,
+    free,
+    blackMoves,
+    whiteMoves,
+    blackCorners: owned(1),
+    whiteCorners: owned(-1),
+    offered: offered.map((m) => notation(m.at)),
+  };
+}
+export function notation(at: number) {
+  return String.fromCharCode(65 + (at % 8)) + (1 + Math.floor(at / 8));
 }

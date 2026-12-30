@@ -212,7 +212,7 @@ export const modeLabels: Partial<Record<Game, Record<string, string>>> = {
     dan4: "四段",
     local: "双人",
   },
-  "connect-four": aiLevels,
+  "connect-four": { ...aiLevels, local: "双人" },
   reversi: { ...aiLevels, casual: "休闲", local: "双人" },
   match3: { classic: "30 步冲分", stages: "目标闯关" },
   memory: {

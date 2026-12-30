@@ -55,7 +55,7 @@
     background: #9fe4ab;
   }
 }
-.reversi i,
+.reversi :where(#board) i,
 .tally b:before {
   border: 1.5px solid #1b1a2c;
   border-radius: 50%;
@@ -64,7 +64,7 @@
     0 0.48cqw #141522,
     0 0.8cqw 0.8cqw #14322f66;
 }
-.reversi i {
+.reversi :where(#board) i {
   position: absolute;
   inset: 8% 8% 11%;
 }
@@ -140,4 +140,29 @@
   .tally {
     font-size: 12px;
   }
+}
+.positionStats {
+  width: 100%;
+  margin: 12px auto;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  border-spacing: 0;
+  overflow: hidden;
+  background: var(--surface);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.positionStats th,
+.positionStats td {
+  padding: 5px;
+}
+.positionStats thead {
+  background: #91e7cb;
+  color: var(--ink);
+}
+.positionStats td {
+  font-weight: 800;
+}
+.positionStats tr + tr > * {
+  border-top: 1px solid var(--dots);
 }

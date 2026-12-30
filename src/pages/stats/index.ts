@@ -32,6 +32,8 @@ function result(id: Game, metric: string, mode: string) {
       loss: 0,
     });
     const all = win + draw + loss;
+    if (mode === "local" && id === "connect-four")
+      return all ? `红 ${win} 胜 · 黄 ${loss} 胜 · ${draw} 平` : "暂无对局";
     if (mode === "local")
       return all ? `黑 ${win} 胜 · 白 ${loss} 胜 · ${draw} 平` : "暂无对局";
     return all

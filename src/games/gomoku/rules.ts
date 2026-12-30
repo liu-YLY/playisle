@@ -29,17 +29,29 @@ export function line(grid: number[], p: number) {
     if (group.length >= 5) return group;
   }
 }
-export function validMoves(moves: unknown): moves is number[] {
+export function validMoves(
+  moves: unknown,
+  restricted = false,
+): moves is number[] {
   if (!Array.isArray(moves) || moves.length >= 225) return false;
   const grid = cells([]);
-  return moves.every((p, n) => {
+  const legal = moves.every((p, n) => {
     if (!Number.isInteger(p) || p < 0 || p >= 225 || grid[p]) return false;
+    if (restricted && n % 2 === 0 && forbidden(grid, p)) return false;
     grid[p] = 1 + (n % 2);
     return !line(grid, p);
   });
+  return legal && !(restricted && moves.length % 2 === 0 && noBlackMove(grid));
 }
-export function undo(moves: number[], local: boolean) {
-  return moves.slice(0, !local && moves.length % 2 === 0 ? -2 : -1);
+export function noBlackMove(grid: number[]) {
+  return grid.every((v, i) => v || forbidden(grid, i));
+}
+export function undo(moves: number[], local: boolean, second = false) {
+  if (!local && second && moves.length === 1) return moves;
+  return moves.slice(
+    0,
+    !local && moves.length % 2 === Number(second) ? -2 : -1,
+  );
 }
 // Score every length-five window crossing an empty intersection, including broken lines.
 function shape(grid: number[], p: number, stone: number) {
@@ -79,8 +91,20 @@ function candidates(grid: number[], stone: number) {
   }
   return list.sort((a, b) => b.value - a.value);
 }
-export function choose(moves: number[], level: string) {
-  const grid = cells(moves);
+export function choose(
+  moves: number[],
+  level: string,
+  second = false,
+  restricted = false,
+) {
+  const board = cells(moves);
+  // The search scores the computer as 2. Normalize colors only inside search.
+  const grid = second ? board.map((n) => (n ? 3 - n : 0)) : board;
+  const move = searchMove(grid, level);
+  if (!second || !restricted || !forbidden(board, move)) return move;
+  return candidates(grid, 2).find(({ p }) => !forbidden(board, p))?.p ?? -1;
+}
+function searchMove(grid: number[], level: string) {
   const list = candidates(grid, 2);
   if (list[0].value >= 1e6) return list[0].p;
   const spread: Record<string, number> = { rookie: 24, easy: 6, club: 3 };
@@ -170,3 +194,70 @@ function lookAhead(
   }
   return move;
 }
+
+// Local pattern rule, not recursive tournament adjudication. Count threats
+// through the new stone, once per axis even when a four has two winning ends.
+export function forbidden(grid: number[], p: number) {
+  let threes = 0,
+    fours = 0,
+    five = false;
+  for (const [dx, dy] of axes) {
+    const row = Array.from({ length: 11 }, (_, i) => {
+      if (i === 5) return 1;
+      const at = offset(p, dx, dy, i - 5);
+      return at < 0 ? 2 : grid[at];
+    });
+    let left = 5,
+      right = 5;
+    while (row[left - 1] === 1) left--;
+    while (row[right + 1] === 1) right++;
+    const span = right - left + 1;
+    if (span > 5) return "长连";
+    if (span === 5) five = true;
+    let four = false,
+      three = false;
+    for (let i = 1; i <= 5; i++) {
+      const window = row.slice(i, i + 5);
+      if (
+        !window.includes(2) &&
+        window.filter((v) => v === 1).length === 4 &&
+        row[i - 1] !== 1 &&
+        row[i + 5] !== 1
+      )
+        four = true;
+      if (i < 2 || row[i - 1] !== 0 || row[i + 4] !== 0) continue;
+      const open = row.slice(i, i + 4);
+      if (!open.includes(2) && open.filter((v) => v === 1).length === 3)
+        three = true;
+    }
+    if (four) fours++;
+    else if (three) threes++;
+  }
+  if (five) return;
+  if (fours >= 2) return "双四";
+  if (threes >= 2) return "双三";
+}
+
+export const puzzles = [
+  {
+    title: "补缺",
+    moves: [109, 94, 110, 78, 112, 97, 113, 99],
+    solution: 111,
+    goal: "黑方走 · 一手成五",
+    detail: "在 G8 补上缺口，横向连成五子。",
+  },
+  {
+    title: "反斜线",
+    moves: [80, 81, 94, 96, 122, 123, 136, 135],
+    solution: 108,
+    goal: "黑方走 · 一手成五",
+    detail: "在 D8 落子，沿右上到左下连五。",
+  },
+  {
+    title: "白方突围",
+    moves: [77, 79, 92, 94, 108, 109, 123, 139, 141],
+    solution: 124,
+    goal: "白方走 · 一手成五",
+    detail: "白棋走 E9，接通 E6 至 E10。",
+  },
+];

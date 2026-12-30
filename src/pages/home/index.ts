@@ -35,7 +35,11 @@ function card(
       : metric === "pairs"
         ? "最少 " + best + " 次"
         : metric === "wins"
-          ? (mode === "local" ? "黑棋 " : modeName(id, mode) + " 赢了 ") +
+          ? (mode === "local"
+              ? id === "connect-four"
+                ? "红棋 "
+                : "黑棋 "
+              : modeName(id, mode) + " 赢了 ") +
             best +
             " 局"
           : metric === "time"
