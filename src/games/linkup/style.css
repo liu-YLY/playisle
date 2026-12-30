@@ -130,7 +130,7 @@
   font-size: 13px;
   padding: 6px 10px;
 }
-.linkup dialog input {
+.linkup dialog input[readonly] {
   width: 100%;
   padding: 10px;
   margin-top: 12px;

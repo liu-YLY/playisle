@@ -177,6 +177,7 @@ const assert = require("node:assert/strict");
       await click("#board button:nth-child(15)");
       assert.match(await text("dialog h2"), /归位/);
       assert.equal(await text("#best"), "9");
+      assert.match(await text(".gameLabel"), /新纪录/);
       assert.equal(await run("fifteen"), null);
       await click("dialog button:last-child");
 
@@ -357,6 +358,7 @@ const assert = require("node:assert/strict");
         mobile,
       });
       await require("./flight.cjs")({ p, url, click, text, resume, snap });
+      await require("./interaction.cjs")({ p, url, click, text, snap, mobile });
       console.log("passed", width);
       await context.close();
     }

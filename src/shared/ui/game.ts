@@ -1,3 +1,5 @@
+import { motionControl } from "./motion";
+import { hasShortcutModifier } from "../input/keyboard";
 import { watchRun } from "../../platform/storage/local";
 import { played } from "../../platform/library";
 import { dateKey, session } from "../../platform/statistics";
@@ -7,6 +9,7 @@ import {
   formatTime,
   type Game,
   metricFor,
+  modeName,
 } from "../../platform/catalog";
 export function page(
   id: Game,
@@ -37,8 +40,10 @@ export function page(
   if (!options.practice) watchRun(storageKey("run"));
   const openedOn = options.mode === "daily" ? dateKey(new Date()) : null;
   const stats = options.practice ? null : session(id, options.mode);
-  let tracked = false;
+  let tracked = false,
+    improved = false;
   function restart() {
+    improved = false;
     stats?.reset();
     newGame();
   }
@@ -65,21 +70,42 @@ export function page(
  <section class="intro"><h1>${title}</h1><div class="stats"><div>${labels[0]}<strong id="score">0</strong></div><div>${labels[1]}<strong id="best">${best ? value(best) : "—"}</strong></div></div></section>
  <section id="board" aria-label="${title}棋盘"></section>
  <p id="tip" role="status">${tip}</p>
- <div class="controls"><button id="pause">暂停</button><button id="restart">新开一局</button><button id="help">规则</button><button id="full">全屏</button></div>
- <dialog><h2></h2><p></p><div class="choices"></div></dialog></div>`,
+ <div class="controls"><button id="pause" aria-keyshortcuts="P" title="暂停或继续 (P)">暂停</button><button id="restart">新开一局</button><button id="help">规则</button><button id="full">全屏</button></div>
+ <dialog aria-labelledby="promptTitle" aria-describedby="promptBody">
+ <span class="gameLabel"></span><h2 id="promptTitle"></h2><p id="promptBody"></p>
+ <div class="pauseSettings" hidden>
+ <label><input id="pauseAudio" type="checkbox">音效</label>
+ <label><input id="motion" type="checkbox">减少动画</label>
+ </div>
+ <div class="choices"></div></dialog></div>`,
   );
   const dialog = $<HTMLDialogElement>("dialog");
+  const audio = $<HTMLInputElement>("#pauseAudio");
+  audio.onchange = () => $("#sound").click();
+  motionControl($<HTMLInputElement>("#motion"));
+  const gameLabel = [title, modeName(id, options.mode ?? "classic")]
+    .filter(Boolean)
+    .join(" · ");
   let cancel = () => {};
   function ask(
     title: string,
     message: string,
     actions: Record<string, () => void>,
     esc?: () => void,
+    kind: "prompt" | "pause" | "result" | "confirm" = "prompt",
   ) {
     const wasOpen = dialog.open;
     suspend();
     // Suspending a final nonogram stroke can itself open the result dialog.
     if (!wasOpen && dialog.open) return;
+    dialog.dataset.kind = kind;
+    const record = kind === "result" && improved;
+    $(".gameLabel").textContent = record
+      ? "★ 新纪录 · " + gameLabel
+      : gameLabel;
+    $(".gameLabel").classList.toggle("newBest", record);
+    $(".pauseSettings").hidden = kind !== "pause";
+    audio.checked = $("#sound").getAttribute("aria-pressed") === "true";
     $("dialog h2").textContent = title;
     $("dialog p").textContent = message;
     const box = $(".choices");
@@ -95,7 +121,9 @@ export function page(
     }
     cancel = esc ?? (() => {});
     if (!dialog.open) dialog.showModal();
-    else $("dialog button").focus();
+    const focus =
+      kind === "confirm" ? box.lastElementChild : box.firstElementChild;
+    if (focus instanceof HTMLButtonElement) focus.focus();
   }
   dialog.oncancel = (e) => {
     e.preventDefault();
@@ -115,19 +143,39 @@ export function page(
     if (!dialog.open)
       ask(
         "已暂停",
-        "回来后可以接着这一局玩。",
+        "点击「继续游戏」或按 P 键返回。",
         { 继续游戏: close, 返回大厅: () => location.assign(root) },
         close,
+        "pause",
       );
   }
+  window.addEventListener("keydown", (e) => {
+    if (
+      e.key.toLowerCase() !== "p" ||
+      e.repeat ||
+      hasShortcutModifier(e) ||
+      e.isComposing ||
+      e.target instanceof HTMLSelectElement ||
+      (e.target instanceof HTMLInputElement && e.target.type !== "checkbox")
+    )
+      return;
+    if (!dialog.open) pause();
+    else if (dialog.dataset.kind === "pause") close();
+  });
   $("#pause").onclick = pause;
-  $("#restart").onclick = () =>
+  function confirmSwitch(title: string, message: string, apply: () => void) {
+    ask(title, message, { 切换: apply, 取消: close }, close, "confirm");
+  }
+  function confirmRestart(back: () => void) {
     ask(
       "重新开始？",
-      "当前这局的进度会被替换。",
-      { 新开一局: restart, 取消: close },
-      close,
+      "重新开始会丢失本局进度，已获得的纪录会保留。",
+      { 新开一局: restart, 取消: back },
+      back,
+      "confirm",
     );
+  }
+  $("#restart").onclick = () => confirmRestart(close);
   $("#help").onclick = () => ask("玩法说明", rules, { 知道了: close }, close);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
@@ -158,8 +206,9 @@ export function page(
     restart,
     board: $("#board"),
     ask,
+    confirmSwitch,
     blocked: () => dialog.open,
-    resume(started = true) {
+    resume: function resume(started = true) {
       function proceed() {
         close();
         track();
@@ -168,7 +217,10 @@ export function page(
       ask(
         "继续上次的游戏？",
         "已保留上次的棋盘和成绩。",
-        { 继续游戏: proceed, 新开一局: restart },
+        {
+          继续游戏: proceed,
+          新开一局: () => confirmRestart(() => resume(started)),
+        },
         proceed,
       );
     },
@@ -178,13 +230,19 @@ export function page(
       if (record) best = read(storageKey("best"), best);
       if (
         record &&
+        result > 0 &&
         (!best ||
           (metric === "levels" || metric === "points" || metric === "wins"
             ? result > best
             : result < best))
       ) {
         best = result;
-        write(storageKey("best"), best);
+        if (
+          write(storageKey("best"), best) &&
+          metric !== "wins" &&
+          metric !== "levels"
+        )
+          improved = true;
       }
       if (record && best) $("#best").textContent = value(best);
       // A sleeping tab may close after another tab starts the next daily puzzle.
@@ -193,10 +251,16 @@ export function page(
     },
     end(title: string, text: string) {
       stats?.finish();
-      ask(title, text, {
-        再来一局: restart,
-        返回大厅: () => location.assign(root),
-      });
+      ask(
+        title,
+        text,
+        {
+          再来一局: restart,
+          返回大厅: () => location.assign(root),
+        },
+        undefined,
+        "result",
+      );
     },
   };
 }

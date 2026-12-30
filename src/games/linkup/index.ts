@@ -6,6 +6,7 @@ import {
   validDateSeed,
 } from "../../platform/daily";
 import { dateKey } from "../../platform/statistics";
+import { reducedMotion } from "../../shared/ui/motion";
 import { page } from "../../shared/ui/game";
 import { stopwatch } from "../../shared/clock";
 import { modeBar, selectMode } from "../../shared/ui/modes";
@@ -207,10 +208,13 @@ function pick(i: number) {
   }
   const shuffled = ensureMove(run.cells, cols, run);
   save();
-  timer = window.setTimeout(() => {
-    clearEffects();
-    if (shuffled) tip("没有可连的图案，已自动重排剩余图块。");
-  }, 245);
+  timer = window.setTimeout(
+    () => {
+      clearEffects();
+      if (shuffled) tip("没有可连的图案，已自动重排剩余图块。");
+    },
+    reducedMotion() ? 0 : 245,
+  );
 }
 $("#hint").onclick = () => {
   if (ui.blocked() || timer !== undefined || finished) return;

@@ -405,3 +405,91 @@ dialog p {
     min-width: 30px;
   }
 }
+
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.game dialog {
+  padding: 26px 22px;
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+}
+.gameLabel {
+  display: inline-block;
+  border-radius: 12px;
+  padding: 5px 11px;
+  margin-bottom: 12px;
+  font-weight: 800;
+  font-size: 13px;
+  background: var(--purple);
+  color: var(--ink);
+}
+.gameLabel.newBest {
+  background: var(--yellow);
+}
+.game dialog p {
+  margin: 10px 0 18px;
+}
+.game dialog .choices button {
+  min-height: 44px;
+}
+.game dialog[data-kind="confirm"] .choices button:first-child {
+  background: #ff9987;
+}
+.pauseSettings:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  border-block: 2px dashed var(--dots);
+  margin: 0 0 20px;
+}
+.pauseSettings label,
+.motionSetting {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  min-height: 44px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.pauseSettings input,
+.motionSetting input {
+  accent-color: #7354cd;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+@media (pointer: coarse) {
+  .controls button,
+  .gameActions button,
+  .modeBar button,
+  .modeBar select,
+  .modeBar a,
+  .tools button,
+  .homeLink {
+    min-height: 44px;
+  }
+  .modeBar button {
+    min-width: 42px;
+  }
+  .homeLink,
+  .modeBar a {
+    display: inline-flex;
+    align-items: center;
+  }
+  .controls button {
+    min-width: 44px;
+  }
+}
+@media (max-width: 370px) {
+  .game dialog {
+    padding: 20px 14px;
+  }
+  .game dialog .choices {
+    gap: 8px;
+  }
+}

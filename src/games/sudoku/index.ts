@@ -114,7 +114,7 @@ function paint() {
   const values = board();
   cells.forEach((b, i) => {
     const n = values[i];
-    b.className = [
+    const classes = [
       clues[i] ? "given" : "",
       i === selected
         ? "selected"
@@ -127,17 +127,21 @@ function paint() {
         ? "invalid"
         : "",
     ].join(" ");
+    if (b.className !== classes) b.className = classes;
+    const notes = n ? 0 : run.notes[i];
+    const content = n + ":" + notes;
+    if (b.dataset.content === content) return;
+    b.dataset.content = content;
     b.setAttribute(
       "aria-label",
       `第${Math.floor(i / 9) + 1}行第${(i % 9) + 1}列，${n || "空格"}`,
     );
-    if (!n && run.notes[i])
+    if (notes)
       b.innerHTML =
         "<span>" +
         Array.from(
           { length: 9 },
-          (_, j) =>
-            "<i>" + (run.notes[i] & (1 << (j + 1)) ? j + 1 : "") + "</i>",
+          (_, j) => "<i>" + (notes & (1 << (j + 1)) ? j + 1 : "") + "</i>",
         ).join("") +
         "</span>";
     else b.textContent = n ? String(n) : "";

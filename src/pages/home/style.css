@@ -710,3 +710,13 @@ nav button {
     top: 2%;
   }
 }
+footer {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+@media (max-width: 420px) {
+  footer span {
+    flex-basis: 100%;
+  }
+}

@@ -30,7 +30,7 @@ function current() {
 }
 export function read<T>(k: string, fallback: T): T {
   try {
-    current();
+    if (revision === undefined) current();
     return JSON.parse(localStorage.getItem(prefix + k) ?? "null") ?? fallback;
   } catch {
     warn();
@@ -49,9 +49,12 @@ export function write(k: string, v: unknown) {
     }
     const name = prefix + k;
     const raw = v === null ? null : JSON.stringify(v);
+    // Only skip after the stale-tab and restore checks above.
+    if (activeRun?.name === name && raw === activeRun.raw) return;
     if (raw === null) localStorage.removeItem(name);
     else localStorage.setItem(name, raw);
     if (activeRun?.name === name) activeRun.raw = raw;
+    return true;
   } catch {
     warn();
   }

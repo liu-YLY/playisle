@@ -1,6 +1,6 @@
 {
   "name": "playisle",
-  "version": "1.5.0-b.0",
+  "version": "1.5.0-c.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,6 +13,7 @@
     "build:pages": "tsc && vite build --mode pages",
     "preview:pages": "vite preview --mode pages --host 127.0.0.1 --port 4174 --strictPort",
     "test:browser": "node tests/e2e/check.cjs",
+    "test:performance": "node tests/e2e/performance.cjs",
     "lint": "eslint src tests vite.config.js eslint.config.js --max-warnings 0",
     "format:check": "prettier --check src tests index.html play stats credits vite.config.js eslint.config.js --ignore-unknown",
     "format": "prettier --write src tests index.html play stats credits vite.config.js eslint.config.js --ignore-unknown",

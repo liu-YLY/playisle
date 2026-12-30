@@ -7,13 +7,23 @@ export function stopwatch(display: HTMLElement) {
   const time = () =>
     elapsed + (tick === undefined ? 0 : performance.now() - start);
   function paint() {
-    display.textContent = formatTime(Math.floor(time() / 1000));
+    const text = formatTime(Math.floor(time() / 1000));
+    if (display.textContent !== text) display.textContent = text;
   }
   function stop() {
     elapsed = time();
-    clearInterval(tick);
+    clearTimeout(tick);
     tick = undefined;
     paint();
+  }
+  function schedule(ms: number) {
+    tick = window.setTimeout(
+      () => {
+        paint();
+        schedule(time());
+      },
+      Math.ceil(1000 - (ms % 1000)),
+    );
   }
   return {
     time,
@@ -26,7 +36,7 @@ export function stopwatch(display: HTMLElement) {
     start() {
       if (tick !== undefined) return;
       start = performance.now();
-      tick = window.setInterval(paint, 200);
+      schedule(elapsed);
     },
   };
 }

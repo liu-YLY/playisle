@@ -44,11 +44,10 @@ select.onchange = () => {
   }
   if (!path) change();
   else
-    ui.ask(
+    ui.confirmSwitch(
       "切换到第 " + (next + 1) + " 关？",
       "当前走法将清空，通关纪录会保留。",
-      { 切换: change, 取消: () => {} },
-      () => $<HTMLDialogElement>("dialog").close(),
+      change,
     );
 };
 function draw() {
