@@ -36,11 +36,11 @@ test("cat escapes through only available edge", () => {
   assert.equal(result.outcome, "loss");
   assert.equal(result.state.cat, 5);
 });
-test("all three island puzzles close on the last allowed turn, otherwise time runs out", () => {
+test("all three open island layouts can be solved within the move limit", () => {
   for (const [mode, route] of Object.entries({
-    cove: [38, 82],
-    reef: [57, 63, 28],
-    cape: [16, 56, 64, 104],
+    cove: [82, 39, 28, 50, 25, 49],
+    reef: [62, 85, 75, 64, 40, 30, 51, 74],
+    cape: [77, 45, 55, 66, 101, 88, 112, 91, 80, 57, 46, 69],
   })) {
     let state = newCat(mode);
     route.forEach((n, i) => {
@@ -49,6 +49,14 @@ test("all three island puzzles close on the last allowed turn, otherwise time ru
       state = result.state;
     });
   }
-  const first = trap(newCat("cove"), 0, "cove");
-  assert.equal(trap(first.state, 1, "cove").outcome, "timeout");
+  let state = newCat("cove");
+  const route = [0, 1, 2, 117, 118, 116, 115, 114];
+  route.forEach((n, i) => {
+    const result = trap(state, n, "cove");
+    assert.equal(
+      result.outcome,
+      i === route.length - 1 ? "timeout" : "playing",
+    );
+    state = result.state;
+  });
 });

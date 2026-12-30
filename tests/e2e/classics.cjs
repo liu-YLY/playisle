@@ -44,18 +44,39 @@ module.exports = async ({ p, url, click, snap, resume, text }) => {
   assert.equal(await read("2048:sprint:run"), null);
   assert.deepEqual(await read("2048:classic:run"), classic);
 
+  await p.emulateMedia({ reducedMotion: "reduce" });
   await visit("catch-cat", "cove");
+  assert.match(await text("#tip"), /剩余 8 步/);
   await snap("cove");
-  await click(cell(38));
+  await click(cell(82));
   await p.reload();
   await resume();
-  await click(cell(82));
+  assert.match(await text("#tip"), /剩余 7 步/);
+  for (const n of [39, 28, 50, 25, 49]) await click(cell(n));
   await p.waitForSelector("dialog[open]");
   assert.match(await text("dialog h2"), /围住/);
-  assert.equal(await read("catch-cat:cove:best"), 2);
+  assert.equal(await read("catch-cat:cove:best"), 6);
   await click("dialog button:first-child");
   await p.waitForURL("**/?mode=reef");
-  assert.match(await text("#tip"), /剩余 3 步/);
+  assert.match(await text("#tip"), /剩余 10 步/);
+  const previous = {
+    cat: 60,
+    walls: [58, 48, 70, 37, 39, 51, 62, 73, 83, 81],
+    steps: 0,
+  };
+  await save("catch-cat:cove:run", {
+    previous,
+    current: { cat: 72, walls: [...previous.walls, 38], steps: 1 },
+  });
+  await save("catch-cat:cove:best", 2);
+  await visit("catch-cat", "cove");
+  await resume();
+  assert.match(await text("#tip"), /剩余 1 步/);
+  await click("#restart");
+  await click("dialog button:first-child");
+  assert.match(await text("#tip"), /剩余 8 步/);
+  assert.match(await text(".stats"), /历史最少\s*2/);
+  await p.emulateMedia({ reducedMotion: null });
   await visit("snake", "gates");
   await snap("gates");
   await click("#start");
