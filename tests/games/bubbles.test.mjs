@@ -42,3 +42,23 @@ test("A shot crossing the limit ends the round unless it clears the stack", () =
   for (let i = 4; i < 120; i += 10) r.grid[i] = 2;
   assert.equal(settle(r, trace(r, 0).spot), "loss");
 });
+import { blast, targets } from "../../src/games/bubbles/rules.ts";
+test("fixed shots solve every target even after a save round trip", () => {
+  for (const [mode, angles] of Object.entries({
+    lagoon: [0, 0.1, 0.15],
+    coral: [0, 0.05, 0, -0.25, 0],
+    abyss: [0, 0.1, 0.2, 0, 0.35, 0, 0.15, -0.05, 0.15],
+  })) {
+    let r = fresh(mode);
+    angles.forEach((angle, i) => {
+      r = JSON.parse(JSON.stringify(r));
+      assert.equal(blast(r, mode), i === 4);
+      const result = settle(r, trace(r, angle).spot, mode);
+      assert.equal(result, i === angles.length - 1 ? "win" : "play");
+    });
+    assert.ok(r.score >= targets[mode].score);
+  }
+  const s = fresh("lagoon");
+  s.shots = 17;
+  assert.equal(settle(s, trace(s, 0).spot, "lagoon"), "loss");
+});

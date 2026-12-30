@@ -1,5 +1,6 @@
 import { hasShortcutModifier } from "../../shared/input/keyboard";
 import { $, key, read, tone } from "../../shared/ui/base";
+import { modeBar, selectMode } from "../../shared/ui/modes";
 import { page } from "../../shared/ui/game";
 import {
   advance,
@@ -7,22 +8,30 @@ import {
   directions,
   fresh,
   nextTurn,
+  obstacles,
   size,
   type Snake,
   speed,
 } from "./rules";
 import "./style.css";
-const saved = read<Snake | null>(key("snake", "run"), null);
+const mode = selectMode("snake"),
+  walls = obstacles(mode);
+const saved = read<Snake | null>(key("snake", "run", mode), null);
 let run = saved ?? fresh(),
   queued: Dir | undefined,
   timer: number | undefined,
   playing = !!saved;
 const ui = page(
   "snake",
-  "方向键、滑动或点击下方箭头转向。",
-  "吃一颗苹果得 10 分，每吃 5 颗提速一次，吃满 40 颗后速度保持不变。不能直接掉头。撞墙或碰到身体就会结束，填满棋盘获胜。按空格开始或暂停。",
+  mode === "wrap"
+    ? "穿过边界会从对侧出现，注意避开自己。"
+    : walls.length
+      ? "避开礁石，吃苹果提速。"
+      : "方向键、滑动或点击下方箭头转向。",
+  "吃一颗苹果得 10 分，每吃 5 颗提速一次，吃满 40 颗后速度保持不变。不能直接掉头。穿墙模式可以穿过边界，其他模式碰到边界即结束。碰到身体或礁石也会结束，填满棋盘获胜。按空格开始或暂停。",
   reset,
   {
+    mode,
     suspend,
     resume: () => {
       if (playing) countdown();
@@ -30,6 +39,7 @@ const ui = page(
   },
 );
 const board = ui.board;
+modeBar("snake", mode, board);
 board.innerHTML =
   '<canvas width="800" height="800" aria-label="20 行 20 列贪吃蛇"></canvas><button id="start">▶ 开始游戏</button><output id="count"></output>';
 const start = $<HTMLButtonElement>("#start"),
@@ -58,6 +68,16 @@ function paint() {
       ctx.fillStyle = (x + y) % 2 ? "#def6ca" : "#d3f0c0";
       ctx.fillRect(x * 20, y * 20, 20, 20);
     }
+  for (const n of walls) {
+    const x = (n % size) * 20,
+      y = Math.floor(n / size) * 20;
+    ctx.fillStyle = ink;
+    ctx.fillRect(x + 1, y + 1, 18, 18);
+    ctx.fillStyle = "#756c99";
+    ctx.fillRect(x + 3, y + 3, 14, 12);
+    ctx.fillStyle = "#c4bbdd";
+    ctx.fillRect(x + 5, y + 4, 7, 3);
+  }
   if (run.food >= 0) {
     const x = (run.food % size) * 20 + 10,
       y = Math.floor(run.food / size) * 20 + 11;
@@ -78,7 +98,12 @@ function paint() {
     ctx.beginPath();
     ctx.lineWidth = w;
     ctx.strokeStyle = c;
-    for (const [x, y] of points) ctx.lineTo(x, y);
+    points.forEach(([x, y], i) => {
+      const prev = points[i - 1];
+      if (!prev || Math.abs(x - prev[0]) + Math.abs(y - prev[1]) > 20)
+        ctx.moveTo(x, y);
+      ctx.lineTo(x, y);
+    });
     ctx.stroke();
   }
   for (const [x, y] of points.slice(1)) circle(x, y, 2.6, "#c1fb64");
@@ -116,7 +141,7 @@ function reset() {
   persist();
 }
 function step() {
-  const result = advance(run, queued ?? run.dir);
+  const result = advance(run, queued ?? run.dir, mode);
   queued = undefined;
   paint();
   if (result === "loss" || result === "win") {
@@ -133,7 +158,7 @@ function step() {
     persist();
     tone(true);
   }
-  timer = window.setTimeout(step, speed(run.body.length));
+  timer = window.setTimeout(step, speed(run.body.length, mode));
 }
 function countdown() {
   clearTimeout(timer);
@@ -142,7 +167,7 @@ function countdown() {
   function beep() {
     if (n === 0) {
       count.textContent = "";
-      timer = window.setTimeout(step, speed(run.body.length));
+      timer = window.setTimeout(step, speed(run.body.length, mode));
       return;
     }
     count.textContent = String(n--);
@@ -163,7 +188,12 @@ function turn(d: Dir) {
   queued = nextTurn(run.dir, queued, d);
 }
 window.onkeydown = (e) => {
-  if (ui.blocked() || hasShortcutModifier(e)) return;
+  if (
+    e.target instanceof HTMLSelectElement ||
+    ui.blocked() ||
+    hasShortcutModifier(e)
+  )
+    return;
   if (
     e.code === "Space" &&
     !e.repeat &&

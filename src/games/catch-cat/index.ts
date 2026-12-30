@@ -2,21 +2,26 @@ import { progressRules } from "../../platform/storage/progress";
 import { reducedMotion } from "../../shared/ui/motion";
 import { page } from "../../shared/ui/game";
 import { $, key, read, root, tone } from "../../shared/ui/base";
-import { type CatState, newCat, trap } from "./rules.ts";
+import { modeBar, selectMode } from "../../shared/ui/modes";
+import { type CatState, challenges, newCat, trap } from "./rules.ts";
 import "./style.css";
 type Run = { current: CatState; previous?: CatState };
-const save = read<Run | null>(key("catch-cat", "run"), null);
-let run: Run = save ?? { current: newCat() };
+const mode = selectMode("catch-cat"),
+  level = challenges[mode];
+const save = read<Run | null>(key("catch-cat", "run", mode), null);
+let run: Run = save ?? { current: newCat(mode) };
 const tip = "点一个空格筑墙，别让小猫走到边缘。";
 const ui = page(
   "catch-cat",
   tip,
-  "每点一个空格就会筑起一道墙，小猫随后向出口走一步。封住所有通往边缘的路线就赢了。小猫走到最外圈就会逃走。可以撤销上一步，获胜用的步数越少越好。",
+  "每点一个空格就会筑起一道墙，小猫随后向出口走一步。封住所有通往边缘的路线就赢了。小猫走到最外圈就会逃走。可以撤销上一步，获胜用的步数越少越好。入门、经典、高手分别有 18、8、5 堵随机墙。海湾、礁石和岬角需要在指定步数内封住出口。",
   () => {
-    run = { current: newCat() };
+    run = { current: newCat(mode) };
     draw();
   },
+  { mode },
 );
+modeBar("catch-cat", mode, ui.board);
 const board = document.createElement("div");
 board.className = "field";
 ui.board.append(board);
@@ -52,7 +57,9 @@ function draw(outcome = "playing") {
     (((cat % 11) + 0.5 + (Math.floor(cat / 11) % 2) * 0.5) * 100) / 11.5 + "%";
   kitten.style.top = ((Math.floor(cat / 11) + 0.5) * 100) / 11 + "%";
   undo.disabled = !run.previous;
-  $("#tip").textContent = tip;
+  $("#tip").textContent = level
+    ? "剩余 " + (level.limit - steps) + " 步 · 封住所有出口"
+    : tip;
   ui.update(
     steps,
     outcome === "playing" && progressRules["catch-cat"].started(run)
@@ -63,7 +70,7 @@ function draw(outcome = "playing") {
 }
 function move(n: number) {
   if (locked || ui.blocked()) return;
-  const result = trap(run.current, n);
+  const result = trap(run.current, n, mode);
   if (!result) return;
   ui.start();
   if (result.outcome !== "playing") ui.finish();
@@ -80,7 +87,10 @@ function move(n: number) {
         ui.end(
           "围住啦！",
           `只用了 ${run.current.steps} 步，小猫已经没有出路了。`,
+          level?.next,
         );
+      if (result.outcome === "timeout")
+        ui.end("步数用完了", "再试一次，先挡住小猫最容易到达的缺口。");
       if (result.outcome === "loss")
         ui.end(
           "小猫溜走了",

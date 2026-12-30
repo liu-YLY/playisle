@@ -3,14 +3,17 @@ import {
   index,
   positions,
 } from "../../platform/storage/validation.ts";
-import { connected } from "./rules.ts";
+import { connected, obstacles } from "./rules.ts";
 
 export const storage: GameStorage = {
-  run: (d) =>
+  run: (d, mode) =>
     positions(d.body, 400) &&
     d.body.length >= 4 &&
     index(d.food, 400) &&
     !d.body.includes(d.food as number) &&
     typeof d.dir === "string" &&
-    connected(d.body, d.dir),
+    !obstacles(mode).some(
+      (n) => n === d.food || (d.body as number[]).includes(n),
+    ) &&
+    connected(d.body, d.dir, mode),
 };

@@ -42,22 +42,54 @@ export function escapeStep(cat: number, walls: number[]) {
     .filter((n) => dist[n] === dist[cat] - 1 && ways[n] > 0)
     .sort((a, b) => ways[b] - ways[a])[0];
 }
-export function newCat(): CatState {
+export const challenges: Record<
+  string,
+  { limit: number; walls: number[]; next?: string }
+> = {
+  cove: {
+    limit: 2,
+    next: "reef",
+    walls: [58, 48, 70, 37, 39, 51, 62, 73, 83, 81],
+  },
+  reef: {
+    limit: 3,
+    next: "cape",
+    walls: [47, 69, 36, 80, 26, 27, 29, 40, 52, 74, 84, 95, 94, 93, 92],
+  },
+  cape: {
+    limit: 4,
+    walls: [
+      46, 68, 35, 79, 25, 91, 14, 15, 17, 18, 30, 41, 53, 75, 85, 96, 106, 105,
+      103, 102,
+    ],
+  },
+};
+export function newCat(mode = "classic"): CatState {
+  const level = challenges[mode];
+  if (level) return { cat: 60, walls: level.walls.slice(), steps: 0 };
+  const total = mode === "easy" ? 18 : mode === "hard" ? 5 : 8;
   const walls: number[] = [];
-  while (walls.length < 8) {
+  while (walls.length < total) {
     const n = Math.floor(Math.random() * 121);
     if (n !== 60 && !walls.includes(n)) walls.push(n);
   }
   return escapeStep(60, walls) === undefined
-    ? newCat()
+    ? newCat(mode)
     : { cat: 60, walls, steps: 0 };
 }
-export function trap(s: CatState, n: number) {
+export function trap(s: CatState, n: number, mode = "classic") {
   if (n === s.cat || s.walls.includes(n)) return;
   const walls = [...s.walls, n],
     next = escapeStep(s.cat, walls);
   return {
     state: { walls, cat: next ?? s.cat, steps: s.steps + 1 },
-    outcome: next === undefined ? "win" : edge(next) ? "loss" : "playing",
+    outcome:
+      next === undefined
+        ? "win"
+        : edge(next)
+          ? "loss"
+          : s.steps + 1 >= challenges[mode]?.limit
+            ? "timeout"
+            : "playing",
   };
 }

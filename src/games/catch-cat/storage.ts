@@ -5,8 +5,15 @@ import {
   positions,
   record,
 } from "../../platform/storage/validation.ts";
-import { edge, escapeStep } from "./rules.ts";
-function cat(v: unknown) {
+import {
+  type CatState,
+  challenges,
+  edge,
+  escapeStep,
+  newCat,
+  trap,
+} from "./rules.ts";
+function cat(v: unknown): v is CatState {
   return (
     record(v) &&
     index(v.cat, 121) &&
@@ -19,5 +26,34 @@ function cat(v: unknown) {
 }
 
 export const storage: GameStorage = {
-  run: (d) => cat(d.current) && (d.previous === undefined || cat(d.previous)),
+  run(d, mode) {
+    if (!cat(d.current) || (d.previous !== undefined && !cat(d.previous)))
+      return false;
+    const level = challenges[mode];
+    if (!level) return true;
+    const valid = (s: CatState) => {
+      if (
+        s.steps >= level.limit ||
+        s.walls.length !== level.walls.length + s.steps
+      )
+        return false;
+      let state = newCat(mode);
+      for (const n of s.walls.slice(level.walls.length)) {
+        const next = trap(state, n, mode);
+        if (next?.outcome !== "playing") return false;
+        state = next.state;
+      }
+      return (
+        state.cat === s.cat && state.walls.every((n, i) => n === s.walls[i])
+      );
+    };
+    const current = d.current;
+    return (
+      valid(current) &&
+      (!d.previous ||
+        (valid(d.previous) &&
+          d.previous.steps === d.current.steps - 1 &&
+          d.previous.walls.every((n, i) => current.walls[i] === n)))
+    );
+  },
 };
