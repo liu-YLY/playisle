@@ -147,7 +147,7 @@ function step() {
   if (result === "loss" || result === "win") {
     playing = false;
     persist();
-    tone(result === "win");
+    tone(result);
     ui.end(
       result === "win" ? "填满棋盘啦！" : "游戏结束",
       `得分 ${score()} · 吃到了 ${score() / 10} 颗苹果`,
@@ -156,7 +156,7 @@ function step() {
   }
   if (result === "eat") {
     persist();
-    tone(true);
+    tone("clear");
   }
   timer = window.setTimeout(step, speed(run.body.length, mode));
 }

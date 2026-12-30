@@ -147,6 +147,7 @@ function restart() {
 }
 function result() {
   const state = status(run);
+  tone(state === "lost" ? "loss" : "win");
   const msg = `${run.score} 分 · 剩余 ${run.left} 步`;
   if (state === "won" && run.level < stages.length - 1) {
     ui.ask("第 " + (run.level + 1) + " 关通过！", msg, {
@@ -232,7 +233,7 @@ function exchange(a: number, b: number) {
           );
         return;
       }
-      tone(n > 0);
+      tone("clear", n + 1);
       tip(`第 ${n + 1} 轮 ×${n + 1} · +${w.points} 分`);
       for (const i of w.removed) tiles[i].classList.add("pop");
       wait(155, () => {

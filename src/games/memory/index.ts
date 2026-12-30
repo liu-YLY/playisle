@@ -160,7 +160,9 @@ function choose(i: number) {
   started = true;
   ui.start();
   clock.start();
-  tone(result === "pair" || result === "won");
+  if (result === "won") tone("win");
+  else if (result === "lost") tone("loss");
+  else tone(result === "pair" ? "clear" : "tap");
   if (result === "lost") {
     finished = true;
     clock.stop();

@@ -124,6 +124,7 @@ function draw(merged: number[] = [], added = -1, origins: number[] = []) {
       },
     );
   }
+  return { over, milestone };
 }
 function move(dir: Direction) {
   if (ui.blocked()) return;
@@ -135,8 +136,10 @@ function move(dir: Direction) {
   run.cells = result.cells;
   run.score += result.gain;
   const added = spawn(run.cells);
-  draw(result.merged, added, result.origins);
-  tone(result.gain > 0);
+  const { over, milestone } = draw(result.merged, added, result.origins);
+  if (milestone || run.left === 0) tone("win");
+  else if (over) tone("loss");
+  else tone(result.gain > 0 ? "clear" : "tap", result.merged.length);
 }
 window.onkeydown = (e) => {
   if (

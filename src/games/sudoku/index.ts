@@ -165,7 +165,7 @@ function enter(n: number, hint = false) {
   checking = false;
   if (hint) run.hints++;
   finished = board().every((v, i) => v === answer[i]);
-  tone(finished);
+  tone(finished ? "win" : "tap");
   paint();
   if (!finished) {
     $("#tip").textContent = hint

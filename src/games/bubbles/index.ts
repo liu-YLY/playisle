@@ -157,7 +157,7 @@ function animate() {
     }
     const result = settle(r, flight.spot, mode);
     flight = undefined;
-    tone(!!r.combo);
+    tone(result === "play" ? (r.combo ? "clear" : "place") : result, r.combo);
     if (result === "play") render();
     else {
       ui.update(r.score, null, true);

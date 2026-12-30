@@ -122,12 +122,13 @@ function loop(now: number) {
       +keys.has("ArrowRight") - +keys.has("ArrowLeft"),
       +keys.has("ArrowDown") - +keys.has("ArrowUp"),
     );
-    if (old !== s.score || life !== s.lives) tone(old !== s.score);
     if (event === "next") {
+      tone("win");
       checkpoint = { wave: s.wave + 1, lives: s.lives, score: s.score };
       s = sortie(checkpoint);
       ui.update(s.score, checkpoint, false);
     } else if (event) {
+      tone(event);
       running = false;
       frame = 0;
       ui.update(s.score, null, true);
@@ -137,7 +138,8 @@ function loop(now: number) {
         `第 ${s.wave} 波 · 得分 ${s.score}`,
       );
       return;
-    }
+    } else if (life !== s.lives) tone("miss");
+    else if (old !== s.score) tone("hit");
   }
   paint();
   frame = requestAnimationFrame(loop);

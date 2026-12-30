@@ -1,3 +1,4 @@
+import { stopTone } from "../audio/tone";
 import { motionControl } from "./motion";
 import { hasShortcutModifier } from "../input/keyboard";
 import { watchRun } from "../../platform/storage/local";
@@ -81,7 +82,7 @@ export function page(
     "beforeend",
     `<div class="game ${art}">
  <section class="intro"><h1>${title}</h1><div class="stats"><div>${labels[0]}<strong id="score">0</strong></div><div>${labels[1]}<strong id="best">${best ? value(best) : "—"}</strong></div></div></section>
- <section id="board" aria-label="${title}棋盘"></section>
+ <section id="board" aria-label="${title}棋盘" aria-describedby="tip"></section>
  <p id="tip" role="status">${tip}</p>
  <div class="controls"><button id="pause" ${pauseLabel}>暂停</button><button id="restart">新开一局</button><button id="help">规则</button><button id="full">全屏</button></div>
  <dialog aria-labelledby="promptTitle" aria-describedby="promptBody">
@@ -160,7 +161,8 @@ export function page(
   };
   window.addEventListener("pagehide", suspend);
   function pause() {
-    if (!dialog.open)
+    if (!dialog.open) {
+      stopTone();
       ask(
         "已暂停",
         "点击「继续游戏」或按 P 键返回。",
@@ -168,6 +170,7 @@ export function page(
         close,
         "pause",
       );
+    }
   }
   window.addEventListener("keydown", (e) => {
     if (
