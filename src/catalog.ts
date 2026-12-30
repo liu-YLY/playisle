@@ -9,6 +9,14 @@ export const catalog = [
     metric: "moves",
   },
   {
+    id: "flight",
+    title: "岛屿飞行队",
+    art: "flight",
+    category: "街机",
+    color: "skyflight",
+    metric: "points",
+  },
+  {
     id: "match3",
     title: "缤纷三消",
     art: "match3",

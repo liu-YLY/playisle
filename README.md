@@ -2,7 +2,7 @@
 
 [**打开游戏大厅**](https://liu-yly.github.io/playisle/) · [游戏列表](#选一款游戏) · [本地运行](#本地运行) · [测试](#测试) · [部署](#部署) · [增加一款游戏](#增加一款游戏) · [来源与致谢](#来源与致谢)
 
-小玩岛收录了 16 款中文单机小游戏。用手机或电脑打开就能玩，无需安装或登录。想不出玩哪款？点大厅里的「手气不错」，随机开一局。
+小玩岛收录了 17 款中文单机小游戏。用手机或电脑打开就能玩，无需安装或登录。想不出玩哪款？点大厅里的「手气不错」，随机开一局。
 
 [![小玩岛游戏大厅，上方可继续不同难度的游戏，卡片右上角可收藏](docs/images/lobby.png)](https://liu-yly.github.io/playisle/)
 
@@ -16,6 +16,7 @@
 | [扫雷](https://liu-yly.github.io/playisle/play/minesweeper/) | 根据数字找出所有安全格。第一次翻开一定安全。 | 右键或长按插旗，也可切换到插旗模式。 |
 | [数字华容道](https://liu-yly.github.io/playisle/play/fifteen/) | 按顺序排好 1 到 15，右下角留空。 | 点与空位同行或同列的数字，一次移动多块也只算一步。 |
 | [记忆翻牌](https://liu-yly.github.io/playisle/play/memory/) | 入门、经典、进阶、困难共四档，另有三张一组和限错挑战。 | 各档独立续玩，先比尝试次数，再比用时。 |
+| [岛屿飞行队](https://liu-yly.github.io/playisle/play/flight/) | 驾机完成五波巡航并击败首领。 | 拖动或按方向键飞行，自动开火。离开后从本波起点恢复。 |
 | [打砖块](https://liu-yly.github.io/playisle/play/breakout/) | 用挡板接住小球，在三条命用完前击碎 40 块砖。 | 点击或按空格发球，拖动或按左右键移动挡板。 |
 | [四子棋](https://liu-yly.github.io/playisle/play/connect-four/) | 你执红先手，与电脑轮流落子。横、竖、斜任一方向连成四颗就赢。 | 点击一列或按数字键 1–7。 |
 | [彩虹泡泡](https://liu-yly.github.io/playisle/play/bubbles/) | 消除相连的同色泡泡，清空即胜。每六发下降一行。 | 拖动瞄准，松开发射。左右键调角度，空格发射。 |
@@ -63,7 +64,7 @@
 
 在[我的战绩](https://liu-yly.github.io/playisle/stats/)查看最近七天的时长、连续游玩天数和分模式成绩。游戏暂停或进入后台时停止计时，正常结算才增加局数。V1.0 的纪录和进度保留，完整时长和局数从 V1.1-A 起统计。
 
-换设备时先暂停游戏，从「备份与恢复」导出 JSON。导入前核对预览，确认后**整体替换**本机存档，文件中没有的局面也会被移除。可以撤回最近一次导入。V1.3-B 保留 V1.0 本机存档，兼容 V1.1 和 V1.2 系列的备份。含数织或今日挑战数据的备份至少需要 V1.2-C。含海岛连连看或记忆翻牌玩法设置、新档位进度的备份请用 V1.3-A 或后续兼容版本恢复。含缤纷三消数据的备份至少需要 V1.3-B。
+换设备时先暂停游戏，从「备份与恢复」导出 JSON。导入前核对预览，确认后**整体替换**本机存档，文件中没有的局面也会被移除。可以撤回最近一次导入。V1.4 保留 V1.0 本机存档，兼容 V1.1 至 V1.3 系列备份。含飞行队数据的备份至少需要 V1.4-A。含数织或今日挑战数据的备份至少需要 V1.2-C。含海岛连连看或记忆翻牌玩法设置、新档位进度的备份请用 V1.3-A 或后续兼容版本恢复。含缤纷三消数据的备份至少需要 V1.3-B。
 
 ## 本地运行
 
@@ -96,7 +97,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-[浏览器测试](qa/check.cjs)默认访问 [本地预览](http://127.0.0.1:4173/)，在 1280、390 和 320 像素宽的 Chromium 窗口中检查十六款游戏、触控、存档恢复和站内链接。后两种宽度使用手机模拟。截图保存在 `qa/`，部分局面使用固定测试数据。已有测试浏览器时，可用 `CHROME_PATH` 指定可执行文件。
+[浏览器测试](qa/check.cjs)默认访问 [本地预览](http://127.0.0.1:4173/)，在 1280、390 和 320 像素宽的 Chromium 窗口中检查十七款游戏、触控、存档恢复和站内链接。后两种宽度使用手机模拟。截图保存在 `qa/`，部分局面使用固定测试数据。已有测试浏览器时，可用 `CHROME_PATH` 指定可执行文件。
 
 ## 部署
 
@@ -156,7 +157,7 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 
 ## 来源与致谢
 
-[budingu.com 的 Trap Pony](https://budingu.com/play/trap-pony/) 是项目最初的围堵玩法灵感。十六款游戏的规则都由小玩岛独立实现。[大厅和游戏插画](public/)均为原创 SVG，提示音由浏览器实时合成。项目没有使用该站或参考仓库的图片、字体、音频及打包文件。
+[budingu.com 的 Trap Pony](https://budingu.com/play/trap-pony/) 是项目最初的围堵玩法灵感。十七款游戏的规则都由小玩岛独立实现。[大厅和游戏插画](public/)均为原创 SVG，提示音由浏览器实时合成。项目没有使用该站或参考仓库的图片、字体、音频及打包文件。
 
 | 游戏 | 参考仓库与作者 | 借鉴的玩法或算法 | 上游许可 |
 | --- | --- | --- | --- |
@@ -166,6 +167,7 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 | 扫雷 | [BrandonDusseau/minesweeper-classic](https://github.com/BrandonDusseau/minesweeper-classic/tree/53b2b012edd03afdb46462379c00990240a3bb7b) · Brandon Dusseau | 首击安全、邻雷计数和空白展开 | [MIT](https://github.com/BrandonDusseau/minesweeper-classic/blob/53b2b012edd03afdb46462379c00990240a3bb7b/LICENSE) |
 | 数字华容道 | [krishealty/puzzle](https://github.com/krishealty/puzzle/tree/0f14b68170e84c4426b51603f14439883aa4a261) · Krish Lalwani | 通过合法移动洗牌、同行同列移动 | [MIT](https://github.com/krishealty/puzzle/blob/0f14b68170e84c4426b51603f14439883aa4a261/LICENSE) |
 | 记忆翻牌 | [taniarascia/memory](https://github.com/taniarascia/memory/tree/4c991ddb6b7db2f72945b09d9c8e82af6356482b) · Tania Rascia | 洗牌、配对和延迟翻回 | [MIT](https://github.com/taniarascia/memory/blob/4c991ddb6b7db2f72945b09d9c8e82af6356482b/LICENSE) |
+| 岛屿飞行队 | [alfredang/spaceship-shooter-game](https://github.com/alfredang/spaceship-shooter-game/tree/64408260e2310d0bee419830bdbdef04e0c68dd3) | 参考波次与触屏操作思路，独立实现代码及美术 | README 标注 MIT |
 | 打砖块 | [akshatjain02/Breakout](https://github.com/akshatjain02/Breakout/tree/4acd4fb33ea8e6da74eba53a6e7a4490d267ccf5) · Akshat Jain | 经典挡板玩法与碰撞处理 | [MIT](https://github.com/akshatjain02/Breakout/blob/4acd4fb33ea8e6da74eba53a6e7a4490d267ccf5/LICENSE) |
 | 四子棋 | [BanhmiDev/connect-four-js](https://github.com/BanhmiDev/connect-four-js/tree/ad421c5dc509dea820b743a6cf3cd3adb078e426) · Son Nguyen | Minimax 与 Alpha-Beta 剪枝 | [MIT](https://github.com/BanhmiDev/connect-four-js/blob/ad421c5dc509dea820b743a6cf3cd3adb078e426/LICENSE.md) |
 | 彩虹泡泡 | [gamelabz/html5-game-bubble-shooter](https://github.com/gamelabz/html5-game-bubble-shooter/tree/f4b68a97703447582b5acd85e994e6cd19abed1f) · gamelabz | 交错网格、同色消除与悬空检测 | [MIT](https://github.com/gamelabz/html5-game-bubble-shooter/blob/f4b68a97703447582b5acd85e994e6cd19abed1f/LICENSE) |

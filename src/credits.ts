@@ -2,7 +2,7 @@ import { root, header, $ } from "./base";
 header(true);
 $("main").insertAdjacentHTML(
   "beforeend",
-  `<article><h1>关于小玩岛</h1><p>V1.3-B · 十六款单机小游戏。进度和成绩保存在当前浏览器。清除网站数据前，请先到<a href="${root}stats/">我的战绩</a>导出备份。</p>
+  `<article><h1>关于小玩岛</h1><p>V1.4-A · 十七款单机小游戏。进度和成绩保存在当前浏览器。清除网站数据前，请先到<a href="${root}stats/">我的战绩</a>导出备份。</p>
 <h2>玩法与算法参考</h2>
 <p>缤纷三消参考 <a href="https://github.com/remarkablegames/match3/tree/a8db5eab23b1a99fe505ba3bc1b57aabfc65ce56">remarkablegames/match3</a> 的交换、消除去重、重力与有效步检测。<a href="https://github.com/remarkablegames/match3/blob/a8db5eab23b1a99fe505ba3bc1b57aabfc65ce56/LICENSE">MIT 声明</a></p>
 <p>建站灵感来自 <a href="https://budingu.com/play/trap-pony/">Trap Pony</a> 的围堵玩法。</p><p>围住小猫参考 <a href="https://github.com/ganlvtech/phaser-catch-the-cat/tree/75b67f97a405dd5b0fc8a48d8f647efb72f070a3">ganlvtech/phaser-catch-the-cat</a> 中的六邻格、出口距离与路线数。2048 参考 <a href="https://github.com/gabrielecirulli/2048/tree/478b6ec346e3787f589e4af751378d06ded4cbbc">gabrielecirulli/2048</a> 中的移动、合并与计分规则。本版重新编写游戏逻辑，使用小玩岛原创插画。</p>
@@ -10,6 +10,7 @@ $("main").insertAdjacentHTML(
 <p>扫雷参考 <a href="https://github.com/BrandonDusseau/minesweeper-classic/tree/53b2b012edd03afdb46462379c00990240a3bb7b">BrandonDusseau/minesweeper-classic</a> 的首击安全、邻雷计数和空白展开。<a href="https://github.com/BrandonDusseau/minesweeper-classic/blob/53b2b012edd03afdb46462379c00990240a3bb7b/LICENSE">MIT 声明</a></p>
 <p>数字华容道参考 <a href="https://github.com/krishealty/puzzle/tree/0f14b68170e84c4426b51603f14439883aa4a261">krishealty/puzzle</a> 的合法洗牌与同行同列移动方式。<a href="https://github.com/krishealty/puzzle/blob/0f14b68170e84c4426b51603f14439883aa4a261/LICENSE">MIT 声明</a></p>
 <p>记忆翻牌参考 <a href="https://github.com/taniarascia/memory/tree/4c991ddb6b7db2f72945b09d9c8e82af6356482b">taniarascia/memory</a> 的双份卡组、配对和延迟扣回。<a href="https://github.com/taniarascia/memory/blob/4c991ddb6b7db2f72945b09d9c8e82af6356482b/LICENSE">MIT 声明</a></p>
+<p>岛屿飞行队参考 <a href="https://github.com/alfredang/spaceship-shooter-game/tree/64408260e2310d0bee419830bdbdef04e0c68dd3">alfredang/spaceship-shooter-game</a> 的波次与触控思路，README 标注 MIT。</p>
 <p>打砖块参考 <a href="https://github.com/akshatjain02/Breakout/tree/4acd4fb33ea8e6da74eba53a6e7a4490d267ccf5">akshatjain02/Breakout</a> 的经典挡板玩法与碰撞处理。<a href="https://github.com/akshatjain02/Breakout/blob/4acd4fb33ea8e6da74eba53a6e7a4490d267ccf5/LICENSE">MIT 声明</a></p>
 <p>四子棋参考 <a href="https://github.com/BanhmiDev/connect-four-js/tree/ad421c5dc509dea820b743a6cf3cd3adb078e426">BanhmiDev/connect-four-js</a> 的Minimax 与 Alpha-Beta 剪枝。<a href="https://github.com/BanhmiDev/connect-four-js/blob/ad421c5dc509dea820b743a6cf3cd3adb078e426/LICENSE.md">MIT 声明</a></p>
 <p>彩虹泡泡参考 <a href="https://github.com/gamelabz/html5-game-bubble-shooter/tree/f4b68a97703447582b5acd85e994e6cd19abed1f">gamelabz/html5-game-bubble-shooter</a> 的交错网格、同色消除与悬空检测。<a href="https://github.com/gamelabz/html5-game-bubble-shooter/blob/f4b68a97703447582b5acd85e994e6cd19abed1f/LICENSE">MIT 声明</a></p>
