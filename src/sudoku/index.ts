@@ -4,7 +4,7 @@ import { modeBar, selectMode } from "../modes";
 import { dateKey } from "../platform/statistics";
 import { stopwatch } from "../clock";
 import { formatTime } from "../catalog";
-import { dailySeed } from "../platform/daily";
+import { dailySeed, completeDaily, refreshAtMidnight } from "../platform/daily";
 import {
   puzzle,
   fresh,
@@ -20,6 +20,7 @@ import "./style.css";
 const id = "sudoku",
   mode = selectMode(id),
   daily = mode === "daily";
+if (daily) refreshAtMidnight();
 const date = dateKey(new Date());
 const nextSeed = () =>
   daily ? dailySeed(date) : Math.floor(Math.random() * 4294967296);
@@ -42,8 +43,9 @@ const ui = page(
   {
     mode,
     suspend() {
+      if (finished) return;
       clock.stop();
-      if (!finished && clock.time() > 0) save();
+      if (clock.time() > 0) save();
     },
     resume() {
       if (!finished && run.ms > 0) clock.start();
@@ -164,6 +166,7 @@ function enter(n: number, hint = false) {
   }
   clock.stop();
   const seconds = Math.max(1, Math.ceil(clock.time() / 1000));
+  if (daily) completeDaily(id, run.seed, seconds, run.hints > 0);
   ui.update(seconds, null, run.hints === 0);
   ui.end(
     "数独完成！",

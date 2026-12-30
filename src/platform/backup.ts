@@ -1,4 +1,6 @@
 import { validRun as validReversi } from "../reversi/rules.ts";
+import { bank, validPuzzle, solved } from "../nonogram/rules.ts";
+import { challenges, validDateSeed } from "./daily.ts";
 import { slots } from "./library.ts";
 import { levels, replay, won } from "../sokoban/rules.ts";
 import { validBoard } from "../bubbles/rules.ts";
@@ -130,6 +132,22 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
   },
   reversi: (d) => validReversi(d.moves),
   gomoku: (d) => validMoves(d.moves),
+  nonogram(d, mode) {
+    if (!count(d.seed) || !millis(d.ms)) return false;
+    const p = validPuzzle(mode, d.id, d.seed);
+    if (!p) return false;
+    const cells = (s: unknown) =>
+      typeof s === "string" &&
+      s.length === p.rows.length ** 2 &&
+      /^[012]+$/.test(s) &&
+      !solved(p, s);
+    return (
+      cells(d.cells) &&
+      Array.isArray(d.history) &&
+      d.history.length <= 100 &&
+      d.history.every(cells)
+    );
+  },
   sudoku(d) {
     const digit = (n: unknown) => index(n, 10);
     const mask = (n: unknown) => index(n, 1024) && Number(n) % 2 === 0;
@@ -199,6 +217,30 @@ const checks = new Map<string, (v: unknown) => boolean>([
   [key("memory", "bestTime"), millis],
   [key("fifteen", "bestTime"), millis],
 ]);
+const puzzleIds = new Set(
+  Object.values(bank)
+    .flat()
+    .map((p) => p.id),
+);
+checks.set(
+  key("nonogram", "records"),
+  (v) =>
+    record(v) &&
+    Object.entries(v).every(
+      ([id, n]) => puzzleIds.has(id) && count(n) && n > 0,
+    ),
+);
+for (const game of challenges)
+  checks.set(
+    key(game, "completion", "daily"),
+    (v) =>
+      record(v) &&
+      count(v.seed) &&
+      validDateSeed(v.seed) &&
+      count(v.seconds) &&
+      v.seconds > 0 &&
+      bool(v.assisted),
+  );
 for (const { id, metric } of catalog) {
   const modes = gameModes(id);
   if (modes.length > 1)
