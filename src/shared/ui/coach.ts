@@ -2,6 +2,12 @@ export type Candidate<Reason extends string> = {
   p: number;
   score: number;
   reason: Reason;
+  estimatedWin?: number;
+};
+
+type Analysis<Reason extends string> = {
+  candidates: Candidate<Reason>[];
+  note?: string;
 };
 
 export function coachPanel<Query, Reason extends string>(
@@ -43,14 +49,15 @@ export function coachPanel<Query, Reason extends string>(
       worker.onerror = () => {
         if (pending === worker) unavailable();
       };
-      worker.onmessage = ({ data }: MessageEvent<Candidate<Reason>[]>) => {
+      worker.onmessage = ({ data }: MessageEvent<Analysis<Reason>>) => {
         if (pending !== worker) return;
+        const { candidates, note } = data;
         clear(
-          data.length
-            ? "选择候选点可定位到棋盘。局势分用于比较当前候选。"
+          candidates.length
+            ? (note ? note + " " : "") + "选择候选点可定位到棋盘。"
             : "当前没有合法落点。",
         );
-        data.forEach(({ p, score, reason }, index) => {
+        candidates.forEach(({ p, score, reason, estimatedWin }, index) => {
           const dot = target(p);
           const item = document.createElement("li");
           const label = document.createElement("button");
@@ -58,7 +65,11 @@ export function coachPanel<Query, Reason extends string>(
           item.id = "coach-candidate-" + (index + 1);
           label.textContent = position(p);
           label.onclick = () => dot.focus();
-          description.textContent = reasons[reason] + " · 局势分 " + score;
+          description.textContent =
+            reasons[reason] +
+            (estimatedWin === undefined
+              ? " · 局势分 " + score
+              : " · 参考胜率 " + estimatedWin + "%");
           dot.dataset.candidate = String(index + 1);
           dot.setAttribute("aria-describedby", item.id);
           marked.push(dot);
