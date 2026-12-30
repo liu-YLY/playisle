@@ -27,6 +27,7 @@ module.exports = async ({ p, url, click, text, snap, resume, mobile }) => {
       const c = await p.context().newCDPSession(p);
       for (const [type, touchPoints] of [
         ["touchStart", [from]],
+        ["touchMove", [{ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }]],
         ["touchMove", [to]],
         ["touchEnd", []],
       ])
@@ -44,8 +45,14 @@ module.exports = async ({ p, url, click, text, snap, resume, mobile }) => {
   await p.waitForSelector(cells);
   assert.equal(await p.locator(cells).count(), 25);
   await drag(0, 4);
-  assert.equal((await state()).cells.slice(0, 5), "11111");
+  await p.waitForSelector("#undo:enabled");
+  const drawn = await state();
+  assert.equal(drawn.cells.slice(0, 5), "11111");
+  assert.equal(drawn.history.length, 1);
   await click("#undo");
+  // Wait for the touch-generated click to reach the UI before reading storage.
+  await p.waitForSelector("#undo:disabled");
+  assert.equal(await p.locator('.loom button[data-value="0"]').count(), 25);
   assert.equal((await state()).cells, "0".repeat(25));
   await click('[data-tool="2"]');
   await click(cell(0));
