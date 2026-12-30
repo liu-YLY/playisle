@@ -1,3 +1,4 @@
+import { reducedMotion } from "../../shared/ui/motion";
 import { page } from "../../shared/ui/game";
 import { $, key, read, root, tone } from "../../shared/ui/base";
 import { modeBar, selectMode, stagePicker } from "../../shared/ui/modes";
@@ -168,7 +169,7 @@ function exchange(a: number, b: number) {
     if (done) ui.finish();
     hud();
   }
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = reducedMotion();
   function wait(ms: number, fn: () => void) {
     timer = window.setTimeout(fn, reduced ? 0 : ms);
   }

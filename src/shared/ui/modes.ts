@@ -7,11 +7,13 @@ import {
 import { read, write } from "../../platform/storage/local";
 export function selectMode(id: Game) {
   const modes = gameModes(id);
+  const saved = read<string | null>(id + ":mode", null);
   const requested =
     new URLSearchParams(location.search).get("mode") ??
-    read(id + ":mode", defaultMode(id));
+    saved ??
+    defaultMode(id);
   const selected = modes.includes(requested) ? requested : defaultMode(id);
-  write(id + ":mode", selected);
+  if (saved !== selected) write(id + ":mode", selected);
   return selected;
 }
 export function modeBar(
@@ -99,11 +101,10 @@ export function stagePicker(
       ui.restart();
     };
     if (started())
-      ui.ask(
+      ui.confirmSwitch(
         "切换关卡？",
         "将替换当前闯关进度，已解锁关卡保留。",
-        { 切换: apply, 取消: () => {} },
-        () => document.querySelector("dialog")!.close(),
+        apply,
       );
     else apply();
   };

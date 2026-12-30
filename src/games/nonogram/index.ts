@@ -103,11 +103,10 @@ function change(index: number) {
   };
   if (finished || !started) go();
   else
-    ui.ask(
+    ui.confirmSwitch(
       "切换题目？",
       "本档当前进度会被替换，通关纪录会保留。",
-      { 切换: go, 取消: () => {} },
-      () => $<HTMLDialogElement>("dialog").close(),
+      go,
     );
 }
 if (select)

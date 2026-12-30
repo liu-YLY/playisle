@@ -1,8 +1,9 @@
+import { computerTurn } from "../../platform/computer-turn";
 import { hasShortcutModifier } from "../../shared/input/keyboard";
 import { page } from "../../shared/ui/game";
 import { $, key, read, tone, write } from "../../shared/ui/base";
 import { modeBar, selectMode } from "../../shared/ui/modes";
-import { choose, fresh, play } from "./rules";
+import { choose, depths, fresh, play } from "./rules";
 import "./style.css";
 const mode = selectMode("connect-four");
 const saved = read<ReturnType<typeof fresh> | null>(
@@ -16,16 +17,16 @@ let totals = read(scores, {
   draw: 0,
 });
 let run = saved ?? fresh(),
-  finished = false,
-  task: number | undefined;
+  finished = false;
+const computer = computerTurn();
 const ui = page(
   "connect-four",
   "点任意一列落子，你先手。",
   "你用红棋，电脑用黄棋。点击一列，棋子会落到该列最低的空位。横、竖或斜向先连成四颗的一方获胜。也可以用数字键 1 到 7 选列。",
   reset,
-  { mode, suspend: cancel, resume: schedule },
+  { mode, suspend: computer.cancel, resume: schedule },
 );
-modeBar("connect-four", mode, ui.board, cancel);
+modeBar("connect-four", mode, ui.board, computer.cancel);
 ui.board.insertAdjacentHTML(
   "beforebegin",
   '<div class="legend"><span>你</span><b id="results"></b><span>电脑</span></div>',
@@ -38,12 +39,8 @@ const columns = Array.from({ length: 7 }, (_, i) => {
   ui.board.append(b);
   return b;
 });
-function cancel() {
-  clearTimeout(task);
-  task = undefined;
-}
 function reset() {
-  cancel();
+  computer.cancel();
   run = fresh();
   finished = false;
   paint();
@@ -70,13 +67,18 @@ function paint(last = -1, line: number[] = []) {
   });
 }
 function schedule() {
-  if (finished || run.moves % 2 === 0 || task !== undefined || ui.blocked())
-    return;
-  const current = run;
-  task = window.setTimeout(() => {
-    task = undefined;
-    if (run === current && !ui.blocked()) move(choose(run.cells, mode), 2);
-  }, 460);
+  if (finished || run.moves % 2 === 0 || ui.blocked()) return;
+  computer.schedule(
+    () => {
+      if (depths[mode] < 6) return choose(run.cells, mode);
+      const worker = new Worker(new URL("./ai.worker.ts", import.meta.url), {
+        type: "module",
+      });
+      worker.postMessage({ cells: run.cells, mode });
+      return worker;
+    },
+    (col) => move(col, 2),
+  );
 }
 function move(col: number, player: number) {
   if (finished || ui.blocked()) return;

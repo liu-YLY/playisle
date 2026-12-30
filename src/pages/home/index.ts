@@ -15,6 +15,7 @@ import {
   metricFor,
   modeName,
 } from "../../platform/catalog";
+import { motionControl } from "../../shared/ui/motion";
 import "./style.css";
 function card(
   game: (typeof catalog)[number],
@@ -45,7 +46,7 @@ function card(
   const tag = saved ? "继续游戏" : index === 0 ? "★ 本期推荐" : "";
   const favorite = favorites.includes(id);
   return `<div class="card ${color}"><a href="${root}${gamePath(id, selected)}">${tag ? '<span class="tag">' + tag + "</span>" : ""}
- <img src="${root}${art}.svg" alt=""><div><h2>${title}</h2>${best ? "<p>" + record + "</p>" : index === 0 ? "<p>堵住出路，别让小猫溜走！</p>" : ""}</div><b>↗</b></a>
+ <img ${index >= 6 ? 'loading="lazy"' : ""} decoding="async" src="${root}${art}.svg" alt=""><div><h2>${title}</h2>${best ? "<p>" + record + "</p>" : index === 0 ? "<p>堵住出路，别让小猫溜走！</p>" : ""}</div><b>↗</b></a>
  <button data-favorite="${id}" aria-pressed="${favorite}" aria-label="收藏${title}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21S2 15 2 8.5C2 3 9 1 12 6c3-5 10-3 10 2.5C22 15 12 21 12 21Z"/></svg></button></div>`;
 }
 function shortcut({ game, mode, slot }: Slot) {
@@ -102,8 +103,9 @@ function render() {
  ${dailyPanel(progress)}
  ${progress.length ? `<section class="shelf"><div class="shelfHead"><h2>继续游戏</h2><button id="expand" aria-expanded="false" aria-controls="runs">全部进度 (${progress.length}) ↓</button></div><div id="runs">${progress.map(shortcut).join("")}</div></section>` : ""}
  <section class="wall"></section>
- <footer><span>进度保存在本机浏览器</span><a href="${root}credits/">关于小玩岛</a></footer>`,
+ <footer><span>进度保存在本机浏览器</span><label class="motionSetting"><input id="motion" type="checkbox">减少动画</label><a href="${root}credits/">关于小玩岛</a></footer>`,
   );
+  motionControl($<HTMLInputElement>("#motion"));
   const wall = $(".wall");
   const shelf = document.querySelector<HTMLElement>(".shelf");
   if (shelf) {

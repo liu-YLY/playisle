@@ -12,7 +12,7 @@ module.exports = async ({ p, url, click, text, resume, snap }) => {
   await snap("bonus");
   await click("#hint");
   await click("#share");
-  const link = await p.locator("dialog input").inputValue();
+  const link = await p.locator("dialog input[readonly]").inputValue();
   assert.deepEqual([...new URL(link).searchParams.keys()], ["puzzle", "v"]);
   assert.ok(link.startsWith(url + "play/linkup/"));
   const saved = () =>

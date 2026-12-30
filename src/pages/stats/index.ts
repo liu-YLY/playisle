@@ -1,7 +1,7 @@
 import { gamePath } from "../../platform/library";
 import { hasRun as canContinue } from "../../platform/storage/progress";
 import { $, header, root } from "../../shared/ui/base";
-import { key, read } from "../../platform/storage/local";
+import { key, prefix, read } from "../../platform/storage/local";
 import { dateKey, overview, totals } from "../../platform/statistics";
 import {
   formatTime,
@@ -9,7 +9,6 @@ import {
   metricFor,
   modeName,
 } from "../../platform/catalog";
-import { mountBackup } from "./backup-panel";
 import "./style.css";
 
 function duration(ms: number) {
@@ -26,7 +25,6 @@ function duration(ms: number) {
   );
 }
 function result(id: Game, metric: string, mode: string) {
-  const best = read(key(id, "best", mode), 0);
   if (metric === "wins") {
     const { win, draw, loss } = read(key(id, "results", mode), {
       win: 0,
@@ -40,6 +38,7 @@ function result(id: Game, metric: string, mode: string) {
       ? `${win} 胜 ${draw} 平 ${loss} 负 · 胜率 ${Math.round((win * 100) / all)}%`
       : "暂无对局";
   }
+  const best = read(key(id, "best", mode), 0);
   if (!best) return "暂无纪录";
   if (metric === "levels") return "已通关 " + best + " 关";
   if (metric === "time") return "最快 " + formatTime(best);
@@ -75,12 +74,13 @@ function entry(g: (typeof rows)[number]) {
       return `<a class="record" href="${link}"><div><strong>${label} ${result(g.id, metricFor(g, mode), mode)}</strong><small>${rounds} 局 · ${duration(totals(m))}</small></div><span class="${hasRun ? "resume" : ""}">${hasRun ? "继续" : "开玩"} ↗</span></a>`;
     })
     .join("");
-  return `<section class="gameRow"><div class="label"><img src="${root}${g.art}.svg" alt=""><h3>${g.title}</h3></div><div>${modes}</div></section>`;
+  return `<section class="gameRow"><div class="label"><img loading="lazy" decoding="async" src="${root}${g.art}.svg" alt=""><h3>${g.title}</h3></div><div>${modes}</div></section>`;
 }
 $("main").insertAdjacentHTML(
   "beforeend",
   `
 <div class="pageTitle"><h1>我的战绩</h1><button id="backup">备份与恢复</button></div>
+<p id="backupError" role="alert"></p>
 <div class="summary">
  <section class="passport"><img src="${root}cat.svg" alt=""><p>累计游玩</p><strong id="totalTime">${duration(ms)}</strong>
  <div class="figures"><div>已完成<b id="rounds">${rounds} 局</b></div><div>连续游玩<b>${streak} 天</b></div><div>玩得最久<b>${ms ? most.title : "—"}</b></div></div></section>
@@ -110,7 +110,31 @@ focusDay(6);
 document
   .querySelectorAll<HTMLButtonElement>(".week button")
   .forEach((b, i) => (b.onclick = () => focusDay(i)));
-mountBackup();
+const backup = $<HTMLButtonElement>("#backup");
+async function openBackup() {
+  $("#backupError").textContent = "";
+  backup.disabled = true;
+  backup.textContent = "正在加载…";
+  let panel;
+  try {
+    panel = await import("./backup-panel");
+  } catch {
+    $("#backupError").textContent = "备份工具加载失败，请刷新页面后重试。";
+    return;
+  } finally {
+    backup.disabled = false;
+    backup.textContent = "备份与恢复";
+  }
+  const open = panel.mountBackup();
+  backup.onclick = open;
+  open();
+}
+backup.onclick = openBackup;
+if (history.state?.restored) void openBackup();
+window.addEventListener("storage", (e) => {
+  if (!document.querySelector("#manage[open]") && e.key?.startsWith(prefix))
+    location.reload();
+});
 window.onpageshow = (e) => {
   if (e.persisted) location.reload();
 };

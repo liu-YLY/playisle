@@ -29,3 +29,10 @@
 | 页面交互或路径变化 | 按 [README](../README.md#测试) 分别运行两套预览及 [浏览器回归](../tests/e2e/check.cjs)，检查触屏、桌面和资源请求。 |
 
 执行 `npm run check` 可运行静态检查与 Node 测试。新增测试文件放在 `tests/<分组>/*.test.mjs`。浏览器场景通过 `tests/e2e/check.cjs` 调用，测试产生的截图写入仓库根目录的 `qa/`，不纳入版本控制。
+
+## 交互和性能回归
+
+- 暂停、继续、重开和结算由 `shared/ui/game.ts` 协调。放弃进度前调用 `confirmSwitch`，保留取消操作和键盘焦点。棋类使用 `platform/computer-turn.ts`，在暂停、离开或重开时取消任务，避免旧回合写入新局。
+- 战绩页首次打开备份弹窗时才加载 `backup-panel.ts` 及游戏校验依赖。恢复后刷新页面时依据 `history.state.restored` 自动打开，保留立即撤回入口。
+- 减少动画优先遵循设备的系统设置。浏览器偏好 `arcade:v1:reduceMotion` 独立于备份，导入和撤回不改变当前设备上的选择。
+- 在相同浏览器、生产构建和测试数据下运行 `npm run test:performance`。脚本仅在隔离的测试上下文中统计资源、DOM 变化与存档写入。用 `PLAYISLE_URL` 切换预览地址，避免把开发服务器的模块数量同生产构建比较。

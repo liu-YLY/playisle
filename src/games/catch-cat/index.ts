@@ -1,4 +1,5 @@
 import { progressRules } from "../../platform/storage/progress";
+import { reducedMotion } from "../../shared/ui/motion";
 import { page } from "../../shared/ui/game";
 import { $, key, read, root, tone } from "../../shared/ui/base";
 import { type CatState, newCat, trap } from "./rules.ts";
@@ -71,20 +72,23 @@ function move(n: number) {
   tone(result.outcome === "win");
   locked = true;
   const active = run;
-  setTimeout(() => {
-    locked = false;
-    if (run !== active) return;
-    if (result.outcome === "win")
-      ui.end(
-        "围住啦！",
-        `只用了 ${run.current.steps} 步，小猫已经没有出路了。`,
-      );
-    if (result.outcome === "loss")
-      ui.end(
-        "小猫溜走了",
-        `走了 ${run.current.steps} 步。试试提前堵住远处的出口吧。`,
-      );
-  }, 185);
+  setTimeout(
+    () => {
+      locked = false;
+      if (run !== active) return;
+      if (result.outcome === "win")
+        ui.end(
+          "围住啦！",
+          `只用了 ${run.current.steps} 步，小猫已经没有出路了。`,
+        );
+      if (result.outcome === "loss")
+        ui.end(
+          "小猫溜走了",
+          `走了 ${run.current.steps} 步。试试提前堵住远处的出口吧。`,
+        );
+    },
+    reducedMotion() ? 0 : 185,
+  );
 }
 undo.onclick = () => {
   if (!locked && run.previous) {

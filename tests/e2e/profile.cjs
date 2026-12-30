@@ -7,6 +7,15 @@ module.exports = async function profile({ p, url, width, click, text, snap }) {
   await p.waitForSelector("#rounds");
   assert.equal(p.url(), url + "stats/");
   assert.equal(await text("#rounds"), "10 局");
+  assert.equal(await p.locator("#manage").count(), 0);
+  assert.equal(
+    await p.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .some((r) => r.name.includes("/backup-panel-")),
+    ),
+    false,
+  );
   await snap("profile");
   await click("#backup");
   const download = p.waitForEvent("download");
@@ -75,6 +84,8 @@ module.exports = async function profile({ p, url, width, click, text, snap }) {
     await other.goto(url + "play/fifteen/");
     await other.click("dialog button:first-child");
   }
+  await p.waitForSelector("#manage[open]");
+  assert.equal(await p.locator("#manage").count(), 1);
   const original = await data();
   await upload(contents);
   await p.waitForSelector("#apply");

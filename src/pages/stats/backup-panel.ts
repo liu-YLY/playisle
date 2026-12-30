@@ -2,7 +2,6 @@ import { $ } from "../../shared/ui/base";
 import { isProgress } from "../../platform/storage/progress";
 import { slots } from "../../platform/library";
 import { catalog } from "../../platform/catalog";
-import { prefix } from "../../platform/storage/local";
 import { dateKey } from "../../platform/statistics";
 import {
   type Backup,
@@ -42,10 +41,6 @@ export function mountBackup() {
       $("#undo").hidden = true;
     }
   }
-  $("#backup").onclick = () => {
-    actions();
-    modal.showModal();
-  };
   $("#close").onclick = () => modal.close();
   $("#cancel").onclick = actions;
   function showError(e: unknown) {
@@ -133,15 +128,13 @@ export function mountBackup() {
       showError(e);
     }
   };
-  if (history.state?.restored) {
+  return function open() {
     actions();
     modal.showModal();
-    message.textContent =
-      "存档已恢复。可以关闭窗口查看战绩，或恢复上一次备份。";
-    history.replaceState(null, "", location.pathname);
-  }
-
-  window.addEventListener("storage", (e) => {
-    if (!modal.open && e.key?.startsWith(prefix)) location.reload();
-  });
+    if (history.state?.restored) {
+      message.textContent =
+        "存档已恢复。可以关闭窗口查看战绩，或恢复上一次备份。";
+      history.replaceState(null, "", location.pathname);
+    }
+  };
 }

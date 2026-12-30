@@ -32,15 +32,18 @@ const canvas = $<HTMLCanvasElement>("canvas"),
   btn = $("#fly"),
   count = $("#count");
 ctx.scale(2, 2);
-function setLabel(selector: string, text: string) {
-  const el = $(selector);
+const wave = $("#wave"),
+  gear = $("#gear"),
+  lifeLabel = $("#life"),
+  score = $("#score");
+function setLabel(el: HTMLElement, text: string) {
   if (el.textContent !== text) el.textContent = text;
 }
 function paint() {
   draw(ctx, s);
-  setLabel("#wave", "第 " + s.wave + " / 5 波");
+  setLabel(wave, "第 " + s.wave + " / 5 波");
   setLabel(
-    "#gear",
+    gear,
     (s.shield ? "护盾 " : "") +
       (s.power
         ? "火力 " + Math.ceil(s.power / 60) + "s"
@@ -48,11 +51,12 @@ function paint() {
           ? "首领战"
           : ""),
   );
-  setLabel("#life", "♥ ".repeat(s.lives));
-  setLabel("#score", String(s.score));
-  btn.hidden = running || s.done;
-  count.hidden = countdown <= 0;
-  if (countdown > 0) setLabel("#count", String(Math.ceil(countdown)));
+  setLabel(lifeLabel, "♥ ".repeat(s.lives));
+  setLabel(score, String(s.score));
+  if (btn.hidden !== (running || s.done)) btn.hidden = running || s.done;
+  const hideCount = countdown <= 0;
+  if (count.hidden !== hideCount) count.hidden = hideCount;
+  if (countdown > 0) setLabel(count, String(Math.ceil(countdown)));
 }
 function suspend() {
   cancelAnimationFrame(frame);
