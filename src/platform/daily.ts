@@ -1,5 +1,5 @@
 import { dateKey } from "./statistics.ts";
-import { key, read, write } from "./storage.ts";
+import { key, read, write } from "./storage/local.ts";
 export function dailySeed(date: string) {
   return Number(date.replaceAll("-", ""));
 }

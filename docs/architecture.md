@@ -1,0 +1,31 @@
+# 小玩岛模块分工
+
+小玩岛使用 Vite 多页面构建。对外路径由 HTML 入口决定，源码按职责组织。根路径和 GitHub Pages 的 `/playisle/` 共用同一份游戏逻辑。
+
+| 修改目标 | 入口 | 约定 |
+| --- | --- | --- |
+| 游戏列表和模式 | [platform/catalog.ts](../src/platform/catalog.ts) | 大厅、构建入口、统计和存档共用。保持目录轻量，避免在这里引入游戏代码。 |
+| 玩法与交互 | [games](../src/games/) 下对应游戏 | `rules.ts` 处理局面和胜负，`index.ts` 绑定输入和渲染，`style.css` 维护样式，`storage.ts` 校验旧局面。AI、关卡和题库按需独立。 |
+| 大厅、战绩、关于页 | [pages](../src/pages/) | 每页通过自己的 `index.ts` 启动。备份弹窗位于战绩页。 |
+| 暂停、续玩与结算 | [shared/ui/game.ts](../src/shared/ui/game.ts) | 游戏用 `page` 注册暂停与恢复回调，首次有效操作调用 `start`，结算时清除进行中的局面并结束统计。 |
+| 复用交互 | [shared](../src/shared/) | 键盘快捷键过滤在 `input`，音效在 `audio`，模式栏和选关在 `ui`，公共样式在 `styles`。 |
+| 每日题和战绩 | [platform](../src/platform/) | `daily.ts` 管理日期与挑战完成状态，`statistics.ts` 管理时长和局数，`library.ts` 组合最近游玩与续玩列表。 |
+
+## 存档兼容
+
+1. [local.ts](../src/platform/storage/local.ts) 管理本地读写、跨标签页冲突和恢复版本。沿用 `arcade:v1:` 前缀，局面示例为 `arcade:v1:snake:classic:run`。移动文件时保持游戏 ID、模式 ID、默认难度和存储键不变。
+2. [progress.ts](../src/platform/storage/progress.ts) 决定哪些旧局面算作已开始。旧版可能在第一次绘制时就写入初始棋盘。调整保存时机要同时检查大厅可见性。
+3. 每款游戏实现 [GameStorage](../src/platform/storage/validation.ts)，在[游戏存档注册表](../src/games/storage.ts)中按 ID 登记。TypeScript 会检查是否漏掉目录中的游戏。`run` 接收局面、模式和整份数据，后者用于核对关卡解锁进度。按需声明 `records`、`stageCount` 和 `bestTime`。
+4. [schema.ts](../src/platform/storage/schema.ts) 为各模式登记进度、纪录、统计和其他允许导入的键。新增存储类型时，同时补充合法备份和损坏备份用例。
+5. [backup.ts](../src/platform/storage/backup.ts) 管理格式版本 1 的解析、快照、恢复与撤回。恢复前重新比对预览时的本地数据，写入失败时回滚。不要在单款游戏里直接执行整份备份替换。
+
+## 验证改动
+
+| 场景 | 验证方法 |
+| --- | --- |
+| 规则变化 | 在 [tests/games](../tests/games/) 下按游戏 ID 查找测试，覆盖能改变结果的边界。 |
+| 读写或统计变化 | 检查 [tests/platform](../tests/platform/) 和 [tests/compatibility](../tests/compatibility/)，对比恢复后的数据和撤回前的快照。 |
+| 新增历史样本 | 在 [tests/fixtures](../tests/fixtures/) 添加独立测试数据，固定旧样本。V1.4-C 样本由历史提交 `a47c7a5` 的备份模块和模拟局面生成，包含 61 个模式。 |
+| 页面交互或路径变化 | 按 [README](../README.md#测试) 分别运行两套预览及 [浏览器回归](../tests/e2e/check.cjs)，检查触屏、桌面和资源请求。 |
+
+执行 `npm run check` 可运行静态检查与 Node 测试。新增测试文件放在 `tests/<分组>/*.test.mjs`。浏览器场景通过 `tests/e2e/check.cjs` 调用，测试产生的截图写入仓库根目录的 `qa/`，不纳入版本控制。

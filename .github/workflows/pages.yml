@@ -38,7 +38,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm run check
       - run: npm run ${{ matrix.build }}
       - if: matrix.target == 'cloudflare'
         run: npm run cf:check

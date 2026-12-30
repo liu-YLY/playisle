@@ -1,0 +1,34 @@
+import "../styles/base.css";
+import { tone } from "../audio/tone";
+import { read, write } from "../../platform/storage/local";
+export { tone };
+export { read, write, key } from "../../platform/storage/local";
+
+export const root = import.meta.env.BASE_URL;
+export const $ = <T extends HTMLElement = HTMLElement>(s: string) =>
+  document.querySelector<T>(s)!;
+export function header(back = false) {
+  $("main").innerHTML =
+    `<header><a class="logo" href="${root}"><img src="${root}logo.svg" alt="">小玩岛</a><div class="tools">` +
+    (back ? `<a href="${root}" class="homeLink">← 大厅</a>` : "") +
+    '<button id="sound"></button><button id="theme"></button></div></header>';
+  let dark = read("dark", false),
+    muted = read("muted", false);
+  function paint() {
+    document.documentElement.classList.toggle("dark", dark);
+    $("#theme").textContent = dark ? "☀ 浅色" : "☾ 深色";
+    $("#sound").textContent = muted ? "音效关" : "音效开";
+  }
+  $("#theme").onclick = () => {
+    dark = !dark;
+    write("dark", dark);
+    paint();
+  };
+  $("#sound").onclick = () => {
+    muted = !muted;
+    write("muted", muted);
+    paint();
+    tone();
+  };
+  paint();
+}

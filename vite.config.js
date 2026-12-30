@@ -1,4 +1,4 @@
-import { catalog } from "./src/catalog.ts";
+import { catalog } from "./src/platform/catalog.ts";
 export default ({ mode }) => ({
   base: mode === "pages" ? "/playisle/" : "/",
   appType: "mpa",
