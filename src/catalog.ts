@@ -9,6 +9,22 @@ export const catalog = [
     metric: "moves",
   },
   {
+    id: "bubbles",
+    title: "彩虹泡泡",
+    art: "bubbles",
+    category: "街机",
+    color: "sky",
+    metric: "points",
+  },
+  {
+    id: "sokoban",
+    title: "推箱子",
+    art: "sokoban",
+    category: "益智",
+    color: "apricot",
+    metric: "levels",
+  },
+  {
     id: "gomoku",
     category: "棋类",
     title: "五子棋",

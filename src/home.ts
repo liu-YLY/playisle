@@ -14,17 +14,19 @@ function card(game: (typeof catalog)[number], index: number) {
   const best = read(key(id, "best", mode), 0);
   const saved = hasRun(id, mode);
   const record =
-    metric === "pairs"
-      ? "最少 " + best + " 次"
-      : metric === "wins"
-        ? (mode === "local" ? "黑棋 " : modeName(id, mode) + " 赢了 ") +
-          best +
-          " 局"
-        : metric === "time"
-          ? modeName(id, mode) + " " + formatTime(best)
-          : metric === "moves"
-            ? "最少 " + best + " 步"
-            : "最高 " + best + " 分";
+    metric === "levels"
+      ? "通关 " + best + " 关"
+      : metric === "pairs"
+        ? "最少 " + best + " 次"
+        : metric === "wins"
+          ? (mode === "local" ? "黑棋 " : modeName(id, mode) + " 赢了 ") +
+            best +
+            " 局"
+          : metric === "time"
+            ? modeName(id, mode) + " " + formatTime(best)
+            : metric === "moves"
+              ? "最少 " + best + " 步"
+              : "最高 " + best + " 分";
   const tag = saved ? "继续游戏" : index === 0 ? "★ 本期推荐" : "";
   return `<a class="card ${color}" href="${root}play/${id}/">${tag ? '<span class="tag">' + tag + "</span>" : ""}
  <img src="${root}${art}.svg" alt=""><div><h2>${title}</h2>${best ? "<p>" + record + "</p>" : index === 0 ? "<p>堵住出路，别让小猫溜走！</p>" : ""}</div><b>↗</b></a>`;

@@ -1,3 +1,5 @@
+import { levels, replay, won } from "../sokoban/rules.ts";
+import { validBoard } from "../bubbles/rules.ts";
 import { validMoves } from "../gomoku/rules.ts";
 import { catalog, gameModes, type Game } from "../catalog.ts";
 import { key, prefix, revisionKey } from "./storage.ts";
@@ -102,6 +104,28 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
     [d.x, d.y, d.bar, d.vx, d.vy].every(
       (n) => numeric(n) && Math.abs(n) < 1000,
     ),
+  sokoban(d) {
+    if (!index(d.level, levels.length) || typeof d.path !== "string")
+      return false;
+    const board = replay(d.level as number, d.path);
+    return !!board && !won(board);
+  },
+  bubbles(d) {
+    const grid = d.grid;
+    return (
+      Array.isArray(grid) &&
+      grid.length <= 120 &&
+      grid.length % 10 === 0 &&
+      grid.every((n) => index(n, 6)) &&
+      index(d.offset, 2) &&
+      validBoard(grid, d.offset as number) &&
+      [d.current, d.next].every((c) => grid.includes(c) && c !== 0) &&
+      count(d.score) &&
+      count(d.shots) &&
+      count(d.combo) &&
+      d.combo <= d.shots
+    );
+  },
   gomoku: (d) => validMoves(d.moves),
   sudoku(d) {
     const digit = (n: unknown) => index(n, 10);
@@ -142,6 +166,21 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
   },
 };
 const checks = new Map<string, (v: unknown) => boolean>([
+  [
+    key("sokoban", "records"),
+    (v) =>
+      record(v) &&
+      Object.entries(v).every(
+        ([k, r]) =>
+          String(+k) === k &&
+          index(+k, levels.length) &&
+          record(r) &&
+          count(r.steps) &&
+          count(r.pushes) &&
+          r.steps >= r.pushes &&
+          r.pushes > 0,
+      ),
+  ],
   ["dark", bool],
   ["muted", bool],
   ["recent", (v) => catalog.some((g) => g.id === v)],
