@@ -9,6 +9,15 @@ export const catalog = [
     metric: "moves",
   },
   {
+    id: "match3",
+    title: "缤纷三消",
+    art: "match3",
+    category: "益智",
+    color: "sherbet",
+    metric: "points",
+    metrics: { stages: "levels" },
+  },
+  {
     id: "linkup",
     title: "海岛连连看",
     category: "益智",
@@ -122,6 +131,12 @@ export const catalog = [
   },
 ] as const;
 export type Game = (typeof catalog)[number]["id"];
+type Entry = (typeof catalog)[number];
+export function metricFor(game: Entry, mode = "classic"): Entry["metric"] {
+  const overrides: Record<string, Entry["metric"]> =
+    "metrics" in game ? game.metrics : {};
+  return overrides[mode] ?? game.metric;
+}
 export function formatTime(seconds: number) {
   return [Math.floor(seconds / 60), seconds % 60]
     .map((v) => String(v).padStart(2, "0"))
@@ -154,6 +169,7 @@ export const modeLabels: Partial<Record<Game, Record<string, string>>> = {
   },
   "connect-four": aiLevels,
   reversi: { ...aiLevels, casual: "休闲", local: "双人" },
+  match3: { classic: "30 步冲分", stages: "目标闯关" },
   memory: {
     easy: "入门 4×3",
     classic: "经典 4×4",

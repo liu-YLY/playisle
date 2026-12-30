@@ -19,7 +19,7 @@ export function modeBar(
   bar.className = "modeBar";
   const label = document.createElement("label");
   label.textContent =
-    id === "memory"
+    id === "memory" || id === "match3"
       ? "玩法"
       : id === "nonogram" || id === "linkup"
         ? "规格"

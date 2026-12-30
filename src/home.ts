@@ -9,6 +9,7 @@ import { library, gamePath, type Slot } from "./platform/library";
 import { root, header, read, write, key, $ } from "./base";
 import {
   catalog,
+  metricFor,
   modeName,
   defaultMode,
   formatTime,
@@ -22,8 +23,9 @@ function card(
   progress: Slot[],
   selected?: string,
 ) {
-  const { id, title, art, color, metric } = game;
+  const { id, title, art, color } = game;
   const mode = selected ?? read<string>(id + ":mode", defaultMode(id));
+  const metric = metricFor(game, mode);
   const best = read(key(id, "best", mode), 0);
   const saved = progress.some((s) => s.game.id === id && s.mode === mode);
   const record =
@@ -49,7 +51,7 @@ function card(
 function shortcut({ game, mode, slot }: Slot) {
   const { title, id, art, color } = game;
   const label =
-    id === "sokoban"
+    metricFor(game, mode) === "levels"
       ? "第 " + (read(slot, { level: 0 }).level + 1) + " 关"
       : modeName(id, mode);
   return `<a href="${root}${gamePath(id, mode)}"><span class="${color}"><img alt="" src="${root}${art}.svg"></span><strong>${title}</strong>${label ? "<small>" + label + "</small>" : ""}<b aria-hidden="true">▶</b></a>`;

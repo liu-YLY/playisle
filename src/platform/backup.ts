@@ -1,3 +1,4 @@
+import { matches, moves, stages } from "../match3/rules.ts";
 import { layouts } from "../memory/rules.ts";
 import { validCells } from "../linkup/rules.ts";
 import { stuck } from "../2048/rules.ts";
@@ -9,7 +10,7 @@ import { slots } from "./library.ts";
 import { levels, replay, won } from "../sokoban/rules.ts";
 import { validBoard } from "../bubbles/rules.ts";
 import { validMoves } from "../gomoku/rules.ts";
-import { catalog, gameModes, type Game } from "../catalog.ts";
+import { catalog, metricFor, gameModes, type Game } from "../catalog.ts";
 import { key, prefix, revisionKey } from "./storage.ts";
 
 type Data = Record<string, unknown>;
@@ -47,7 +48,7 @@ function cat(v: unknown) {
   );
 }
 // Validate only at the import boundary. Existing V1.0 storage needs no migration.
-const runs: Record<Game, (d: Data, mode: string) => boolean> = {
+const runs: Record<Game, (d: Data, mode: string, data: Data) => boolean> = {
   "catch-cat": (d) =>
     cat(d.current) && (d.previous === undefined || cat(d.previous)),
   "2048": (d) =>
@@ -87,6 +88,35 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
     d.tiles.length === 16 &&
     count(d.steps) &&
     millis(d.ms),
+  match3(d, mode, data) {
+    const { level, cells, left, score, seed } = d;
+    if (
+      typeof level !== "number" ||
+      (mode === "classic" ? level !== -1 : !index(level, stages.length)) ||
+      !count(left)
+    )
+      return false;
+    const stage = stages[level];
+    if (stage) {
+      const cleared = data[key("match3", "best", "stages")] ?? 0;
+      if (!count(cleared) || level > cleared) return false;
+    }
+    const used = (stage?.moves ?? 30) - left;
+    return (
+      left > 0 &&
+      used > 0 &&
+      count(score) &&
+      score >= used * 30 &&
+      score % 10 === 0 &&
+      (!stage || score < stage.target) &&
+      index(seed, 4294967296) &&
+      Array.isArray(cells) &&
+      cells.length === 64 &&
+      cells.every((x) => index(x, 6)) &&
+      !matches(cells).length &&
+      moves(cells, true).length > 0
+    );
+  },
   memory(d, mode) {
     const { deck, matched } = d;
     const { cols, rows, group, limit } = layouts[mode];
@@ -217,7 +247,7 @@ function uniqueList(allowed: string[]) {
     new Set(v).size === v.length &&
     v.every((item) => allowed.includes(item));
 }
-const checks = new Map<string, (v: unknown) => boolean>([
+const checks = new Map<string, (v: unknown, data: Data) => boolean>([
   [
     key("sokoban", "records"),
     (v) =>
@@ -264,20 +294,29 @@ for (const game of challenges)
       v.seconds > 0 &&
       bool(v.assisted),
   );
-for (const { id, metric } of catalog) {
+for (const game of catalog) {
+  const { id } = game;
   const modes = gameModes(id);
   if (modes.length > 1)
     checks.set(id + ":mode", (v) => typeof v === "string" && modes.includes(v));
   for (const mode of modes) {
     if (id === "memory") checks.set(key(id, "bestTime", mode), millis);
-    if (metric === "wins")
+    if (metricFor(game, mode) === "wins")
       checks.set(
         key(id, "results", mode),
         (v) => record(v) && count(v.win) && count(v.draw) && count(v.loss),
       );
 
-    checks.set(key(id, "run", mode), (v) => record(v) && runs[id](v, mode));
-    checks.set(key(id, "best", mode), count);
+    checks.set(
+      key(id, "run", mode),
+      (v, data) => record(v) && runs[id](v, mode, data),
+    );
+    checks.set(
+      key(id, "best", mode),
+      id === "match3" && mode === "stages"
+        ? (v) => count(v) && v <= stages.length
+        : count,
+    );
     checks.set(
       key(id, "stats", mode),
       (v) =>
@@ -305,7 +344,7 @@ function validate(b: unknown): asserts b is Backup {
   )
     throw Error("请选择小玩岛导出的 JSON 备份，当前仅支持格式版本 1。");
   for (const [k, v] of Object.entries(b.data)) {
-    if (!checks.get(k)?.(v))
+    if (!checks.get(k)?.(v, b.data))
       throw Error("文件含有无法识别或损坏的存档，请检查文件和版本。");
   }
 }

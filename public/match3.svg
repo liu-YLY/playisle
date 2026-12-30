@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150" stroke="#241e37" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<g transform="rotate(-10 110 75)">
+<rect x="16" y="48" width="188" height="74" rx="18" fill="#352f56"/>
+<rect x="16" y="42" width="188" height="74" rx="18" fill="#514479"/>
+<g id="gem"><path fill="#4aceff" d="M25 72 37 56H62L74 72 50 101Z"/><path fill="#237bd8" d="M25 72H74L50 101Z"/><path fill="#99f4ff" stroke-width="3" d="M43 72 50 56 58 72 50 101Z"/></g>
+<use href="#gem" x="60"/><use href="#gem" x="120"/>
+</g>
+<path fill="#ffde54" d="m52 5 6 16 17 5-17 5-6 16-5-16-17-5 17-5Z"/>
+<path fill="#fff3c4" d="m170 105 6 16 17 4-17 6-6 15-6-15-16-6 16-4Z"/>
+<path d="m94 25-7-12m23 9 3-16m13 18 12-12" fill="none"/>
+</svg>

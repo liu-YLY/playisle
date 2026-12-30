@@ -237,3 +237,32 @@ test("memory backups preserve complete triples and reject mismatched boards or s
     }),
   );
 });
+import { start as matchStart, play as matchPlay } from "../src/match3/rules.ts";
+test("match3 imports stable saves per mode, undo restores pre-match3 keys", () => {
+  const storage = store(legacy),
+    old = snapshot(storage);
+  const level = matchPlay(matchStart(0), 19, 20).run;
+  const data = {
+    ...old.data,
+    "match3:classic:run": { ...level, level: -1, left: 29 },
+    "match3:stages:run": level,
+    "match3:mode": "stages",
+  };
+  const parse = (run) =>
+    parseBackup(
+      JSON.stringify({ ...old, data: { ...data, "match3:stages:run": run } }),
+    );
+  restore(storage, parse(level), old);
+  assert.deepEqual(snapshot(storage).data, data);
+  restore(storage, previousBackup(storage), snapshot(storage));
+  assert.deepEqual(snapshot(storage).data, old.data);
+  for (const change of [
+    { cells: Array(64).fill(2) },
+    { left: 0 },
+    { level: 1 },
+    { score: 500 },
+    { seed: -1 },
+  ]) {
+    assert.throws(() => parse({ ...level, ...change }));
+  }
+});
