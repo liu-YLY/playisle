@@ -25,7 +25,7 @@ export function modeBar(
   practice = false,
 ) {
   const bar = document.createElement("div");
-  bar.className = "modeBar";
+  bar.className = "modeBar gameModes";
   const label = document.createElement("label");
   label.textContent = gameDetails(id).modeLabel ?? "玩法";
   const select = document.createElement("select");
@@ -42,6 +42,7 @@ export function modeBar(
   const position = options.indexOf(current);
   function arrow(n: number) {
     const button = document.createElement("button");
+    button.className = "modeStep";
     button.textContent = n < 0 ? "‹" : "›";
     button.setAttribute("aria-label", n < 0 ? "上一档" : "下一档");
     button.disabled = !options[position + n];

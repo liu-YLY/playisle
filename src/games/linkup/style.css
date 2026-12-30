@@ -148,3 +148,21 @@
     display: none;
   }
 }
+@media (max-width: 700px) and (max-height: 720px) {
+  .linkup #board.tall {
+    --surrounding-height: 225px;
+    --available-height: max(220px, calc(100dvh - var(--surrounding-height)));
+    width: min(
+      100%,
+      calc(var(--available-height) * (var(--cols) + 1) / (var(--rows) + 1))
+    );
+    margin-inline: auto;
+  }
+  .linkup .bonus ~ #board.tall {
+    --surrounding-height: 270px;
+  }
+  .linkup .linkBar button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

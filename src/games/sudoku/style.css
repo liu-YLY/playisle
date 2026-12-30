@@ -126,3 +126,17 @@
     width: min(100%, 500px, max(350px, calc(100dvh - 475px)));
   }
 }
+@media (max-width: 700px) and (max-height: 720px) {
+  .sudoku .digits {
+    margin: 7px 0 4px;
+  }
+  .sudoku .digits button {
+    height: 44px;
+  }
+  .sudoku .gameActions {
+    margin-bottom: 7px;
+  }
+  .sudoku .progress {
+    margin-bottom: 4px;
+  }
+}

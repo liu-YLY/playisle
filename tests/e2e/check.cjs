@@ -3,7 +3,9 @@ const assert = require("node:assert/strict");
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH });
   const errors = [];
+  const url = process.env.PLAYISLE_URL || "http://127.0.0.1:4173/";
   try {
+    await require("./mobile-layout.cjs")({ browser: b, url });
     for (const width of [1280, 390, 320]) {
       let mobile = width < 700;
       const context = await b.newContext({
@@ -17,8 +19,7 @@ const assert = require("node:assert/strict");
         if (r.status() >= 400) errors.push(r.url());
       });
       p.setDefaultTimeout(3000);
-      const url = process.env.PLAYISLE_URL || "http://127.0.0.1:4173/",
-        go = (path = "") => p.goto(url + path),
+      const go = (path = "") => p.goto(url + path),
         click = async (s) => p.locator(s)[mobile ? "tap" : "click"](),
         snap = async (n) => {
           assert.equal(

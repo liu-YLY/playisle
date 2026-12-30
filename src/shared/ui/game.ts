@@ -71,6 +71,11 @@ export function page(
     stats?.start();
   }
   header(true);
+  const pauseLabel = 'aria-keyshortcuts="P" title="暂停或继续 (P)"';
+  $(".tools").insertAdjacentHTML(
+    "beforeend",
+    `<button class="compactPause" ${pauseLabel}>暂停</button>`,
+  );
   let best = options.practice ? 0 : read(storageKey("best"), 0);
   $("main").insertAdjacentHTML(
     "beforeend",
@@ -78,12 +83,13 @@ export function page(
  <section class="intro"><h1>${title}</h1><div class="stats"><div>${labels[0]}<strong id="score">0</strong></div><div>${labels[1]}<strong id="best">${best ? value(best) : "—"}</strong></div></div></section>
  <section id="board" aria-label="${title}棋盘"></section>
  <p id="tip" role="status">${tip}</p>
- <div class="controls"><button id="pause" aria-keyshortcuts="P" title="暂停或继续 (P)">暂停</button><button id="restart">新开一局</button><button id="help">规则</button><button id="full">全屏</button></div>
+ <div class="controls"><button id="pause" ${pauseLabel}>暂停</button><button id="restart">新开一局</button><button id="help">规则</button><button id="full">全屏</button></div>
  <dialog aria-labelledby="promptTitle" aria-describedby="promptBody">
  <span class="gameLabel"></span><h2 id="promptTitle"></h2><p id="promptBody"></p>
  <div class="pauseSettings" hidden>
  <label><input id="pauseAudio" type="checkbox">音效</label>
  <label><input id="motion" type="checkbox">减少动画</label>
+ <label><input id="focusPlay" type="checkbox">专注模式</label>
  </div>
  <div class="choices"></div></dialog></div>`,
   );
@@ -91,6 +97,9 @@ export function page(
   const audio = $<HTMLInputElement>("#pauseAudio");
   audio.onchange = () => $("#sound").click();
   motionControl($<HTMLInputElement>("#motion"));
+  const focusPlay = $<HTMLInputElement>("#focusPlay");
+  focusPlay.onchange = () =>
+    document.body.classList.toggle("focusPlay", focusPlay.checked);
   const gameLabel = [
     title,
     options.practice ? "练习" : modeName(id, options.mode ?? "classic"),
@@ -174,6 +183,7 @@ export function page(
     else if (dialog.dataset.kind === "pause") close();
   });
   $("#pause").onclick = pause;
+  $(".compactPause").onclick = pause;
   function confirmSwitch(title: string, message: string, apply: () => void) {
     ask(title, message, { 切换: apply, 取消: close }, close, "confirm");
   }
