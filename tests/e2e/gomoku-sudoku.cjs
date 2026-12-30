@@ -38,6 +38,25 @@ module.exports = async ({ p, click, text, snap, url, resume }) => {
   await click(dot(112));
   await p.waitForSelector("#board .white", { timeout: 12000 });
   assert.equal(await text("#score"), "2");
+  // Resume an official fourth-dan game with a fake black winning point.
+  await p.evaluate(() =>
+    localStorage.setItem(
+      "arcade:v1:gomoku:dan4:run",
+      JSON.stringify({
+        moves: [109, 79, 110, 80, 111, 81, 113, 142, 114],
+        restricted: true,
+      }),
+    ),
+  );
+  await p.reload();
+  await resume();
+  await p.waitForFunction(
+    () => document.querySelector("#score")?.textContent === "10",
+  );
+  assert.equal(
+    await p.locator(`${dot(78)} .white.last, ${dot(82)} .white.last`).count(),
+    1,
+  );
   await p.selectOption(".modeBar select", "local");
   await p.waitForURL("**/?mode=local");
   for (const i of [110, 96, 111, 112, 125, 98, 140, 80, 155, 109])

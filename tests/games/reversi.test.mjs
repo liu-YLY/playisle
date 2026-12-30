@@ -64,11 +64,27 @@ test("All seven strategies make legal moves and expert resolves a fixed endgame"
   const levels = gameModes("reversi").filter((m) => m !== "local");
   assert.deepEqual(
     levels.slice(2).map((m) => depths[m]),
-    [1, 2, 3, 4, 5],
+    [1, 2, 3, 4, 8],
   );
   for (const mode of levels)
     assert.ok(s.options.map((m) => m.at).includes(choose(s, mode)));
   assert.equal(choose(s, "expert"), 62);
+});
+test("Expert finds endgame wins and searches correctly when the opponent passes", () => {
+  const win = replay(games.expertWin).at(-1);
+  // The old search took corner 0 and could lose by six. Move 26 wins by 16.
+  assert.equal(choose(win, "expert"), 26);
+
+  const state = replay(games.expertPass).at(-1);
+  // Keeping the move at 31 wins by 34 instead of the old corner move's 20.
+  const at = choose(state, "expert");
+  assert.equal(at, 31);
+  const next = play(
+    state,
+    state.options.find((move) => move.at === at),
+  );
+  assert.equal(next.passed, true);
+  assert.equal(next.turn, state.turn);
 });
 test("Backup allows a pending computer turn but rejects illegal and settled games", () => {
   const load = (moves) =>

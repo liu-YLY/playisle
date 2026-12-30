@@ -1,3 +1,4 @@
+import { expertMove } from "./expert";
 import { choose } from "./rules";
 self.onmessage = ({
   data,
@@ -7,5 +8,10 @@ self.onmessage = ({
   second: boolean;
   restricted: boolean;
 }>) => {
-  self.postMessage(choose(data.moves, data.mode, data.second, data.restricted));
+  const { moves, mode, second, restricted } = data;
+  self.postMessage(
+    mode === "dan4"
+      ? expertMove(moves, restricted)
+      : choose(moves, mode, second, restricted),
+  );
 };

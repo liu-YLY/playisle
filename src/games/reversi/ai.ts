@@ -1,10 +1,11 @@
+import { chooseExpert } from "./expert.ts";
 import { legal, play, type Position } from "./rules.ts";
 export const depths: Record<string, number> = {
   casual: 1,
   classic: 2,
   advanced: 3,
   hard: 4,
-  expert: 5,
+  expert: 8,
 };
 // Corner and edge weights in board order.
 // prettier-ignore
@@ -62,6 +63,7 @@ export function search(
   return best;
 }
 export function choose(state: Position, mode: string) {
+  if (mode === "expert") return chooseExpert(state, depths.expert);
   const { options, turn } = state;
   if (mode === "intro")
     return options[Math.floor(Math.random() * options.length)].at;

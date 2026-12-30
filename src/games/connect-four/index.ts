@@ -10,15 +10,7 @@ import {
   type Settings,
 } from "../../shared/ui/board-match";
 import type { ConnectFourReason } from "./analysis";
-import {
-  choose,
-  depths,
-  fresh,
-  fromDrops,
-  play,
-  puzzles,
-  rewind,
-} from "./rules";
+import { choose, fresh, fromDrops, play, puzzles, rewind } from "./rules";
 import "../../shared/ui/coach.css";
 import "./style.css";
 const id = "connect-four";
@@ -159,7 +151,7 @@ function schedule() {
     : run.cells;
   computer.schedule(
     () => {
-      if (depths[mode] < 6) return choose(board, mode);
+      if (mode !== "hard" && mode !== "expert") return choose(board, mode);
       const worker = new Worker(new URL("./ai.worker.ts", import.meta.url), {
         type: "module",
       });

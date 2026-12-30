@@ -1,3 +1,5 @@
+import { chooseExpert } from "./expert.ts";
+
 const order = [3, 2, 4, 1, 5, 0, 6];
 export const lines: number[][] = [];
 for (let i = 0; i < 42; i++) {
@@ -99,9 +101,9 @@ export const depths: Record<string, number> = {
   classic: 4,
   advanced: 5,
   hard: 6,
-  expert: 7,
 };
 export function choose(board: number[], mode: string) {
+  if (mode === "expert") return winner(board) ? -1 : chooseExpert(board);
   return search(board, depths[mode]).col;
 }
 

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { analyze } from "../../src/games/connect-four/analysis.ts";
 import {
+  choose,
   fresh as empty,
   fromDrops,
   landing,
@@ -32,6 +33,7 @@ test("no duplicate move, search blocks immediate threat and preserves board", ()
   const before = s.cells.slice();
   assert.equal(play(s, 3, 1), undefined);
   assert.equal(search(s.cells).col, 3);
+  assert.equal(choose(s.cells, "expert"), 3);
   assert.deepEqual(s.cells, before);
 });
 test("alpha-beta agrees with exhaustive shallow search", () => {
@@ -65,6 +67,23 @@ test("last drop can win instead of drawing", () => {
   assert(!winner(b.cells));
   assert.equal(play(b, 1, 2).outcome, "loss");
   assert.deepEqual(analyze(b.cells, 1), []);
+});
+
+test("Connect Four expert finds the only forced win beyond the old horizon", () => {
+  const drops = [..."32454200666163146655543440233001"].map(Number);
+  // The computer moves first in these positions, so swap the colors as the UI does.
+  for (const mirrored of [false, true]) {
+    const state = fromDrops(mirrored ? drops.map((col) => 6 - col) : drops);
+    const cells = Object.freeze(state.cells.map((n) => (n ? 3 - n : 0)));
+    // The win takes nine plies against best defense.
+    assert.equal(choose(cells, "expert"), mirrored ? 4 : 2);
+  }
+});
+
+test("Connect Four expert preserves a draw when the old horizon chose a loss", () => {
+  const state = fromDrops([..."6413452152166006130555233442543"].map(Number));
+  const move = choose(state.cells, "expert");
+  assert([1, 2].includes(move));
 });
 
 test("A missing computer move cannot fall into a neighboring column", () => {
