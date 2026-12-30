@@ -1,4 +1,6 @@
 import { $, key, read, tone } from "../base";
+import { completeDaily, dailySeed, validDateSeed } from "../platform/daily";
+import { dateKey } from "../platform/statistics";
 import { page } from "../game";
 import { stopwatch } from "../clock";
 import { modeBar, selectMode } from "../modes";
@@ -15,11 +17,18 @@ import {
 import { icon, icons } from "../islands";
 import "./style.css";
 
-const id = "linkup",
-  mode = selectMode(id);
+const id = "linkup";
+const params = new URLSearchParams(location.search),
+  puzzle = Number(params.get("puzzle"));
+const practice =
+  params.get("v") === "1" && Number.isInteger(puzzle) && validDateSeed(puzzle);
+const mode = practice ? "daily" : selectMode(id);
+const daily = mode === "daily";
+const seed = practice ? puzzle : dailySeed(dateKey(new Date()));
 const { cols, rows } = sizes[mode];
-const saved = read<Run | null>(key(id, "run", mode), null);
-let run = saved ?? fresh(mode),
+const existing = read<Run | null>(key(id, "run", mode), null);
+const saved = practice || (daily && existing?.seed !== seed) ? null : existing;
+let run = saved ?? fresh(mode, seed),
   selected = -1,
   finished = false,
   started = !!saved;
@@ -31,6 +40,7 @@ const ui = page(
   restart,
   {
     mode,
+    practice,
     suspend() {
       if (finished) return;
       clock.stop();
@@ -43,7 +53,43 @@ const ui = page(
   },
 );
 const clock = stopwatch($("#score"));
-modeBar(id, mode, ui.board);
+if (!practice) modeBar(id, mode, ui.board);
+if (daily) {
+  ui.board.insertAdjacentHTML(
+    "beforebegin",
+    `<div class="bonus"><span>${practice ? "好友同局 · 练习" : "今日加赛"} #${seed}</span><button id="share">分享同局</button></div>`,
+  );
+  const url = new URL(location.pathname, location.origin);
+  url.searchParams.set("puzzle", String(seed));
+  url.searchParams.set("v", "1");
+  $("#share").onclick = () => {
+    ui.ask(
+      "分享同局",
+      "复制链接发给朋友。双方从同一开局开始，好友练习不记录成绩或存档。",
+      { 返回: () => {} },
+      () => $<HTMLDialogElement>("dialog").close(),
+    );
+    const input = document.createElement("input");
+    input.value = url.href;
+    input.readOnly = true;
+    input.setAttribute("aria-label", "同局链接");
+    $("dialog p").append(input);
+    input.select();
+    const copy = document.createElement("button");
+    copy.textContent = "复制链接";
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(url.href);
+        copy.textContent = "已复制";
+      } catch {
+        input.select();
+        copy.textContent = "请手动复制";
+      }
+    };
+    $(".choices").prepend(copy);
+  };
+  if (practice) $("#best").parentElement!.hidden = true;
+}
 ui.board.insertAdjacentHTML(
   "beforebegin",
   '<div class="linkBar"><strong id="left"></strong><span id="badge"></span><button id="hint">提示</button></div>',
@@ -92,7 +138,7 @@ function clearEffects() {
 }
 function restart() {
   started = finished = false;
-  run = fresh(mode);
+  run = fresh(mode, seed);
   clock.reset();
   clearEffects();
   ui.update(0, null, false);
@@ -144,6 +190,7 @@ function pick(i: number) {
   if (finished) {
     clock.stop();
     const seconds = Math.max(1, Math.ceil(clock.time() / 1000));
+    if (daily && !practice) completeDaily(id, seed, seconds, run.assisted);
     ui.update(seconds, null, !run.assisted);
     $("#left").textContent = "剩余 0 对";
     ui.end(
@@ -152,7 +199,7 @@ function pick(i: number) {
     );
     return;
   }
-  const shuffled = ensureMove(run.cells, cols);
+  const shuffled = ensureMove(run.cells, cols, run);
   save();
   timer = window.setTimeout(() => {
     clearEffects();

@@ -618,6 +618,19 @@ nav button {
   font-size: 14px;
   font-weight: 750;
 }
+@media (max-width: 930px) {
+  .dailyPanel:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .dailyPanel h2,
+  .dailyPanel a.extra {
+    grid-column: span 2;
+  }
+  .dailyPanel a.extra {
+    justify-content: center;
+  }
+}
 .dailyPanel .completed {
   background: #b4efd3;
 }

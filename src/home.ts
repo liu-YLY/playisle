@@ -75,7 +75,14 @@ function dailyPanel(progress: Slot[]) {
       return `<a href="${root}${gamePath(id, "daily")}" data-daily="${id}" class="${done ? "completed" : ""}"><img src="${root}${game.art}.svg" alt=""><strong>${game.title}</strong><span>${status}</span></a>`;
     })
     .join("");
-  return `<section class="dailyPanel" aria-label="今日挑战"><h2>今日挑战 <small>${count}/${challenges.length}</small></h2>${items}</section>`;
+  const bonus = completion("linkup", seed);
+  const label = bonus
+    ? "✓ " + formatTime(bonus.seconds) + (bonus.assisted ? " · 提示" : "")
+    : progress.some((s) => s.game.id === "linkup" && s.mode === "daily")
+      ? "继续"
+      : "选玩";
+  const extra = `<a class="extra ${bonus ? "completed" : ""}" href="${root}${gamePath("linkup", "daily")}" data-daily="linkup"><img src="${root}linkup.svg" alt=""><strong>连连看加赛</strong><span>${label}</span></a>`;
+  return `<section class="dailyPanel" aria-label="今日挑战"><h2>今日挑战 <small>${count}/${challenges.length}</small></h2>${items}${extra}</section>`;
 }
 function render() {
   header();

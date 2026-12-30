@@ -34,6 +34,8 @@
 
 海岛连连看分为 [6×6 入门](https://liu-yly.github.io/playisle/play/linkup/?mode=classic)、[6×8 普通](https://liu-yly.github.io/playisle/play/linkup/?mode=medium)和 [8×10 困难](https://liu-yly.github.io/playisle/play/linkup/?mode=hard)。首次选牌或使用提示开始计时。提示只展示一条可行路线，使用后不刷新最快纪录。无路可连时只重排剩余图案，自动重排不影响纪录。各档独立保存局面和用时。
 
+**[连连看每日加赛](https://liu-yly.github.io/playisle/play/linkup/?mode=daily)** 使用当天固定的 6×8 棋盘，不影响 2/2。点「分享同局」复制题号链接，朋友从相同的初始棋盘开始练习，链接不含进度，练习不改动本机成绩和存档。加赛备份需使用 V1.4-B 或后续兼容版本恢复。
+
 **今日挑战** 每天各有一道[数织](https://liu-yly.github.io/playisle/play/nonogram/?mode=daily)和数独。当天每种挑战只点亮一次，重试仍计入游戏局数，展示当天较快的用时。数独优先显示独立完成的成绩。使用提示也可点亮挑战，成绩会标注提示。挑战按设备本地日期更新，练习进度独立保留。
 
 数织有 5×5、10×10、15×15 三档，每档 20 幅原创图案。线索为 0 表示整行或整列留空，叉号是辅助标记。每档保留一份进行中的练习，切换题目会替换本档进度，通关纪录按题保存。每日数织按固定的 60 天顺序轮换。

@@ -105,3 +105,30 @@ test("Backup rejects odd counts, wrong size, a deadlock, a finished board and in
   data["linkup:classic:run"].assisted = "false";
   assert.throws(load);
 });
+test("daily shuffles resume at the same cursor, including a forced repair", () => {
+  const a = fresh("daily", 20261230),
+    b = fresh("daily", 20261230);
+  assert.deepEqual(a, b);
+  assert.notDeepEqual(a.cells, fresh("daily", 20261231).cells);
+  const before = a.cursor;
+  const copy = JSON.parse(JSON.stringify(b));
+  const dead = [0, 0, 0, 0, 1, 2, 0, 2, 1],
+    other = dead.slice();
+  ensureMove(dead, 3, a);
+  ensureMove(other, 3, copy);
+  assert.notEqual(a.cursor, before);
+  assert.equal(a.cursor, copy.cursor);
+  assert.deepEqual(dead, other);
+  const load = () =>
+    parseBackup(
+      JSON.stringify({
+        format: "playisle",
+        version: 1,
+        createdAt: "2026-12-30",
+        data: { "linkup:daily:run": b },
+      }),
+    );
+  assert.deepEqual(load().data["linkup:daily:run"], b);
+  delete b.cursor;
+  assert.throws(load);
+});

@@ -8,7 +8,12 @@ export function page(
   tip: string,
   rules: string,
   newGame: () => void,
-  options: { mode?: string; suspend?: () => void; resume?: () => void } = {},
+  options: {
+    practice?: boolean;
+    mode?: string;
+    suspend?: () => void;
+    resume?: () => void;
+  } = {},
 ) {
   const game = catalog.find((g) => g.id === id)!;
   const { title, art } = game;
@@ -24,31 +29,31 @@ export function page(
   }[metric];
   const storageKey = (k: string) => key(id, k, options.mode);
 
-  watchRun(storageKey("run"));
+  if (!options.practice) watchRun(storageKey("run"));
   const openedOn = options.mode === "daily" ? dateKey(new Date()) : null;
-  const stats = session(id, options.mode);
+  const stats = options.practice ? null : session(id, options.mode);
   let tracked = false;
   function restart() {
-    stats.reset();
+    stats?.reset();
     newGame();
   }
   function suspend() {
     tracked = false;
-    stats.pause();
+    stats?.pause();
     options.suspend?.();
   }
   function track() {
-    if (!tracked) {
+    if (!tracked && !options.practice) {
       played(id, options.mode);
       tracked = true;
     }
   }
   function start() {
     track();
-    stats.start();
+    stats?.start();
   }
   header(true);
-  let best = read(storageKey("best"), 0);
+  let best = options.practice ? 0 : read(storageKey("best"), 0);
   $("main").insertAdjacentHTML(
     "beforeend",
     `<div class="game ${art}">
@@ -96,7 +101,7 @@ export function page(
   }
   dialog.onclose = () => {
     if (!dialog.open && !document.hidden) {
-      stats.resume();
+      stats?.resume();
       options.resume?.();
     }
   };
@@ -144,7 +149,7 @@ export function page(
     pause,
     start,
     track,
-    finish: stats.finish,
+    finish: () => stats?.finish(),
     restart,
     board: $("#board"),
     ask,
@@ -153,7 +158,7 @@ export function page(
       function proceed() {
         close();
         track();
-        if (started) stats.start();
+        if (started) stats?.start();
       }
       ask(
         "继续上次的游戏？",
@@ -164,6 +169,7 @@ export function page(
     },
     update(score: number, state: unknown, record: boolean, result = score) {
       $("#score").textContent = value(score);
+      if (options.practice) return;
       if (record) best = read(storageKey("best"), best);
       if (
         record &&
@@ -181,7 +187,7 @@ export function page(
         write(storageKey("run"), state);
     },
     end(title: string, text: string) {
-      stats.finish();
+      stats?.finish();
       ask(title, text, {
         再来一局: restart,
         返回大厅: () => location.assign(root),

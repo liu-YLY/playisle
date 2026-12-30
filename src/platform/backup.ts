@@ -5,7 +5,7 @@ import { stuck } from "../2048/rules.ts";
 import { winner } from "../connect-four/rules.ts";
 import { validRun as validReversi } from "../reversi/rules.ts";
 import { bank, validPuzzle, solved } from "../nonogram/rules.ts";
-import { challenges, validDateSeed } from "./daily.ts";
+import { dailyGames, validDateSeed } from "./daily.ts";
 import { slots } from "./library.ts";
 import { levels, replay, won } from "../sokoban/rules.ts";
 import { validBoard } from "../bubbles/rules.ts";
@@ -191,7 +191,11 @@ const runs: Record<Game, (d: Data, mode: string, data: Data) => boolean> = {
   reversi: (d) => validReversi(d.moves),
   gomoku: (d) => validMoves(d.moves),
   linkup: (d, mode) =>
-    millis(d.ms) && bool(d.assisted) && validCells(d.cells, mode),
+    millis(d.ms) &&
+    bool(d.assisted) &&
+    validCells(d.cells, mode) &&
+    (mode !== "daily" ||
+      (count(d.seed) && validDateSeed(d.seed) && index(d.cursor, 4294967296))),
   nonogram(d, mode) {
     if (!count(d.seed) || !millis(d.ms)) return false;
     const p = validPuzzle(mode, d.id, d.seed);
@@ -293,7 +297,7 @@ checks.set(
       ([id, n]) => puzzleIds.has(id) && count(n) && n > 0,
     ),
 );
-for (const game of challenges)
+for (const game of dailyGames)
   checks.set(
     key(game, "completion", "daily"),
     (v) =>
