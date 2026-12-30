@@ -30,7 +30,7 @@ export const progressRules = {
   ),
   sokoban: rule((r: { path: string }) => r.path.length > 0),
   fifteen: rule((r: { steps: number }) => r.steps > 0),
-} satisfies Partial<Record<Game, unknown>>;
+};
 
 export function hasRun(id: Game, mode: string) {
   return isProgress(id, mode, read(key(id, "run", mode), null));

@@ -1,3 +1,4 @@
+import { allGames, type Game } from "./catalog.ts";
 import { dateKey } from "./statistics.ts";
 import { key, read, write } from "./storage/local.ts";
 export function dailySeed(date: string) {
@@ -14,16 +15,16 @@ export function validDateSeed(seed: number) {
   );
   return dailySeed(date.toISOString().slice(0, 10)) === seed;
 }
-export const challenges = ["sudoku", "nonogram"] as const;
-export const dailyGames = [...challenges, "linkup"] as const;
-type Challenge = (typeof dailyGames)[number];
+export const dailyGames = allGames
+  .filter((game) => game.daily !== undefined)
+  .map(({ id }) => id);
 type Completion = { seed: number; seconds: number; assisted: boolean };
-export function completion(id: Challenge, seed: number) {
+export function completion(id: Game, seed: number) {
   const last = read<Completion | null>(key(id, "completion", "daily"), null);
   return last?.seed === seed ? last : null;
 }
 export function completeDaily(
-  id: Challenge,
+  id: Game,
   seed: number,
   seconds: number,
   assisted = false,

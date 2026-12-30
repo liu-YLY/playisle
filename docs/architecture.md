@@ -4,7 +4,7 @@
 
 | 修改目标 | 入口 | 约定 |
 | --- | --- | --- |
-| 游戏列表和模式 | [platform/catalog.ts](../src/platform/catalog.ts) | 大厅、构建入口、统计和存档共用。保持目录轻量，避免在这里引入游戏代码。 |
+| 游戏列表和模式 | [platform/catalog.ts](../src/platform/catalog.ts) | 各游戏的 manifest.ts 由 games:sync 收集。目录只加载清单，备份模块按需加载校验代码。 |
 | 玩法与交互 | [games](../src/games/) 下对应游戏 | `rules.ts` 处理局面和胜负，`index.ts` 绑定输入和渲染，`style.css` 维护样式，`storage.ts` 校验旧局面。AI、关卡和题库按需独立。 |
 | 大厅、战绩、关于页 | [pages](../src/pages/) | 每页通过自己的 `index.ts` 启动。备份弹窗位于战绩页。 |
 | 暂停、续玩与结算 | [shared/ui/game.ts](../src/shared/ui/game.ts) | 游戏用 `page` 注册暂停与恢复回调，首次有效操作调用 `start`，结算时清除进行中的局面并结束统计。 |
@@ -15,7 +15,7 @@
 
 1. [local.ts](../src/platform/storage/local.ts) 管理本地读写、跨标签页冲突和恢复版本。沿用 `arcade:v1:` 前缀，局面示例为 `arcade:v1:snake:classic:run`。移动文件时保持游戏 ID、模式 ID、默认难度和存储键不变。
 2. [progress.ts](../src/platform/storage/progress.ts) 决定哪些旧局面算作已开始。旧版可能在第一次绘制时就写入初始棋盘。调整保存时机要同时检查大厅可见性。
-3. 每款游戏实现 [GameStorage](../src/platform/storage/validation.ts)，在[游戏存档注册表](../src/games/storage.ts)中按 ID 登记。TypeScript 会检查是否漏掉目录中的游戏。`run` 接收局面、模式和整份数据，后者用于核对关卡解锁进度。按需声明 `records`、`stageCount` 和 `bestTime`。
+3. 每款游戏实现 [GameStorage](../src/platform/storage/validation.ts)，与清单放在同一目录。games:sync 根据目录生成[存档注册表](../src/games/storage.ts)，已注册而暂未启用的游戏也保留校验。`run` 接收局面、模式和整份数据，后者用于核对关卡解锁进度。按需声明 `records`、`stageCount` 和 `bestTime`。
 4. [schema.ts](../src/platform/storage/schema.ts) 为各模式登记进度、纪录、统计和其他允许导入的键。新增存储类型时，同时补充合法备份和损坏备份用例。
 5. [backup.ts](../src/platform/storage/backup.ts) 管理格式版本 1 的解析、快照、恢复与撤回。恢复前重新比对预览时的本地数据，写入失败时回滚。不要在单款游戏里直接执行整份备份替换。
 

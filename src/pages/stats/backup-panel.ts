@@ -1,7 +1,7 @@
 import { $ } from "../../shared/ui/base";
 import { isProgress } from "../../platform/storage/progress";
 import { slots } from "../../platform/library";
-import { catalog } from "../../platform/catalog";
+import { allGames, catalog } from "../../platform/catalog";
 import { dateKey } from "../../platform/statistics";
 import {
   type Backup,
@@ -79,11 +79,21 @@ export function mountBackup() {
     for (const [k, v] of Object.entries(b.data)) {
       if (k.endsWith(":stats")) completed += (v as { rounds: number }).rounds;
     }
-    const games = catalog.filter((g) => ids.has(g.id)).map((g) => g.title);
+    const games = allGames.filter((g) => ids.has(g.id)).map((g) => g.title);
     const scores = Object.keys(b.data).filter((k) =>
       k.endsWith(":best"),
     ).length;
-    return `<div><b>${title}</b> · ${runs} 份进度 · ${scores} 项纪录 · ${completed} 局<small>${games.join("、") || "没有进行中的游戏"}</small></div>`;
+    const hidden = allGames
+      .filter(
+        (game) =>
+          !catalog.includes(game) &&
+          Object.keys(b.data).some((key) => key.startsWith(game.id + ":")),
+      )
+      .map(({ title }) => title);
+    const note = hidden.length
+      ? "<small>未启用的游戏也会恢复存档：" + hidden.join("、") + "</small>"
+      : "";
+    return `<div><b>${title}</b> · ${runs} 份进度 · ${scores} 项纪录 · ${completed} 局<small>${games.join("、") || "没有进行中的游戏"}</small>${note}</div>`;
   }
   function preview(b: Backup, undo = false) {
     const before = snapshot(localStorage);

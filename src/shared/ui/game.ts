@@ -5,9 +5,9 @@ import { played } from "../../platform/library";
 import { dateKey, session } from "../../platform/statistics";
 import { $, header, key, read, root, write } from "./base";
 import {
-  catalog,
   formatTime,
   type Game,
+  gameDetails,
   metricFor,
   modeName,
 } from "../../platform/catalog";
@@ -24,7 +24,7 @@ export function page(
     resume?: () => void;
   } = {},
 ) {
-  const game = catalog.find((g) => g.id === id)!;
+  const game = gameDetails(id);
   const { title, art } = game;
   const metric = metricFor(game, options.mode);
   const value = (n: number) => (metric === "time" ? formatTime(n) : String(n));
