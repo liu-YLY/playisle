@@ -140,3 +140,36 @@ test("sixth dan keeps lower-ranked fours when checking an opponent's forced win"
   assert(validMoves([...moves, move]));
   assert.notEqual(move, 125);
 });
+
+test("expert stats report transposition probes, hits and always-replace stores", () => {
+  let stats;
+  expertMove([112, 110, 113, 140, 155, 127, 126, 95], false, {
+    tier: 4,
+    budgetMs: 500,
+    stats: (value) => (stats = value),
+  });
+  assert(stats);
+  assert(stats.nodes > 0);
+  assert(stats.ttProbes > 0 && stats.ttProbes <= stats.nodes);
+  assert(stats.ttHits > 0 && stats.ttHits <= stats.ttProbes);
+  assert(stats.ttCutoffs > 0 && stats.ttCutoffs <= stats.ttHits);
+  assert(stats.ttStores > 0);
+  assert(stats.ttCollisions >= 0 && stats.ttCollisions <= stats.ttStores);
+
+  for (const moves of [[], [0, 15, 1, 16, 2, 17, 3, 18, 66]]) {
+    let zero;
+    expertMove(moves, false, {
+      tier: 4,
+      budgetMs: 200,
+      stats: (value) => (zero = value),
+    });
+    assert.deepEqual(zero, {
+      nodes: 0,
+      ttProbes: 0,
+      ttHits: 0,
+      ttCutoffs: 0,
+      ttStores: 0,
+      ttCollisions: 0,
+    });
+  }
+});
