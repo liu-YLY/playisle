@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { analyze } from "../../src/games/connect-four/analysis.ts";
 import {
   fresh as empty,
+  fromDrops,
   landing,
   play,
   search,
@@ -54,16 +56,52 @@ test("last drop can win instead of drawing", () => {
   assert(!winner(cells));
   const a = { cells: cells.slice(), moves: 41 };
   a.cells[2] = 0;
+  assert.deepEqual(analyze(a.cells, 2), [{ p: 2, score: 0, reason: "draw" }]);
   assert.equal(play(a, 2, 2).outcome, "draw");
+  assert.deepEqual(analyze(a.cells, 1), []);
   const b = { cells: cells.slice(), moves: 41 };
   b.cells[1] = 0;
   b.cells[4] = 2;
   assert(!winner(b.cells));
   assert.equal(play(b, 1, 2).outcome, "loss");
+  assert.deepEqual(analyze(b.cells, 1), []);
 });
 
 test("A missing computer move cannot fall into a neighboring column", () => {
   const board = empty();
   assert.equal(play(board, -1, 1), undefined);
   assert.deepEqual(board, empty());
+});
+
+test("Connect Four analysis prioritizes direct wins, required blocks and double threats", () => {
+  const win = fromDrops([0, 6, 0, 6, 0, 6]);
+  const ranked = analyze(win.cells, 1);
+  assert.equal(ranked[0].p, 0);
+  assert.equal(ranked[0].reason, "win");
+  assert(ranked[0].score > ranked[1].score);
+  assert.equal(ranked[1].p, 6);
+  assert.equal(ranked[1].reason, "block");
+
+  const block = fromDrops([0, 6, 1, 6, 2]);
+  const defense = analyze(block.cells, 2);
+  assert.equal(defense[0].p, 3);
+  assert.equal(defense[0].reason, "block");
+  assert(defense.slice(1).every(({ reason }) => reason === "loss"));
+
+  const fork = fromDrops([1, 6, 2, 5]);
+  const attack = analyze(fork.cells, 1);
+  assert.equal(attack[0].p, 3);
+  assert.equal(attack[0].reason, "fork");
+  assert(attack[0].score > attack[1].score);
+});
+
+test("Connect Four analysis accounts for gravity and keeps the original position intact", () => {
+  const trap = fromDrops([0, 0, 2, 1, 4, 1, 4, 2]);
+  const board = Object.freeze(trap.cells.slice());
+  const ranked = analyze(board, 1);
+  assert.equal(ranked.length, 5);
+  assert(!ranked.some(({ p }) => p === 3));
+  assert.deepEqual(analyze(board, 1), ranked);
+  assert.equal(play(trap, 3, 1).outcome, "playing");
+  assert.equal(play(trap, 3, 2).outcome, "loss");
 });

@@ -90,3 +90,11 @@
     background: #ffffff40;
   }
 }
+
+.connect-four #board button[data-candidate] {
+  position: relative;
+}
+.connect-four #board button[data-candidate]::after {
+  inset: 0 10% auto;
+  aspect-ratio: 1;
+}

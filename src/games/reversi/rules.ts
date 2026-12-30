@@ -6,6 +6,7 @@ export type Position = {
   options: Move[];
   passed: boolean;
 };
+export const corners = [0, 7, 56, 63];
 const rays = Array.from({ length: 64 }, (_, i) => {
   const paths: number[][] = [];
   for (const dy of [-1, 0, 1])
@@ -93,7 +94,6 @@ export function counts(board: number[]) {
 }
 
 export function analysis(state: Position) {
-  const corners = [0, 7, 56, 63];
   const owned = (side: number) =>
     corners.filter((i) => state.board[i] === side).length;
   const offered = state.options.filter((m) => corners.includes(m.at));

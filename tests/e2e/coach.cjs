@@ -40,4 +40,19 @@ module.exports = async ({ p, url, click }) => {
     /黑方参考胜率/,
   );
   assert.deepEqual(await data(), before);
+
+  for (const [id, expected, at] of [
+    ["connect-four", 5, 3],
+    ["reversi", 4, 19],
+  ]) {
+    await p.goto(url + "play/" + id + "/?coach=1&mode=local");
+    await candidates.nth(expected - 1).waitFor();
+    assert.equal(await candidates.count(), expected);
+    await board.nth(at).click();
+    assert.equal(await p.locator("#score").textContent(), "1");
+    await click("#undo");
+    await candidates.nth(expected - 1).waitFor();
+    assert.equal(await p.locator("#score").textContent(), "0");
+    assert.deepEqual(await data(), before);
+  }
 };

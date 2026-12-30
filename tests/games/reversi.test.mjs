@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { analyze } from "../../src/games/reversi/analysis.ts";
 import {
   counts,
   initial,
@@ -82,4 +83,44 @@ test("Backup allows a pending computer turn but rejects illegal and settled game
   assert.doesNotThrow(() => load(games.passes));
   for (const moves of [[], [0], [19, 19], games.draw])
     assert.throws(() => load(moves));
+});
+
+test("Reversi analysis scores legal moves, identifies corners and warns of exposed corners", () => {
+  const state = replay(games.passes.slice(0, 30)).at(-1);
+  const ranked = analyze(state);
+  assert.equal(ranked.length, 5);
+  assert(ranked.every(({ p }) => state.options.some(({ at }) => at === p)));
+  assert.equal(ranked[0].p, 7);
+  assert.equal(ranked[0].reason, "corner");
+  const risk = ranked.find(({ reason }) => reason === "corner-risk");
+  assert(risk);
+  assert(
+    play(
+      state,
+      state.options.find(({ at }) => at === risk.p),
+    ).options.some(({ at }) => [0, 7, 56, 63].includes(at)),
+  );
+  assert.deepEqual(analyze(state), ranked);
+});
+
+test("Reversi analysis uses the actual mover after passes and scores terminal results from that side", () => {
+  const history = replay(games.passes);
+  const black = analyze(history[57]);
+  assert.deepEqual(
+    black.map(({ p }) => p),
+    [30, 46],
+  );
+  assert.equal(black[0].reason, "pass");
+  assert(black[0].score > black[1].score);
+
+  const white = analyze(history[59]);
+  assert.equal(white[0].p, 8);
+  assert.equal(white[0].reason, "loss");
+  assert(white[0].score < 0);
+  assert.deepEqual(analyze(play(history[59], history[59].options[0])), []);
+
+  const draw = replay(games.draw.slice(0, -1)).at(-1);
+  assert.deepEqual(analyze(draw), [
+    { p: games.draw.at(-1), score: 0, reason: "draw" },
+  ]);
 });

@@ -1,7 +1,9 @@
 import { computerTurn } from "../../platform/computer-turn";
+import { coachPanel } from "../../shared/ui/coach";
 import { page } from "../../shared/ui/game";
 import { $, key, read, tone, write } from "../../shared/ui/base";
 import { match, review, type Settings } from "../../shared/ui/board-match";
+import type { ReversiReason } from "./analysis";
 import { puzzles } from "./puzzles";
 import {
   analysis,
@@ -9,18 +11,22 @@ import {
   type Move,
   notation,
   play,
+  type Position,
   replay,
   undoIndex,
 } from "./rules";
+import "../../shared/ui/coach.css";
 import "./style.css";
 
 const id = "reversi";
-const { mode, local, settings, saved, puzzle, mount, answer } = match<
+const { mode, local, settings, saved, puzzle, coach, mount, answer } = match<
   Settings & { moves: number[] }
->(id, puzzles);
+>(id, puzzles, true);
 const computer = computerTurn();
 const scores = key(id, "results", mode);
-let results = read(scores, { win: 0, loss: 0, draw: 0 });
+let results = coach
+  ? { win: 0, loss: 0, draw: 0 }
+  : read(scores, { win: 0, loss: 0, draw: 0 });
 const moves = puzzle?.moves.slice() ?? saved?.moves ?? [];
 const history = replay(moves)!;
 let state = history.at(-1)!;
@@ -32,13 +38,13 @@ const ui = page(
   reset,
   {
     mode,
-    practice: !!puzzle,
+    practice: !!puzzle || coach,
     review: openReview,
-    suspend: computer.cancel,
+    suspend: cancel,
     resume: schedule,
   },
 );
-mount(ui, computer.cancel, () => moves.length > 0);
+mount(ui, cancel, () => moves.length > 0);
 ui.board.insertAdjacentHTML(
   "beforebegin",
   '<div class="tally"><b id="black"></b><span id="record"></span><b id="white"></b></div>',
@@ -110,11 +116,41 @@ const cells = Array.from({ length: 64 }, (_, i) => {
   ui.board.append(button);
   return button;
 });
+const analysisEngine = coach
+  ? coachPanel<Position, ReversiReason>(
+      ui.board,
+      () =>
+        new Worker(new URL("./coach.worker.ts", import.meta.url), {
+          type: "module",
+        }),
+      (at) => cells[at],
+      notation,
+      {
+        win: "立即赢棋",
+        loss: "立即输棋",
+        draw: "立即和棋",
+        corner: "占据角位",
+        pass: "对手无棋可下",
+        "corner-risk": "对手下一手可占角",
+        mobility: "保留更多可落点",
+        shape: "后续占角与行动力比较",
+      },
+    )
+  : undefined;
+function cancel() {
+  computer.cancel();
+  analysisEngine?.clear(!state.turn ? "本局结束。" : undefined);
+}
 function thinking() {
   return !puzzle && !local && state.turn === (settings.second ? 1 : -1);
 }
 function schedule() {
-  if (!thinking() || ui.blocked()) return;
+  if (!state.turn || ui.blocked()) return;
+  if (!thinking()) {
+    analysisEngine?.analyze(state);
+    return;
+  }
+  analysisEngine?.clear("电脑思考中…");
   computer.schedule(
     () => {
       const ai = new Worker(new URL("./ai.worker.ts", import.meta.url), {
@@ -134,9 +170,11 @@ function paint(move?: Move) {
     (local || puzzle ? "白方" : settings.second ? "你" : "电脑") + " " + white;
   $("#record").textContent = puzzle
     ? "残局练习"
-    : local
-      ? `黑胜 ${results.win} · 平 ${results.draw} · 白胜 ${results.loss}`
-      : `${results.win} 胜 · ${results.draw} 平 · ${results.loss} 负`;
+    : coach
+      ? "陪练 · 本局不计战绩"
+      : local
+        ? `黑胜 ${results.win} · 平 ${results.draw} · 白胜 ${results.loss}`
+        : `${results.win} 胜 · ${results.draw} 平 · ${results.loss} 负`;
   const side = state.turn === 1 ? "黑方" : "白方";
   const pass = state.passed
     ? state.turn === 1
@@ -200,7 +238,7 @@ function save() {
   ui.update(moves.length, moves.length ? { moves, ...settings } : null, false);
 }
 function reset() {
-  computer.cancel();
+  cancel();
   moves.splice(0, moves.length, ...(puzzle?.moves ?? []));
   history.splice(0, history.length, ...replay(moves)!);
   state = history.at(-1)!;
@@ -209,6 +247,7 @@ function reset() {
   schedule();
 }
 function put(move: Move) {
+  analysisEngine?.clear();
   ui.start();
   moves.push(move.at);
   state = play(state, move);
@@ -228,9 +267,11 @@ function put(move: Move) {
         ? "win"
         : "loss";
   tone(local && result !== "draw" ? "win" : result);
-  results = read(scores, results);
-  results[result]++;
-  write(scores, results);
+  if (!coach) {
+    results = read(scores, results);
+    results[result]++;
+    write(scores, results);
+  }
   ui.update(moves.length, null, true, results.win);
   paint(move);
   const title =
@@ -246,13 +287,14 @@ function put(move: Move) {
   ui.end(title, `黑棋 ${black} · 白棋 ${white}，共 ${moves.length} 手。`);
 }
 back.onclick = () => {
-  computer.cancel();
+  cancel();
   const n = undoIndex(history, local, settings.second);
   moves.length = n;
   history.length = n + 1;
   state = history[n];
   save();
   paint();
+  if (coach) schedule();
 };
 hints.onclick = () => {
   hints.setAttribute(
@@ -262,6 +304,7 @@ hints.onclick = () => {
   paint();
 };
 paint();
+if (coach) schedule();
 if (puzzle) ui.update(moves.length, null, false);
 else if (saved) {
   ui.update(moves.length, saved, false);
