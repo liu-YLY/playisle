@@ -1,13 +1,17 @@
 export type Direction = "Left" | "Right" | "Up" | "Down";
+export const boardSize = (mode: string) =>
+  mode === "large" ? 5 : mode === "giant" ? 6 : 4;
+export const moveLimit = 50;
 export function slide(board: number[], dir: Direction) {
-  const cells = Array(16).fill(0) as number[],
+  const side = Math.sqrt(board.length);
+  const cells = Array(board.length).fill(0) as number[],
     merged: number[] = [],
     origins: number[] = [];
   let gain = 0;
-  for (let i = 0; i < 4; i++) {
-    const line = [0, 1, 2, 3].map((k) => {
-      const j = dir === "Right" || dir === "Down" ? 3 - k : k;
-      return dir === "Left" || dir === "Right" ? 4 * i + j : 4 * j + i;
+  for (let i = 0; i < side; i++) {
+    const line = Array.from({ length: side }, (_, k) => {
+      const j = dir === "Right" || dir === "Down" ? side - 1 - k : k;
+      return dir === "Left" || dir === "Right" ? side * i + j : side * j + i;
     });
     const source = line.filter((n) => board[n]);
     const vals = source.map((n) => board[n]);
@@ -38,8 +42,11 @@ export function spawn(cells: number[]) {
   return n;
 }
 export function stuck(cells: number[]) {
+  const side = Math.sqrt(cells.length);
   return cells.every(
     (v, i) =>
-      v !== 0 && (i % 4 === 3 || v !== cells[i + 1]) && v !== cells[i + 4],
+      v !== 0 &&
+      (i % side === side - 1 || v !== cells[i + 1]) &&
+      v !== cells[i + side],
   );
 }

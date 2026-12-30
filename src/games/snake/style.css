@@ -18,7 +18,7 @@
 #count {
   position: absolute;
   left: 50%;
-  top: 66%;
+  top: 82%;
   transform: translate(-50%, -50%);
   color: var(--ink);
   background: var(--yellow);

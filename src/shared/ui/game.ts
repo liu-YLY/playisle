@@ -249,13 +249,18 @@ export function page(
       if (!openedOn || openedOn === dateKey(new Date()))
         write(storageKey("run"), state);
     },
-    end(title: string, text: string) {
+    end(title: string, text: string, nextMode?: string) {
       stats?.finish();
       ask(
         title,
         text,
         {
-          再来一局: restart,
+          ...(nextMode
+            ? {
+                下一关: () => location.assign("?mode=" + nextMode),
+                再玩本关: restart,
+              }
+            : { 再来一局: restart }),
           返回大厅: () => location.assign(root),
         },
         undefined,

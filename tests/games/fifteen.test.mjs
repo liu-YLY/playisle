@@ -35,3 +35,20 @@ test("shuffle is solvable and not solved, fewer moves beat faster time", () => {
   assert(better(3, 499, 3, 500));
   assert(!better(4, 300, 3, 500));
 });
+import { solvable } from "../../src/games/fifteen/rules.ts";
+test("odd grids can slide entire columns and reject swapped pairs", () => {
+  for (const side of [3, 5]) {
+    const tiles = solved(side);
+    assert.ok(shift(tiles, side - 1));
+    assert.equal(tiles[side - 1], 0);
+    assert.ok(solvable(tiles));
+    shift(tiles, tiles.length - 1);
+    assert.ok(complete(tiles));
+    const a = shuffle(side);
+    assert.ok(solvable(a) && !complete(a));
+    const i = a.indexOf(1),
+      j = a.indexOf(2);
+    [a[i], a[j]] = [2, 1];
+    assert.ok(!solvable(a));
+  }
+});

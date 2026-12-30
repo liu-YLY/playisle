@@ -163,7 +163,42 @@ const aiLevels = {
 };
 export const modeLabels: Partial<Record<Game, Record<string, string>>> = {
   breakout: { classic: "经典", stages: "八关挑战" },
-  minesweeper: { classic: "初级", medium: "中级" },
+  "2048": {
+    classic: "经典 4×4",
+    large: "宽广 5×5",
+    giant: "超大 6×6",
+    sprint: "50 步冲分",
+    training: "撤销练习",
+  },
+  fifteen: { small: "轻松 3×3", classic: "经典 4×4", large: "挑战 5×5" },
+  "catch-cat": {
+    easy: "入门",
+    classic: "经典",
+    hard: "高手",
+    cove: "第 1 关 · 海湾",
+    reef: "第 2 关 · 礁石",
+    cape: "第 3 关 · 岬角",
+  },
+  snake: {
+    slow: "悠闲",
+    classic: "经典",
+    fast: "极速",
+    wrap: "穿墙",
+    isles: "障碍 · 双岛",
+    gates: "障碍 · 关隘",
+  },
+  bubbles: {
+    classic: "经典",
+    lagoon: "第 1 关 · 浅滩",
+    coral: "第 2 关 · 珊瑚",
+    abyss: "第 3 关 · 深海",
+  },
+  minesweeper: {
+    classic: "初级",
+    medium: "中级",
+    expert: "高级",
+    custom: "自定义",
+  },
   gomoku: {
     rookie: "六级",
     easy: "五级",

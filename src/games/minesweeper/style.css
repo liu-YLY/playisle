@@ -27,7 +27,7 @@
   transform: none;
   padding: 0;
   color: #242033;
-  font: bold clamp(17px, 5cqw, 25px) Arial;
+  font: bold 1em Arial;
   touch-action: pan-x pan-y;
 }
 .mineGrid button.open {
@@ -58,32 +58,44 @@
   justify-content: space-between;
   margin-bottom: 15px;
 }
-.levels {
-  display: flex;
-  gap: 7px;
+
+.mineBar button,
+#layout button {
+  padding: 6px 10px;
+  min-height: 39px;
+  min-width: 40px;
 }
-.mineBar button {
-  padding: 7px 13px;
+.mineBar button:disabled {
+  opacity: 0.5;
 }
-.levels button:disabled,
 #flag[aria-pressed="true"] {
-  background: #8ac8ff;
+  background: var(--yellow);
   color: var(--ink);
 }
-#flag[aria-pressed="true"] {
-  background: #ffdb69;
+#layout {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  align-items: center;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+#layout input {
+  width: 4.3em;
+  min-height: 38px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  text-align: center;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
 }
 @media (max-width: 600px) {
-  .mineBar button {
-    padding: 7px 9px;
-  }
-  .mineBar {
-    font-size: 14px;
+  .mineBar,
+  #layout {
+    font-size: 13px;
   }
   .minesweeper #board {
     padding: 4px;
-  }
-  .mineGrid button {
-    font-size: 18px;
   }
 }

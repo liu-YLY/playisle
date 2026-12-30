@@ -30,3 +30,18 @@ test("no edge wrap, cascade skips flags and last safe reveal wins", () => {
   s.flags[80] = false;
   assert.equal(reveal(s, 80, "classic"), "win");
 });
+import { chord, validSpec } from "../../src/games/minesweeper/rules.ts";
+test("chording requires matching flag count and exposes mistakes", () => {
+  const s = minefield(6);
+  s.custom = { size: 6, total: 1 };
+  s.mines = [0];
+  s.open[7] = true;
+  assert.deepEqual(chord(s, 7, 6), []);
+  s.flags[1] = true;
+  assert.equal(reveal(s, chord(s, 7, 6)[0], "custom"), "loss");
+  s.flags[1] = false;
+  s.flags[0] = true;
+  assert.ok(!chord(s, 7, 6).includes(0));
+  assert.ok(validSpec(6, 18));
+  assert.ok(!validSpec(6, 19));
+});

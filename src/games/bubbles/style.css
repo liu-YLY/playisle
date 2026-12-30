@@ -18,3 +18,24 @@
 .bubbles #tip {
   margin: 14px auto;
 }
+.bubbleTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+#guide {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+#guide[aria-pressed="true"] {
+  background: #80e1bb;
+  color: var(--ink);
+}
+@media (max-height: 800px) {
+  .game.bubbles {
+    min-width: min(100%, 280px);
+    width: min(100%, max(280px, calc((100dvh - 335px) * 0.72)));
+  }
+}

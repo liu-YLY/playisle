@@ -1,9 +1,22 @@
 export const modes = {
   classic: { size: 9, total: 10, title: "初级" },
+  expert: { size: 24, total: 99, title: "高级" },
   medium: { size: 16, total: 40, title: "中级" },
 };
-export type Mode = keyof typeof modes;
+export type Mode = keyof typeof modes | "custom";
+export type FieldSpec = { size: number; total: number };
+export function validSpec(size: number, total: number) {
+  return (
+    Number.isInteger(size) &&
+    size >= 6 &&
+    size <= 24 &&
+    Number.isInteger(total) &&
+    total >= 1 &&
+    total <= Math.floor((size * size) / 2)
+  );
+}
 export type Minefield = {
+  custom?: FieldSpec;
   mines: number[];
   open: boolean[];
   flags: boolean[];
@@ -36,9 +49,16 @@ function around(i: number, size: number) {
 export function adjacent(i: number, size: number, mines: number[]) {
   return around(i, size).filter((n) => mines.includes(n)).length;
 }
+export function chord(s: Minefield, i: number, size: number) {
+  if (!s.open[i]) return [];
+  const near = around(i, size);
+  const n = adjacent(i, size, s.mines);
+  if (!n || near.filter((j) => s.flags[j]).length !== n) return [];
+  return near.filter((j) => !s.flags[j] && !s.open[j]);
+}
 export function reveal(s: Minefield, i: number, mode: Mode) {
   if (s.flags[i] || s.open[i]) return "ignored";
-  const { size, total } = modes[mode];
+  const { size, total } = mode === "custom" ? s.custom! : modes[mode];
   if (!s.mines.length) {
     const free = s.open.flatMap((_, n) => (n === i ? [] : [n]));
     while (s.mines.length < total)

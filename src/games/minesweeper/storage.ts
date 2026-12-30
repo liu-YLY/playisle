@@ -1,13 +1,37 @@
 import {
   bits,
+  count,
   type GameStorage,
   millis,
   positions,
+  record,
 } from "../../platform/storage/validation.ts";
 
+import { modes, validSpec } from "./rules.ts";
 export const storage: GameStorage = {
+  records: (v) =>
+    record(v) &&
+    Object.entries(v).every(([k, time]) => {
+      const [size, total] = k.split("-").map(Number);
+      return (
+        k === size + "-" + total &&
+        validSpec(size, total) &&
+        count(time) &&
+        time > 0
+      );
+    }),
   run(d, mode) {
-    const [size, total] = mode === "medium" ? [256, 40] : [81, 10];
+    const spec =
+      mode === "custom" ? d.custom : modes[mode as keyof typeof modes];
+    if (
+      !record(spec) ||
+      !count(spec.size) ||
+      !count(spec.total) ||
+      !validSpec(spec.size, spec.total)
+    )
+      return false;
+    const size = spec.size ** 2,
+      total = spec.total;
     const { mines, flags, open } = d;
     return (
       bits(open, size) &&

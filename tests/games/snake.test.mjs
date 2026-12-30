@@ -34,3 +34,23 @@ test("apple avoids body, speed increases every five apples, last cell wins", () 
   s.food = 399;
   assert.equal(advance(s, "Right"), "win");
 });
+import { connected, obstacles } from "../../src/games/snake/rules.ts";
+test("wrap preserves a connected body across both seams, obstacles block the same cell only on its map", () => {
+  for (const [body, dir, expected] of [
+    [[39, 38, 37, 36], "Right", 20],
+    [[2, 22, 42, 62], "Up", 382],
+  ]) {
+    const snake = { body, dir, food: 100 };
+    assert.equal(advance(snake, dir, "wrap"), "move");
+    assert.equal(body[0], expected);
+    assert.ok(connected(body, dir, "wrap"));
+    assert.ok(!connected(body, dir));
+  }
+  for (const mode of ["gates", "isles"]) {
+    const n = obstacles(mode)[0],
+      s = { body: [n - 1, n - 2, n - 3, n - 4], dir: "Right", food: 50 };
+    assert.equal(advance(s, "Right", mode), "loss");
+    assert.equal(advance(s, "Right"), "move");
+  }
+  assert.ok(speed(4, "slow") > speed(4) && speed(4) > speed(4, "fast"));
+});

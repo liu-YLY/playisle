@@ -8,13 +8,13 @@
 }
 .fifteen #board button {
   position: absolute;
-  width: 22.5%;
-  height: 22%;
+  width: calc(90% / var(--side));
+  height: calc(90% / var(--side));
   background: #fff6d9;
   border: 2px solid var(--ink);
   box-shadow: 0 4px var(--ink);
   color: var(--ink);
-  font: 900 10cqw Arial;
+  font: 900 calc(40cqw / var(--side)) Arial;
   padding: 0;
   border-radius: 17%;
   transition:
@@ -37,4 +37,23 @@
   .fifteen #board button {
     transition: none;
   }
+}
+.photoTools {
+  margin: 16px 0 0;
+}
+.fifteen #board.photo button {
+  background-image: var(--picture);
+  background-size: calc(100% * var(--side));
+  background-origin: border-box;
+  border-radius: 9%;
+  color: white;
+  text-shadow:
+    0 1px 3px black,
+    0 0 4px black;
+  font-size: clamp(13px, 4cqw, 19px);
+  display: flex;
+  padding: 3px;
+}
+.fifteen #board.photo button.correct {
+  border-color: #0e9561;
 }

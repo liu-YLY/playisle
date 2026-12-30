@@ -1,27 +1,68 @@
 import { hasShortcutModifier } from "../../shared/input/keyboard";
 import { progressRules } from "../../platform/storage/progress";
 import { page } from "../../shared/ui/game";
+import { modeBar, selectMode } from "../../shared/ui/modes";
 import { key, read, tone } from "../../shared/ui/base";
-import { type Direction, slide, spawn, stuck } from "./rules.ts";
+import {
+  boardSize,
+  type Direction,
+  moveLimit,
+  slide,
+  spawn,
+  stuck,
+} from "./rules.ts";
 import "./style.css";
+const mode = selectMode("2048"),
+  side = boardSize(mode),
+  stride = 100 + (200 * side) / (100 - 2 * (side - 1)),
+  training = mode === "training",
+  sprint = mode === "sprint";
 function fresh() {
-  const cells = Array(16).fill(0) as number[];
+  const cells = Array(side ** 2).fill(0) as number[];
   spawn(cells);
   spawn(cells);
-  return { cells, score: 0, continued: false };
+  return {
+    cells,
+    score: 0,
+    continued: false,
+    left: sprint ? moveLimit : undefined,
+  };
 }
-const save = read<ReturnType<typeof fresh> | null>(key("2048", "run"), null);
-let run = save ?? fresh();
+const save = read<ReturnType<typeof fresh> | null>(
+  key("2048", "run", mode),
+  null,
+);
+let run = save ?? fresh(),
+  previous: typeof run | undefined;
 const ui = page(
   "2048",
-  "滑动棋盘或按方向键，合并相同的数字。",
-  "所有方块一起向同一方向移动。相同数字相遇时合并并加分，每块每轮最多合并一次。合出 2048 后可以继续挑战。没有空位也无法合并时结束。",
+  training
+    ? "可撤销上一次有效移动，刷新后撤销记录清空。"
+    : "滑动棋盘或按方向键，合并相同的数字。",
+  "所有方块一起向同一方向移动。相同数字相遇时合并并加分，每块每轮最多合并一次。合出 2048 后可以继续挑战。没有空位也无法合并时结束。冲分模式只有 50 次有效移动。练习可撤销一步，成绩与其他模式分开。",
   () => {
+    previous = undefined;
     run = fresh();
     draw();
   },
+  { mode },
 );
 const board = ui.board;
+modeBar("2048", mode, board);
+board.style.setProperty("--side", String(side));
+const undo = document.createElement("button");
+if (training) {
+  undo.id = "undo";
+  undo.textContent = "撤销一步";
+  document.querySelector(".controls")!.prepend(undo);
+  undo.onclick = () => {
+    if (previous && !ui.blocked()) {
+      run = previous;
+      previous = undefined;
+      draw();
+    }
+  };
+}
 function draw(merged: number[] = [], added = -1, origins: number[] = []) {
   board.replaceChildren(
     ...run.cells.map((v, i) => {
@@ -33,17 +74,24 @@ function draw(merged: number[] = [], added = -1, origins: number[] = []) {
       if (v >= 1024) tile.classList.add("small");
       const src = origins[i];
       if (src !== undefined && src !== i && !merged.includes(i)) {
-        tile.style.setProperty("--dx", ((src % 4) - (i % 4)) * 108.51 + "%");
+        tile.style.setProperty(
+          "--dx",
+          ((src % side) - (i % side)) * stride + "%",
+        );
         tile.style.setProperty(
           "--dy",
-          (Math.floor(src / 4) - Math.floor(i / 4)) * 108.51 + "%",
+          (Math.floor(src / side) - Math.floor(i / side)) * stride + "%",
         );
         tile.classList.add("slide");
       }
       return tile;
     }),
   );
-  const over = stuck(run.cells);
+  undo.disabled = !previous;
+  if (sprint)
+    document.querySelector("#tip")!.textContent =
+      "剩余 " + run.left + " 步 · 无效滑动不扣步";
+  const over = run.left === 0 || stuck(run.cells);
   ui.update(
     run.score,
     over || !progressRules["2048"].started(run) ? null : run,
@@ -52,7 +100,11 @@ function draw(merged: number[] = [], added = -1, origins: number[] = []) {
   const milestone = !run.continued && run.cells.includes(2048);
   if (over)
     ui.end(
-      milestone ? "合出 2048 啦！没有空位了" : "没有空位了",
+      run.left === 0
+        ? "50 步挑战完成！"
+        : milestone
+          ? "合出 2048 啦！没有空位了"
+          : "没有空位了",
       `本局得分 ${run.score}，最大方块 ${Math.max(...run.cells)}。`,
     );
   else if (milestone) {
@@ -78,6 +130,8 @@ function move(dir: Direction) {
   const result = slide(run.cells, dir);
   if (!result.changed) return;
   ui.start();
+  if (training) previous = { ...run };
+  if (run.left !== undefined) run.left--;
   run.cells = result.cells;
   run.score += result.gain;
   const added = spawn(run.cells);
@@ -86,6 +140,7 @@ function move(dir: Direction) {
 }
 window.onkeydown = (e) => {
   if (
+    e.target instanceof HTMLSelectElement ||
     ui.blocked() ||
     hasShortcutModifier(e) ||
     !["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp"].includes(e.key)

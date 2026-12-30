@@ -18,3 +18,20 @@ test("full board ends only without adjacent pairs", () => {
   a[0] = 4;
   assert(!stuck(a));
 });
+test("large boards merge once on the last column and never across rows", () => {
+  for (const side of [5, 6]) {
+    const cells = Array(side ** 2).fill(0);
+    for (let i = 1; i <= 4; i++) cells[side * i - 1] = 2;
+    const moved = slide(cells, "Down");
+    assert.equal(moved.gain, 8);
+    assert.equal(moved.cells.at(-1), 4);
+    assert.equal(moved.cells.at(-1 - side), 4);
+    const full = Array.from(
+      cells,
+      (_, i) => 2 ** (1 + (((i % side) + Math.floor(i / side)) % 2)),
+    );
+    assert.ok(stuck(full));
+    full[0] = full[side];
+    assert.ok(!stuck(full));
+  }
+});

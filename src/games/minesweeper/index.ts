@@ -5,30 +5,33 @@ import { formatTime } from "../../platform/catalog";
 import { stopwatch } from "../../shared/clock";
 import {
   adjacent,
+  chord,
   fresh,
   type Minefield,
   type Mode,
   modes,
   reveal,
+  validSpec,
 } from "./rules";
+import { modeBar, selectMode } from "../../shared/ui/modes";
 import "./style.css";
-const difficulty = new URLSearchParams(location.search).get("mode");
-const mode =
-  difficulty === "classic" || difficulty === "medium"
-    ? difficulty
-    : read<Mode>("minesweeper:mode", "classic");
-write("minesweeper:mode", mode);
-const { size, total } = modes[mode];
+const mode = selectMode("minesweeper") as Mode;
 const saved = read<Minefield | null>(key("minesweeper", "run", mode), null);
-let run = saved ?? fresh(size),
+let { size, total } =
+  mode === "custom" ? (saved?.custom ?? { size: 12, total: 20 }) : modes[mode];
+const create = () => ({
+  ...fresh(size),
+  custom: mode === "custom" ? { size, total } : undefined,
+});
+const recordsKey = key("minesweeper", "records");
+const recordId = () => size + "-" + total;
+let run = saved ?? create(),
   marking = false,
   over = false;
 const ui = page(
   "minesweeper",
-  mode === "medium"
-    ? "滑动查看大棋盘，右键或长按插旗。"
-    : "轻点翻开，右键或长按插旗。",
-  "首次翻开一定安全。数字表示周围八格中的地雷数。打开所有安全格即可获胜。点击插旗模式可连续标记，再点一次旗子可取消。两种难度分别保存进度和成绩。",
+  size > 9 ? "滑动查看大棋盘，右键或长按插旗。" : "轻点翻开，右键或长按插旗。",
+  "首次翻开一定安全。数字表示周围八格中的地雷数。打开所有安全格即可获胜。点击插旗模式可连续标记，再点一次旗子可取消。点已翻开的数字或左右键同按，旗数吻合时快速翻开周围格子。标错仍会踩雷。自定义按边长和雷数记录最快用时。",
   reset,
   {
     mode,
@@ -40,23 +43,65 @@ const ui = page(
 );
 const clock = stopwatch($("#score")),
   board = ui.board;
+modeBar("minesweeper", mode, board, pause);
 board.insertAdjacentHTML(
   "beforebegin",
-  '<div class="mineBar"><div class="levels"></div><b id="left"></b><button id="flag">插旗</button></div>',
+  `<div class="mineBar">
+ <button id="zoomOut" aria-label="缩小棋盘">−</button><b id="scale"></b><button id="zoomIn" aria-label="放大棋盘">＋</button><b id="left"></b><button id="flag">插旗</button></div>`,
 );
 board.innerHTML = '<div class="mineGrid"></div>';
 const grid = $(".mineGrid");
-grid.style.gridTemplateColumns = "repeat(" + size + ",1fr)";
-grid.style.minWidth = size * (size === 9 ? 29 : 32) + "px";
-for (const m of Object.keys(modes) as Mode[]) {
-  const b = document.createElement("button");
-  b.textContent = modes[m].title;
-  b.disabled = m === mode;
-  b.onclick = () => {
-    pause();
-    location.replace("?mode=" + m);
+let cellSize =
+  size <= 9
+    ? Math.max(29, Math.min(48, Math.floor((board.clientWidth - 14) / size)))
+    : 32;
+function zoom(delta: number) {
+  cellSize = Math.min(48, Math.max(20, cellSize + delta));
+  grid.style.gridTemplateColumns = "repeat(" + size + ",1fr)";
+  grid.style.width = cellSize * size + "px";
+  grid.style.margin = "auto";
+  grid.style.fontSize = Math.round(cellSize * 0.55) + "px";
+  $("#scale").textContent = size + "×" + size;
+  $<HTMLButtonElement>("#zoomOut").disabled = cellSize === 20;
+  $<HTMLButtonElement>("#zoomIn").disabled = cellSize === 48;
+}
+$("#zoomIn").onclick = () => zoom(4);
+$("#zoomOut").onclick = () => zoom(-4);
+function showBest() {
+  const best = read<Record<string, number>>(recordsKey, {})[recordId()];
+  $("#best").textContent = best ? formatTime(best) : "—";
+}
+if (mode === "custom") {
+  $(".mineBar").insertAdjacentHTML(
+    "beforebegin",
+    `<form id="layout"><label>边长 <input name="side" type="number" required min="6" max="24" value="${size}"></label><label>雷数 <input name="mines" type="number" required min="1" max="288" value="${total}"></label><button>应用</button></form>`,
+  );
+  $("#layout").onsubmit = (e) => {
+    e.preventDefault();
+    const side = $<HTMLInputElement>('[name="side"]').valueAsNumber,
+      mines = $<HTMLInputElement>('[name="mines"]').valueAsNumber;
+    if (!validSpec(side, mines)) {
+      $("#tip").textContent =
+        "雷数最多为 " + Math.floor((side * side) / 2) + "，请减少雷数。";
+      return;
+    }
+    if (side === size && mines === total) return;
+    const apply = () => {
+      size = side;
+      total = mines;
+      ui.restart();
+    };
+    if (progressRules.minesweeper.started(run)) {
+      $<HTMLInputElement>('[name="side"]').value = String(size);
+      $<HTMLInputElement>('[name="mines"]').value = String(total);
+      ui.confirmSwitch(
+        "更改雷区？",
+        "当前自定义进度将被替换，最快纪录按配置保留。",
+        apply,
+      );
+    } else apply();
   };
-  $(".levels").append(b);
+  showBest();
 }
 const flag = $("#flag");
 function setMark(v: boolean) {
@@ -89,7 +134,14 @@ function persist() {
 function reset() {
   clock.reset();
   over = false;
-  run = fresh(size);
+  run = create();
+  if (mode === "custom") {
+    showBest();
+    $<HTMLInputElement>('[name="side"]').value = String(size);
+    $<HTMLInputElement>('[name="mines"]').value = String(total);
+  }
+  $("#tip").textContent = "首次翻开安全 · 点数字快速开格";
+  build();
   setMark(false);
   board.scrollTo(0, 0);
   paint();
@@ -105,7 +157,16 @@ function mark(i: number) {
 }
 function flip(i: number) {
   if (over || ui.blocked()) return;
-  const outcome = reveal(run, i, mode);
+  const targets = run.open[i] ? chord(run, i, size) : [i];
+  let outcome: ReturnType<typeof reveal> = "ignored";
+  for (const target of targets) {
+    if (run.open[target]) continue;
+    outcome = reveal(run, target, mode);
+    if (outcome === "loss" || outcome === "win") {
+      i = target;
+      break;
+    }
+  }
   if (outcome === "ignored") return;
   ui.start();
   over = outcome !== "playing";
@@ -120,50 +181,75 @@ function flip(i: number) {
   const win = outcome === "win",
     seconds = Math.max(1, Math.ceil(clock.time() / 1000));
   paint(win ? -1 : i);
-  ui.update(seconds, null, win);
+  if (win && mode === "custom") {
+    const records = read<Record<string, number>>(recordsKey, {});
+    records[recordId()] = Math.min(records[recordId()] ?? Infinity, seconds);
+    write(recordsKey, records);
+    showBest();
+  }
+  ui.update(seconds, null, win && mode !== "custom");
   ui.end(
     win ? "全部排除！" : "踩到地雷了",
-    modes[mode].title + " · 用时 " + formatTime(seconds),
+    (mode === "custom"
+      ? size + "×" + size + " · " + total + " 雷"
+      : modes[mode].title) +
+      " · 用时 " +
+      formatTime(seconds),
   );
 }
-const cells = run.open.map((_, i) => {
-  const b = document.createElement("button");
-  b.onpointerdown = (e) => {
-    suppress = -1;
-    if (e.pointerType === "mouse" || !e.isPrimary || e.button !== 0) return;
-    press = e;
-    hold = window.setTimeout(() => {
-      suppress = i;
-      mark(i);
-      cancel();
-    }, 480);
-  };
-  b.onpointermove = (e) => {
-    if (
-      press &&
-      Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) > 9
-    ) {
-      suppress = i;
-      cancel();
-    }
-  };
-  b.onpointerup = b.onpointercancel = b.onpointerleave = cancel;
-  b.oncontextmenu = (e) => {
-    e.preventDefault();
-    if ((e as PointerEvent).pointerType !== "touch" && !press && suppress !== i)
-      mark(i);
-  };
-  b.onclick = (e) => {
-    if (suppress === i && e.detail) {
+let cells: HTMLButtonElement[] = [];
+function build() {
+  zoom(0);
+  grid.replaceChildren();
+  cells = run.open.map((_, i) => {
+    const b = document.createElement("button");
+    b.onmousedown = (e) => {
+      if (e.buttons === 3 && run.open[i]) {
+        suppress = i;
+        flip(i);
+      }
+    };
+    b.onpointerdown = (e) => {
       suppress = -1;
-      return;
-    }
-    if (marking) mark(i);
-    else flip(i);
-  };
-  grid.append(b);
-  return b;
-});
+      if (e.pointerType === "mouse" || !e.isPrimary || e.button !== 0) return;
+      press = e;
+      hold = window.setTimeout(() => {
+        suppress = i;
+        mark(i);
+        cancel();
+      }, 480);
+    };
+    b.onpointermove = (e) => {
+      if (
+        press &&
+        Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) > 9
+      ) {
+        suppress = i;
+        cancel();
+      }
+    };
+    b.onpointerup = b.onpointercancel = b.onpointerleave = cancel;
+    b.oncontextmenu = (e) => {
+      e.preventDefault();
+      if (
+        (e as PointerEvent).pointerType !== "touch" &&
+        !press &&
+        suppress !== i
+      )
+        mark(i);
+    };
+    b.onclick = (e) => {
+      if (suppress === i && e.detail) {
+        suppress = -1;
+        return;
+      }
+      if (marking) mark(i);
+      else flip(i);
+    };
+    grid.append(b);
+    return b;
+  });
+}
 function paint(hit = -1) {
   $("#left").textContent = "余雷 " + (total - run.flags.filter(Boolean).length);
   cells.forEach((b, i) => {
@@ -188,6 +274,7 @@ function paint(hit = -1) {
   });
 }
 clock.reset(run.ms);
+build();
 setMark(false);
 paint();
 if (saved && progressRules.minesweeper.started(run))
