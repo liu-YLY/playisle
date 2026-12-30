@@ -9,6 +9,11 @@ export type GameStorage = {
 export const record = (v: unknown): v is Data =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 export const bool = (v: unknown) => typeof v === "boolean";
+export function validSide(data: Data, mode: string) {
+  return (
+    data.second === undefined || (mode !== "local" && data.second === true)
+  );
+}
 export const numeric = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v);
 export const count = (v: unknown): v is number =>

@@ -1,0 +1,162 @@
+.matchTools,
+.reviewKeys {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 750;
+}
+.matchTools {
+  margin: 0 0 12px;
+}
+.matchTools button,
+.matchTools a,
+.matchTools select,
+.reviewKeys button {
+  font: inherit;
+  background: var(--surface);
+  color: var(--fg);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 1px 2px var(--line);
+  padding: 6px 10px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+.matchTools a {
+  background: #91e7cb;
+  color: var(--ink);
+}
+.matchTools [aria-pressed="true"] {
+  background: var(--purple);
+  color: var(--ink);
+}
+.game dialog:has(.reviewGrid) {
+  width: min(95vw, 470px);
+  padding: 16px;
+}
+.game dialog:has(.reviewGrid) .gameLabel {
+  margin-bottom: 4px;
+}
+.gomoku .reviewGrid {
+  grid-template-columns: repeat(15, 1fr);
+}
+.reversi .reviewGrid {
+  grid-template-columns: repeat(8, 1fr);
+}
+.connect-four .reviewGrid {
+  grid-template-columns: repeat(7, 1fr);
+}
+.reviewGrid {
+  display: grid;
+  padding: 2%;
+  background: #f4bd78;
+  border-radius: 12px;
+  border: 2px solid var(--ink);
+  width: min(100%, max(230px, 50dvh));
+  margin: 0 auto 9px;
+}
+.reviewGrid i {
+  aspect-ratio: 1;
+  display: block;
+  position: relative;
+  background:
+    linear-gradient(#956732, #956732) center/1px 100% no-repeat,
+    linear-gradient(#956732, #956732) center/100% 1px no-repeat;
+}
+.reviewGrid i:before {
+  content: "";
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+}
+.reviewGrid [data-stone="1"]:before {
+  background: #242033;
+}
+.reviewGrid [data-stone="2"]:before,
+.reviewGrid [data-stone="-1"]:before {
+  background: #fffdf5;
+  box-shadow: inset 0 0 0 1px #242033;
+}
+.reviewGrid .lastMove:after {
+  content: "";
+  position: absolute;
+  inset: 37%;
+  border-radius: 50%;
+  background: #ff6448;
+  box-shadow: 0 0 0 1px #fff;
+}
+.connect-four .reviewGrid {
+  background: #558bff;
+}
+.connect-four .reviewGrid .lastMove:after {
+  background: #242033;
+}
+.connect-four .reviewGrid i {
+  background: none;
+}
+.connect-four .reviewGrid i:before {
+  background: #fff7dd;
+  box-shadow: inset 0 0 0 2px #242033;
+}
+.connect-four .reviewGrid [data-stone="1"]:before {
+  background: #ff645f;
+}
+.connect-four .reviewGrid [data-stone="2"]:before {
+  background: #ffdb52;
+}
+.reversi .reviewGrid {
+  background: #208061;
+}
+.reversi .reviewGrid i {
+  background: #47bb92;
+  border: 1px solid #205446;
+}
+.reviewCaption {
+  display: block;
+  font-size: 14px;
+}
+#ply {
+  width: 95%;
+  margin: 7px auto;
+  accent-color: #8362d5;
+  display: block;
+  height: 26px;
+}
+.reviewKeys :disabled {
+  opacity: 0.45;
+}
+.connect-four .gameActions {
+  margin: 16px 0 0;
+}
+@media (max-width: 500px) {
+  .matchTools,
+  .reviewKeys {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .matchTools button,
+  .matchTools a,
+  .matchTools select,
+  .reviewKeys button {
+    padding: 5px 7px;
+    min-height: 40px;
+  }
+}
+.gameActions[hidden],
+.gameActions button[hidden] {
+  display: none;
+}
+.game dialog:has(.reviewGrid) p {
+  margin: 6px 0 12px;
+}
+@media (max-width: 370px) {
+  .game .legend,
+  .game .players,
+  .game .tally {
+    font-size: 12px;
+  }
+}

@@ -1,38 +1,71 @@
 import { computerTurn } from "../../platform/computer-turn";
 import { page } from "../../shared/ui/game";
 import { $, key, read, tone, write } from "../../shared/ui/base";
-import { modeBar, selectMode } from "../../shared/ui/modes";
-import { cells, choose, line, undo } from "./rules";
+import { match, review, type Settings } from "../../shared/ui/board-match";
+import {
+  cells,
+  choose,
+  forbidden,
+  line,
+  noBlackMove,
+  puzzles,
+  undo,
+} from "./rules";
 import "./style.css";
-const id = "gomoku",
-  mode = selectMode(id),
-  local = mode === "local";
+const id = "gomoku";
+const { mode, local, settings, saved, puzzle, mount, answer } = match<
+  Settings & { moves: number[] }
+>(id, puzzles);
 const computer = computerTurn();
-const saved = read<{ moves: number[] } | null>(key(id, "run", mode), null);
 const scores = key(id, "results", mode);
 let results = read(scores, { win: 0, loss: 0, draw: 0 });
-let moves = saved?.moves ?? [],
+let moves = puzzle?.moves ?? saved?.moves ?? [],
   finished = false;
 const ui = page(
   id,
   "",
-  "六级至一级、初段至四段依次提升，段级只表示本游戏的陪练强度。黑先白后，在 15 × 15 个交叉点上落子。横、竖或斜向连成至少五子即胜，不设禁手。人机模式你执黑，悔棋回到你上一次落子前。双人模式轮流落子，每次撤销一手。",
+  "六级至一级、初段至四段依次提升，段级只表示本游戏的陪练强度。黑先白后，在 15 × 15 个交叉点上落子。横、竖或斜向连成至少五子即胜，默认自由规则。可选黑方禁手，长连、两个方向成四或两个方向形成活三时禁止落子。恰好五连优先于双三、双四。按棋形判断，不递归判假活三。人机可选黑白，悔棋回到你上一次落子前。双人模式轮流落子，每次撤销一手。",
   reset,
-  { mode, suspend: computer.cancel, resume: schedule },
+  {
+    mode,
+    practice: !!puzzle,
+    review: openReview,
+    suspend: computer.cancel,
+    resume: schedule,
+  },
 );
-modeBar(id, mode, ui.board, computer.cancel);
+mount(ui, computer.cancel, () => moves.length > 0);
 ui.board.insertAdjacentHTML(
   "beforebegin",
   '<div class="players"><b id="black"></b><span id="history"></span><b id="white"></b></div>',
 );
 ui.board.insertAdjacentHTML(
   "afterend",
-  '<div class="gameActions"><button id="undo">悔棋</button><button id="order" aria-pressed="false">显示手数</button></div>',
+  '<div class="gameActions"><button id="undo">悔棋</button><button id="order" aria-pressed="false">显示手数</button><button id="review">复盘</button></div>',
 );
 const back = $<HTMLButtonElement>("#undo"),
   order = $("#order");
-$("#black").textContent = local ? "黑方" : "你";
-$("#white").textContent = local ? "白方" : "电脑";
+const inspect = $<HTMLButtonElement>("#review");
+inspect.onclick = () => openReview();
+function openReview(back?: () => void) {
+  review(
+    ui,
+    Array.from({ length: moves.length + 1 }, (_, i) => {
+      const last = moves[i - 1];
+      return {
+        cells: cells(moves.slice(0, i)),
+        last,
+        label: i
+          ? (i % 2 ? "黑" : "白") +
+            " · " +
+            String.fromCharCode(65 + (last % 15)) +
+            (1 + Math.floor(last / 15))
+          : "开局",
+      };
+    }),
+    back,
+  );
+}
 const dots = Array.from({ length: 225 }, (_, i) => {
   const b = document.createElement("button");
   const x = i % 15,
@@ -48,28 +81,42 @@ const dots = Array.from({ length: 225 }, (_, i) => {
 function reset() {
   computer.cancel();
   finished = false;
-  moves = [];
+  moves = puzzle?.moves ?? [];
   paint();
-  ui.update(0, null, false);
+  ui.update(moves.length, null, false);
+  schedule();
 }
 function thinking() {
-  return !local && moves.length % 2 === 1;
+  return !puzzle && !local && moves.length % 2 === (settings.second ? 0 : 1);
 }
 function paint(won: number[] = []) {
   const numbers = order.getAttribute("aria-pressed") === "true";
-  back.disabled = finished || !moves.length;
-  $("#history").textContent = local
-    ? `黑胜 ${results.win} · 和 ${results.draw} · 白胜 ${results.loss}`
-    : `${results.win} 胜 · ${results.draw} 平 · ${results.loss} 负`;
-  $("#tip").textContent = finished
-    ? "本局结束"
-    : thinking()
-      ? "电脑思考中…"
-      : local
-        ? moves.length % 2
-          ? "请白方落子"
-          : "请黑方落子"
-        : "你执黑棋，点击交叉点落子。";
+  $("#black").textContent =
+    local || puzzle ? "黑方" : settings.second ? "电脑" : "你";
+  $("#white").textContent =
+    local || puzzle ? "白方" : settings.second ? "你" : "电脑";
+  inspect.disabled = !moves.length;
+  back.disabled =
+    !!puzzle || finished || moves.length <= Number(!!settings.second);
+  if (puzzle) back.hidden = true;
+  $("#history").textContent = puzzle
+    ? "残局练习"
+    : local
+      ? `黑胜 ${results.win} · 和 ${results.draw} · 白胜 ${results.loss}`
+      : `${results.win} 胜 · ${results.draw} 平 · ${results.loss} 负`;
+  $("#tip").textContent = puzzle
+    ? puzzle.goal
+    : finished
+      ? "本局结束"
+      : thinking()
+        ? "电脑思考中…"
+        : local
+          ? moves.length % 2
+            ? "请白方落子"
+            : "请黑方落子"
+          : settings.second
+            ? "你执白棋，点击交叉点落子。"
+            : "你执黑棋，点击交叉点落子。";
   ui.board.dataset.turn = moves.length % 2 ? "white" : "black";
   dots.forEach((b, i) => {
     const n = moves.indexOf(i);
@@ -84,11 +131,13 @@ function schedule() {
   if (!thinking() || finished || ui.blocked()) return;
   computer.schedule(
     () => {
-      if (!mode.startsWith("dan")) return choose(moves, mode);
+      if (!moves.length) return 112;
+      if (!mode.startsWith("dan"))
+        return choose(moves, mode, settings.second, settings.restricted);
       const ai = new Worker(new URL("./ai.worker.ts", import.meta.url), {
         type: "module",
       });
-      ai.postMessage({ moves, mode });
+      ai.postMessage({ moves, mode, ...settings });
       return ai;
     },
     (at) => put(at, true),
@@ -102,13 +151,37 @@ function put(p: number, byComputer: boolean) {
     moves.includes(p)
   )
     return;
+  if (puzzle) {
+    answer(ui, p, () => ({
+      cells: cells([...moves, puzzle.solution]),
+      last: puzzle.solution,
+      label: puzzle.detail,
+    }));
+    return;
+  }
+  if (settings.restricted && moves.length % 2 === 0) {
+    const reason = forbidden(cells(moves), p);
+    if (reason) {
+      $("#tip").textContent = "黑方禁手 · " + reason + "，请换一个落点。";
+      return;
+    }
+  }
   ui.start();
   moves = [...moves, p];
   const won = line(cells(moves), p);
-  finished = !!won || moves.length === 225;
+  const noLegalBlack =
+    !won &&
+    settings.restricted &&
+    moves.length % 2 === 0 &&
+    noBlackMove(cells(moves));
+  finished = !!won || !!noLegalBlack || moves.length === 225;
   tone(byComputer || !!won);
   if (finished) {
-    const outcome = !won ? "draw" : moves.length % 2 ? "win" : "loss";
+    const outcome = !won
+      ? "draw"
+      : (local ? moves.length % 2 : !byComputer)
+        ? "win"
+        : "loss";
     results = read(scores, results);
     results[outcome]++;
     write(scores, results);
@@ -128,15 +201,15 @@ function put(p: number, byComputer: boolean) {
     );
     return;
   }
-  ui.update(moves.length, { moves }, false);
+  ui.update(moves.length, { moves, ...settings }, false);
   paint();
   schedule();
 }
 back.onclick = () => {
   computer.cancel();
-  moves = undo(moves, local);
+  moves = undo(moves, local, settings.second);
   paint();
-  ui.update(moves.length, moves.length ? { moves } : null, false);
+  ui.update(moves.length, moves.length ? { moves, ...settings } : null, false);
 };
 order.onclick = () => {
   order.setAttribute(
@@ -146,7 +219,8 @@ order.onclick = () => {
   paint();
 };
 paint();
-if (saved) {
-  ui.update(moves.length, { moves }, false);
+if (puzzle) ui.update(moves.length, null, false);
+else if (saved) {
+  ui.update(moves.length, { moves, ...settings }, false);
   ui.resume();
 }

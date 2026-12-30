@@ -18,6 +18,7 @@ export function page(
   newGame: () => void,
   options: {
     practice?: boolean;
+    review?: (back: () => void) => void;
     mode?: string;
     suspend?: () => void;
     resume?: () => void;
@@ -30,7 +31,14 @@ export function page(
   const labels = {
     levels: [game.metric === "points" ? "得分" : "步数", "已通关"],
     pairs: ["尝试", "最少次数"],
-    wins: ["本局手数", options.mode === "local" ? "黑棋胜局" : "累计胜局"],
+    wins: [
+      "本局手数",
+      options.mode === "local"
+        ? id === "connect-four"
+          ? "红棋胜局"
+          : "黑棋胜局"
+        : "累计胜局",
+    ],
     moves: ["步数", "最少步数"],
     points: ["得分", "最高分"],
     time: ["用时", "最快"],
@@ -83,7 +91,10 @@ export function page(
   const audio = $<HTMLInputElement>("#pauseAudio");
   audio.onchange = () => $("#sound").click();
   motionControl($<HTMLInputElement>("#motion"));
-  const gameLabel = [title, modeName(id, options.mode ?? "classic")]
+  const gameLabel = [
+    title,
+    options.practice ? "练习" : modeName(id, options.mode ?? "classic"),
+  ]
     .filter(Boolean)
     .join(" · ");
   let cancel = () => {};
@@ -251,21 +262,26 @@ export function page(
     },
     end(title: string, text: string, nextMode?: string) {
       stats?.finish();
-      ask(
-        title,
-        text,
-        {
-          ...(nextMode
-            ? {
-                下一关: () => location.assign("?mode=" + nextMode),
-                再玩本关: restart,
-              }
-            : { 再来一局: restart }),
-          返回大厅: () => location.assign(root),
-        },
-        undefined,
-        "result",
-      );
+      const review = options.review;
+      function show() {
+        ask(
+          title,
+          text,
+          {
+            ...(nextMode
+              ? {
+                  下一关: () => location.assign("?mode=" + nextMode),
+                  再玩本关: restart,
+                }
+              : { 再来一局: restart }),
+            ...(review ? { 复盘: () => review(show) } : {}),
+            返回大厅: () => location.assign(root),
+          },
+          undefined,
+          "result",
+        );
+      }
+      show();
     },
   };
 }
