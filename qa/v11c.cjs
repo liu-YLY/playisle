@@ -18,6 +18,8 @@ module.exports = async function ({ p, click, text, snap, url, resume, save }) {
   await p.locator("select").selectOption("29");
   await snap("warehouse");
   await click(".homeLink");
+  await p.waitForSelector(".wall");
+  assert.equal(await p.locator('#runs a[href*="sokoban"]').count(), 0);
   await click(".wall .sky a");
   await p.waitForSelector("canvas");
   await snap("bubbles");

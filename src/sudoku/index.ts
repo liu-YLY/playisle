@@ -200,6 +200,7 @@ $("#check").onclick = () => {
     : "目前填入的数字都正确。";
 };
 window.onkeydown = (e) => {
+  if (e.target instanceof HTMLSelectElement) return;
   if (ui.blocked() || e.altKey || e.ctrlKey || e.metaKey) return;
   const d: Record<string, number> = {
     ArrowUp: -9,

@@ -12,6 +12,17 @@ function warn(message = "当前浏览器无法保存进度") {
 // A tab that predates a restore must not overwrite the restored game on pagehide.
 export const revisionKey = prefix + "restoreRevision";
 let revision: string | null | undefined;
+// Compare against the last board seen by this game, including a cleared slot.
+// An older tab can otherwise overwrite a newer move when it closes.
+let activeRun: { name: string; raw: string | null } | undefined;
+export function watchRun(k: string) {
+  const name = prefix + k;
+  try {
+    activeRun = { name, raw: localStorage.getItem(name) };
+  } catch {
+    warn();
+  }
+}
 function current() {
   const value = localStorage.getItem(revisionKey);
   if (revision === undefined) revision = value;
@@ -32,8 +43,15 @@ export function write(k: string, v: unknown) {
       warn("其他页面已恢复存档，请刷新后再玩");
       return;
     }
-    if (v === null) localStorage.removeItem(prefix + k);
-    else localStorage.setItem(prefix + k, JSON.stringify(v));
+    if (activeRun && localStorage.getItem(activeRun.name) !== activeRun.raw) {
+      warn("另一页面已更新此局，当前页面不会保存，请刷新。");
+      return;
+    }
+    const name = prefix + k;
+    const raw = v === null ? null : JSON.stringify(v);
+    if (raw === null) localStorage.removeItem(name);
+    else localStorage.setItem(name, raw);
+    if (activeRun?.name === name) activeRun.raw = raw;
   } catch {
     warn();
   }

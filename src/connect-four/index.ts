@@ -8,7 +8,8 @@ const saved = read<ReturnType<typeof fresh> | null>(
   key("connect-four", "run", mode),
   null,
 );
-const totals = read(key("connect-four", "results", mode), {
+const scores = key("connect-four", "results", mode);
+let totals = read(scores, {
   win: 0,
   loss: 0,
   draw: 0,
@@ -23,7 +24,7 @@ const ui = page(
   reset,
   { mode, suspend: cancel, resume: schedule },
 );
-modeBar("connect-four", mode, ui.board);
+modeBar("connect-four", mode, ui.board, cancel);
 ui.board.insertAdjacentHTML(
   "beforebegin",
   '<div class="legend"><span>你</span><b id="results"></b><span>电脑</span></div>',
@@ -85,8 +86,9 @@ function move(col: number, player: number) {
   tone(player === 2);
   if (outcome !== "playing") {
     finished = true;
+    totals = read(scores, totals);
     totals[outcome]++;
-    write(key("connect-four", "results", mode), totals);
+    write(scores, totals);
     ui.update(run.moves, null, true, totals.win);
     paint(i, line);
     ui.end(
@@ -100,6 +102,7 @@ function move(col: number, player: number) {
   schedule();
 }
 window.onkeydown = (e) => {
+  if (e.target instanceof HTMLSelectElement) return;
   if (
     !e.repeat &&
     !e.metaKey &&

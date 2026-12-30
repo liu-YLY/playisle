@@ -170,3 +170,44 @@ test("A fresh 2048 board is hidden but an unscored slide and a flagged minefield
   field.flags[8] = true;
   assert.equal(progressRules.minesweeper.started(field), true);
 });
+
+test("A backup cannot replace a registered mode or reopen terminal and floating boards", () => {
+  const b = snapshot(store(legacy));
+  function load(k, v) {
+    return parseBackup(JSON.stringify({ ...b, data: { [k]: v } }));
+  }
+  const four = "connect-four:classic:run";
+  const ending = {
+    cells: [...Array(35).fill(0), 1, 1, 1, 1, 2, 2, 2],
+    moves: 7,
+  };
+  const floating = { cells: [1, ...Array(41).fill(0)], moves: 1 };
+  const memory = b.data["memory:classic:run"];
+  const mines = b.data["minesweeper:classic:run"];
+  const breakout = b.data["breakout:classic:run"];
+  const flags = mines.open.slice();
+  for (const [k, v] of [
+    [four, ending],
+    [four, floating],
+    [
+      "memory:classic:run",
+      { ...memory, matched: memory.deck.map((_, i) => i) },
+    ],
+    ["minesweeper:classic:run", { ...mines, flags }],
+    ["breakout:classic:run", { ...breakout, remaining: Array(40).fill(false) }],
+    ["breakout:classic:run", { ...breakout, vy: 0 }],
+    [
+      "2048:classic:run",
+      { cells: Array(16).fill(0), score: 0, continued: false },
+    ],
+    ["gomoku:normal:stats", { mode: "local", rounds: 1, days: {} }],
+    ["snake:classic:stats", { rounds: 1, days: { "2026-02-30": 2000 } }],
+  ])
+    assert.throws(() => load(k, v), /损坏/, k);
+  assert.doesNotThrow(() =>
+    load(four, {
+      cells: [...Array(35).fill(0), 1, 1, 1, 0, 2, 2, 0],
+      moves: 5,
+    }),
+  );
+});

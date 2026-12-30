@@ -8,9 +8,8 @@ import { dateKey } from "./statistics.ts";
 function rule<T>(started: (value: T) => boolean) {
   return {
     started,
-    hasSave(k: string) {
-      const r = read<T | null>(k, null);
-      return r !== null && started(r);
+    hasSave(value: unknown) {
+      return started(value as T);
     },
   };
 }
@@ -29,16 +28,17 @@ export const progressRules = {
     (r: { mines: number[]; flags: boolean[] }) =>
       r.mines.length > 0 || r.flags.some(Boolean),
   ),
+  sokoban: rule((r: { path: string }) => r.path.length > 0),
   fifteen: rule((r: { steps: number }) => r.steps > 0),
 } satisfies Partial<Record<Game, unknown>>;
 
 export function hasRun(id: Game, mode: string) {
-  const k = key(id, "run", mode);
+  return isProgress(id, mode, read(key(id, "run", mode), null));
+}
+export function isProgress(id: Game, mode: string, value: unknown) {
+  if (value == null) return false;
   if (id in progressRules)
-    return progressRules[id as keyof typeof progressRules].hasSave(k);
-  const saved = read<{ seed?: number } | null>(k, null);
-  return (
-    saved !== null &&
-    (mode !== "daily" || saved.seed === dailySeed(dateKey(new Date())))
-  );
+    return progressRules[id as keyof typeof progressRules].hasSave(value);
+  const saved = value as { seed?: number };
+  return mode !== "daily" || saved.seed === dailySeed(dateKey(new Date()));
 }

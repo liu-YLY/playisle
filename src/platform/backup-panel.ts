@@ -1,4 +1,6 @@
 import { $ } from "../base";
+import { isProgress } from "./progress";
+import { slots } from "./library";
 import { catalog } from "../catalog";
 import { prefix } from "./storage";
 import { dateKey } from "./statistics";
@@ -73,11 +75,13 @@ export function mountBackup() {
     const ids = new Set<string>();
     let runs = 0,
       completed = 0;
-    for (const [k, v] of Object.entries(b.data)) {
-      if (k.endsWith(":run")) {
+    for (const { slot, game, mode } of slots) {
+      if (isProgress(game.id, mode, b.data[slot])) {
         runs++;
-        ids.add(k.split(":")[0]);
+        ids.add(game.id);
       }
+    }
+    for (const [k, v] of Object.entries(b.data)) {
       if (k.endsWith(":stats")) completed += (v as { rounds: number }).rounds;
     }
     const games = catalog.filter((g) => ids.has(g.id)).map((g) => g.title);

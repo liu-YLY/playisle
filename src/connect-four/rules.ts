@@ -17,6 +17,7 @@ export function fresh() {
   return { cells: Array<number>(42).fill(0), moves: 0 };
 }
 export function landing(cells: number[], col: number) {
+  if (col < 0 || col >= 7) return -1;
   for (let i = 35 + col; i >= 0; i -= 7) if (!cells[i]) return i;
   return -1;
 }

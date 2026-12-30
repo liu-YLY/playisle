@@ -153,6 +153,7 @@ const assert = require("node:assert/strict");
       const mine = (await run("minesweeper")).mines[0];
       await click(".mineGrid button:nth-child(" + (mine + 1) + ")");
       assert.match(await text("dialog h2"), /地雷/);
+      assert.ok((await text("dialog p")).endsWith(await text("#score")));
       await click("dialog button:last-child");
       await click(".wall .coral a");
       await p.waitForSelector(".fifteen");
@@ -301,6 +302,7 @@ const assert = require("node:assert/strict");
         resume,
         mobile,
       });
+      if (!mobile) await require("./regressions.cjs")({ p, url });
       console.log("passed", width);
       await context.close();
     }

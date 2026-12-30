@@ -17,8 +17,8 @@ export function summary(id: Game, mode: string) {
 export function overview() {
   const rows = catalog.map((g) => {
     const modes = gameModes(g.id).map((mode) => ({
-      mode,
       ...summary(g.id, mode),
+      mode,
     }));
     return {
       ...g,
