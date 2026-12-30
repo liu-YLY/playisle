@@ -1,4 +1,5 @@
 import { computerTurn } from "../../platform/computer-turn";
+import { coachPanel } from "../../shared/ui/coach";
 import { page } from "../../shared/ui/game";
 import { $, key, read, tone, write } from "../../shared/ui/base";
 import { match, review, type Settings } from "../../shared/ui/board-match";
@@ -11,14 +12,18 @@ import {
   puzzles,
   undo,
 } from "./rules";
+import type { GomokuReason } from "./analysis";
+import "../../shared/ui/coach.css";
 import "./style.css";
 const id = "gomoku";
-const { mode, local, settings, saved, puzzle, mount, answer } = match<
+const { mode, local, settings, saved, puzzle, coach, mount, answer } = match<
   Settings & { moves: number[] }
->(id, puzzles);
+>(id, puzzles, true);
 const computer = computerTurn();
 const scores = key(id, "results", mode);
-let results = read(scores, { win: 0, loss: 0, draw: 0 });
+let results = coach
+  ? { win: 0, loss: 0, draw: 0 }
+  : read(scores, { win: 0, loss: 0, draw: 0 });
 let moves = puzzle?.moves ?? saved?.moves ?? [],
   finished = false;
 const ui = page(
@@ -28,13 +33,13 @@ const ui = page(
   reset,
   {
     mode,
-    practice: !!puzzle,
+    practice: !!puzzle || coach,
     review: openReview,
-    suspend: computer.cancel,
+    suspend: cancel,
     resume: schedule,
   },
 );
-mount(ui, computer.cancel, () => moves.length > 0);
+mount(ui, cancel, () => moves.length > 0);
 ui.board.insertAdjacentHTML(
   "beforebegin",
   '<div class="players"><b id="black"></b><span id="history"></span><b id="white"></b></div>',
@@ -78,8 +83,34 @@ const dots = Array.from({ length: 225 }, (_, i) => {
   return b;
 });
 
-function reset() {
+const analysis = coach
+  ? coachPanel<{ moves: number[]; restricted: boolean }, GomokuReason>(
+      ui.board,
+      () =>
+        new Worker(new URL("./coach.worker.ts", import.meta.url), {
+          type: "module",
+        }),
+      (p) => dots[p],
+      (p) => String.fromCharCode(65 + (p % 15)) + (1 + Math.floor(p / 15)),
+      {
+        win: "立即成五",
+        block: "挡住对手的成五点",
+        fork: "留下两个或以上的成五点",
+        threat: "留下下一手成五点",
+        defend: "切断对手的扩展机会",
+        shape: "后续攻防的局势比较",
+        loss: "对手下一手可成五",
+        draw: "落子后无合法续手",
+      },
+    )
+  : undefined;
+
+function cancel() {
   computer.cancel();
+  analysis?.clear(finished ? "本局结束。" : undefined);
+}
+function reset() {
+  cancel();
   finished = false;
   moves = puzzle?.moves ?? [];
   paint();
@@ -101,9 +132,11 @@ function paint(won: number[] = []) {
   if (puzzle) back.hidden = true;
   $("#history").textContent = puzzle
     ? "残局练习"
-    : local
-      ? `黑胜 ${results.win} · 和 ${results.draw} · 白胜 ${results.loss}`
-      : `${results.win} 胜 · ${results.draw} 平 · ${results.loss} 负`;
+    : coach
+      ? "陪练 · 本局不计战绩"
+      : local
+        ? `黑胜 ${results.win} · 和 ${results.draw} · 白胜 ${results.loss}`
+        : `${results.win} 胜 · ${results.draw} 平 · ${results.loss} 负`;
   $("#tip").textContent = puzzle
     ? puzzle.goal
     : finished
@@ -128,7 +161,12 @@ function paint(won: number[] = []) {
   });
 }
 function schedule() {
-  if (!thinking() || finished || ui.blocked()) return;
+  if (finished || ui.blocked()) return;
+  if (!thinking()) {
+    analysis?.analyze({ moves, restricted: !!settings.restricted });
+    return;
+  }
+  analysis?.clear("电脑思考中…");
   computer.schedule(
     () => {
       if (!moves.length) return 112;
@@ -166,6 +204,7 @@ function put(p: number, byComputer: boolean) {
       return;
     }
   }
+  analysis?.clear();
   ui.start();
   moves = [...moves, p];
   const won = line(cells(moves), p);
@@ -182,9 +221,12 @@ function put(p: number, byComputer: boolean) {
         ? "win"
         : "loss";
     tone(local && outcome !== "draw" ? "win" : outcome);
-    results = read(scores, results);
-    results[outcome]++;
-    write(scores, results);
+    if (!coach) {
+      results = read(scores, results);
+      results[outcome]++;
+      write(scores, results);
+    }
+    analysis?.clear("本局结束。");
     ui.update(moves.length, null, true, results.win);
     paint(won);
     ui.end(
@@ -207,10 +249,11 @@ function put(p: number, byComputer: boolean) {
   schedule();
 }
 back.onclick = () => {
-  computer.cancel();
+  cancel();
   moves = undo(moves, local, settings.second);
   paint();
   ui.update(moves.length, moves.length ? { moves, ...settings } : null, false);
+  if (coach) schedule();
 };
 order.onclick = () => {
   order.setAttribute(
@@ -220,6 +263,7 @@ order.onclick = () => {
   paint();
 };
 paint();
+if (coach) schedule();
 if (puzzle) ui.update(moves.length, null, false);
 else if (saved) {
   ui.update(moves.length, { moves, ...settings }, false);

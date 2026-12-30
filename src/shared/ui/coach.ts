@@ -1,0 +1,75 @@
+export type Candidate<Reason extends string> = {
+  p: number;
+  score: number;
+  reason: Reason;
+};
+
+export function coachPanel<Query, Reason extends string>(
+  board: HTMLElement,
+  createWorker: () => Worker,
+  target: (at: number) => HTMLButtonElement,
+  position: (at: number) => string,
+  reasons: Record<Reason, string>,
+) {
+  const panel = document.createElement("section");
+  panel.className = "coachPanel";
+  panel.setAttribute("aria-label", "陪练分析");
+  panel.innerHTML = '<h2>陪练分析</h2><p role="status"></p><ol></ol>';
+  board.parentElement!.append(panel);
+  const status = panel.querySelector("p")!;
+  const list = panel.querySelector("ol")!;
+  let pending: Worker | undefined;
+  const marked: HTMLButtonElement[] = [];
+
+  function clear(statusText = "落子后会更新分析。") {
+    pending?.terminate();
+    pending = undefined;
+    for (const button of marked) {
+      delete button.dataset.candidate;
+      button.removeAttribute("aria-describedby");
+    }
+    marked.length = 0;
+    status.textContent = statusText;
+    list.replaceChildren();
+  }
+  function analyze(query: Query) {
+    clear("正在分析当前局面…");
+    function unavailable() {
+      clear("暂时无法分析，可以继续落子。");
+    }
+    try {
+      const worker = createWorker();
+      pending = worker;
+      worker.onerror = () => {
+        if (pending === worker) unavailable();
+      };
+      worker.onmessage = ({ data }: MessageEvent<Candidate<Reason>[]>) => {
+        if (pending !== worker) return;
+        clear(
+          data.length
+            ? "选择候选点可定位到棋盘。局势分用于比较当前候选。"
+            : "当前没有合法落点。",
+        );
+        data.forEach(({ p, score, reason }, index) => {
+          const dot = target(p);
+          const item = document.createElement("li");
+          const label = document.createElement("button");
+          const description = document.createElement("span");
+          item.id = "coach-candidate-" + (index + 1);
+          label.textContent = position(p);
+          label.onclick = () => dot.focus();
+          description.textContent = reasons[reason] + " · 局势分 " + score;
+          dot.dataset.candidate = String(index + 1);
+          dot.setAttribute("aria-describedby", item.id);
+          marked.push(dot);
+          item.append(label, description);
+          list.append(item);
+        });
+      };
+      worker.postMessage(query);
+    } catch {
+      unavailable();
+    }
+  }
+  return { analyze, clear };
+}

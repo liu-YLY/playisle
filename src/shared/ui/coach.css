@@ -1,0 +1,35 @@
+.coachPanel {
+  max-width: 100%;
+  margin: 0.6rem 0;
+  padding: 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+}
+.coachPanel h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+.coachPanel p {
+  margin: 0.3rem 0;
+}
+.coachPanel ol {
+  margin: 0;
+  padding-inline-start: 1.6rem;
+}
+.coachPanel button {
+  min-width: 3.3rem;
+  margin-inline-end: 0.6rem;
+}
+#board button[data-candidate]::after {
+  content: attr(data-candidate);
+  position: absolute;
+  z-index: 1;
+  inset: 12%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #29213d;
+  color: white;
+  font: 700 clamp(9px, 3vw, 14px) / 1 system-ui;
+  pointer-events: none;
+}

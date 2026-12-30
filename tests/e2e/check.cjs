@@ -371,6 +371,7 @@ const assert = require("node:assert/strict");
         save,
         resume,
       });
+      await require("./coach.cjs")({ p, url, click });
       console.log("passed", width);
       await context.close();
     }

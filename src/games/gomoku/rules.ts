@@ -54,7 +54,7 @@ export function undo(moves: number[], local: boolean, second = false) {
   );
 }
 // Score every length-five window crossing an empty intersection, including broken lines.
-function shape(grid: number[], p: number, stone: number) {
+export function shape(grid: number[], p: number, stone: number) {
   let score = 0;
   for (const [dx, dy] of axes) {
     for (let start = -4; start <= 0; start++) {
