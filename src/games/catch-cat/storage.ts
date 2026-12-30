@@ -7,10 +7,9 @@ import {
 } from "../../platform/storage/validation.ts";
 import {
   type CatState,
-  challenges,
+  challengeOpening,
   edge,
   escapeStep,
-  newCat,
   trap,
 } from "./rules.ts";
 function cat(v: unknown): v is CatState {
@@ -29,16 +28,16 @@ export const storage: GameStorage = {
   run(d, mode) {
     if (!cat(d.current) || (d.previous !== undefined && !cat(d.previous)))
       return false;
-    const level = challenges[mode];
-    if (!level) return true;
+    const opening = challengeOpening(mode, d.current.walls);
+    if (!opening) return true;
     const valid = (s: CatState) => {
       if (
-        s.steps >= level.limit ||
-        s.walls.length !== level.walls.length + s.steps
+        s.steps >= opening.limit ||
+        s.walls.length !== opening.walls.length + s.steps
       )
         return false;
-      let state = newCat(mode);
-      for (const n of s.walls.slice(level.walls.length)) {
+      let state = { cat: opening.cat, walls: opening.walls, steps: 0 };
+      for (const n of s.walls.slice(opening.walls.length)) {
         const next = trap(state, n, mode);
         if (next?.outcome !== "playing") return false;
         state = next.state;

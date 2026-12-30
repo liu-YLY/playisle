@@ -30,7 +30,7 @@
 
 | 游戏 | 玩法与操作 |
 | --- | --- |
-| 围住小猫 | 入门、经典、高手分别从 18、8、5 堵随机墙开始。挑战[海湾](https://liu-yly.github.io/playisle/play/catch-cat/?mode=cove)、礁石、岬角时，分别要在 2、3、4 步内封住出口。 |
+| 围住小猫 | 入门、经典、高手分别从 18、8、5 堵随机墙开始。[海湾](https://liu-yly.github.io/playisle/play/catch-cat/?mode=cove)、礁石、岬角的固定开局分别有 9、6、4 堵分散的墙，限 8、10、14 步。可以先截断小猫就近的去路，再借已有的墙缩小活动范围。未完成的旧关卡可按原棋盘和限步继续，重开后进入新布局，旧成绩计入历史最少步数。 |
 | 2048 | 可选 4×4、5×5 和 [6×6](https://liu-yly.github.io/playisle/play/2048/?mode=giant)。[50 步冲分](https://liu-yly.github.io/playisle/play/2048/?mode=sprint)只扣有效移动。练习模式能撤销上一步，刷新后不保留撤销历史。 |
 | 贪吃蛇 | 悠闲、经典、极速三档节奏。[穿墙](https://liu-yly.github.io/playisle/play/snake/?mode=wrap)会从对边出现，仍要避开自己。双岛、关隘两张障碍地图需要绕过礁石。 |
 | 扫雷 | 初级 9×9 有 10 颗雷，中级 16×16 有 40 颗雷，高级 24×24 有 99 颗雷。[自定义](https://liu-yly.github.io/playisle/play/minesweeper/?mode=custom)支持边长 6–24、雷数 1 至总格数的一半，按配置记录最快用时。变更配置会替换当前自定义进度。旗数与数字相同时，点数字或同时按下左右键快速翻开周围格子。插错旗仍会踩雷。用加减按钮缩放，滑动查看大棋盘。 |

@@ -18,6 +18,7 @@ export function page(
   rules: string,
   newGame: () => void,
   options: {
+    bestLabel?: string;
     practice?: boolean;
     review?: (back: () => void) => void;
     mode?: string;
@@ -81,7 +82,7 @@ export function page(
   $("main").insertAdjacentHTML(
     "beforeend",
     `<div class="game ${art}">
- <section class="intro"><h1>${title}</h1><div class="stats"><div>${labels[0]}<strong id="score">0</strong></div><div>${labels[1]}<strong id="best">${best ? value(best) : "—"}</strong></div></div></section>
+ <section class="intro"><h1>${title}</h1><div class="stats"><div>${labels[0]}<strong id="score">0</strong></div><div>${options.bestLabel ?? labels[1]}<strong id="best">${best ? value(best) : "—"}</strong></div></div></section>
  <section id="board" aria-label="${title}棋盘" aria-describedby="tip"></section>
  <p id="tip" role="status">${tip}</p>
  <div class="controls"><button id="pause" ${pauseLabel}>暂停</button><button id="restart">新开一局</button><button id="help">规则</button><button id="full">全屏</button></div>

@@ -16,7 +16,13 @@ import { shift, solved } from "../../src/games/fifteen/rules.ts";
 test("classic and expanded boards coexist through export, replacement and undo", () => {
   const tiles = solved(5);
   shift(tiles, 4);
-  const previous = newCat("reef");
+  const previous = {
+    cat: 60,
+    walls: [47, 69, 36, 80, 26, 27, 29, 40, 52, 74, 84, 95, 94, 93, 92],
+    steps: 0,
+  };
+  const current = { cat: 50, walls: [...previous.walls, 57], steps: 1 };
+  const cape = newCat("cape");
   const bubbles = fresh("coral");
   settle(bubbles, trace(bubbles, 0).spot, "coral");
   const mines = field(8);
@@ -34,9 +40,10 @@ test("classic and expanded boards coexist through export, replacement and undo",
     "minesweeper:classic:records": { "8-12": 42 },
     "bubbles:coral:run": bubbles,
     "fifteen:large:run": { tiles, steps: 4, ms: 360 },
-    "catch-cat:reef:run": {
-      previous,
-      current: trap(previous, 57, "reef").state,
+    "catch-cat:reef:run": { previous, current },
+    "catch-cat:cape:run": {
+      previous: cape,
+      current: trap(cape, 77, "cape").state,
     },
   };
   const load = (patch = {}) =>
@@ -45,6 +52,9 @@ test("classic and expanded boards coexist through export, replacement and undo",
   restore(s, v14, snapshot(s));
   restore(s, load(), snapshot(s));
   assert.deepEqual(snapshot(s).data, data);
+  const second = trap(current, 0, "reef");
+  assert.equal(second.outcome, "playing");
+  assert.equal(trap(second.state, 1, "reef").outcome, "timeout");
   restore(s, previousBackup(s), snapshot(s));
   assert.deepEqual(snapshot(s).data, v14.data);
   for (const patch of [

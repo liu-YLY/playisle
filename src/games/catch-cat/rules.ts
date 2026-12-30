@@ -42,31 +42,61 @@ export function escapeStep(cat: number, walls: number[]) {
     .filter((n) => dist[n] === dist[cat] - 1 && ways[n] > 0)
     .sort((a, b) => ways[b] - ways[a])[0];
 }
-export const challenges: Record<
-  string,
-  { limit: number; walls: number[]; next?: string }
-> = {
+type Opening = { cat: number; walls: number[]; limit: number };
+type Challenge = Opening & { next?: string; previous: Opening };
+
+export const challenges: Partial<Record<string, Challenge>> = {
   cove: {
-    limit: 2,
+    cat: 60,
+    walls: [14, 15, 16, 35, 36, 47, 48, 77, 78],
+    limit: 8,
     next: "reef",
-    walls: [58, 48, 70, 37, 39, 51, 62, 73, 83, 81],
+    previous: {
+      cat: 60,
+      walls: [58, 48, 70, 37, 39, 51, 62, 73, 83, 81],
+      limit: 2,
+    },
   },
   reef: {
-    limit: 3,
+    cat: 61,
+    walls: [31, 42, 53, 70, 81, 92],
+    limit: 10,
     next: "cape",
-    walls: [47, 69, 36, 80, 26, 27, 29, 40, 52, 74, 84, 95, 94, 93, 92],
+    previous: {
+      cat: 60,
+      walls: [47, 69, 36, 80, 26, 27, 29, 40, 52, 74, 84, 95, 94, 93, 92],
+      limit: 3,
+    },
   },
   cape: {
-    limit: 4,
-    walls: [
-      46, 68, 35, 79, 25, 91, 14, 15, 17, 18, 30, 41, 53, 75, 85, 96, 106, 105,
-      103, 102,
-    ],
+    cat: 58,
+    walls: [6, 18, 99, 111],
+    limit: 14,
+    previous: {
+      cat: 60,
+      walls: [
+        46, 68, 35, 79, 25, 91, 14, 15, 17, 18, 30, 41, 53, 75, 85, 96, 106,
+        105, 103, 102,
+      ],
+      limit: 4,
+    },
   },
 };
+
+export function challengeOpening(
+  mode: string,
+  walls: number[],
+): Opening | undefined {
+  const level = challenges[mode];
+  // Saves list the original walls first, followed by the player's moves.
+  return level?.previous.walls.every((n, i) => walls[i] === n)
+    ? level.previous
+    : level;
+}
+
 export function newCat(mode = "classic"): CatState {
   const level = challenges[mode];
-  if (level) return { cat: 60, walls: level.walls.slice(), steps: 0 };
+  if (level) return { cat: level.cat, walls: level.walls.slice(), steps: 0 };
   const total = mode === "easy" ? 18 : mode === "hard" ? 5 : 8;
   const walls: number[] = [];
   while (walls.length < total) {
@@ -80,7 +110,8 @@ export function newCat(mode = "classic"): CatState {
 export function trap(s: CatState, n: number, mode = "classic") {
   if (n === s.cat || s.walls.includes(n)) return;
   const walls = [...s.walls, n],
-    next = escapeStep(s.cat, walls);
+    next = escapeStep(s.cat, walls),
+    limit = challengeOpening(mode, s.walls)?.limit;
   return {
     state: { walls, cat: next ?? s.cat, steps: s.steps + 1 },
     outcome:
@@ -88,7 +119,7 @@ export function trap(s: CatState, n: number, mode = "classic") {
         ? "win"
         : edge(next)
           ? "loss"
-          : s.steps + 1 >= challenges[mode]?.limit
+          : limit !== undefined && s.steps + 1 >= limit
             ? "timeout"
             : "playing",
   };
