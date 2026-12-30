@@ -213,8 +213,8 @@ function put(move: Move) {
   moves.push(move.at);
   state = play(state, move);
   history.push(state);
-  tone(!state.turn || move.flips.length >= 3);
   if (state.turn) {
+    tone("place");
     save();
     paint(move);
     schedule();
@@ -227,6 +227,7 @@ function put(move: Move) {
       : (settings.second ? white > black : black > white)
         ? "win"
         : "loss";
+  tone(local && result !== "draw" ? "win" : result);
   results = read(scores, results);
   results[result]++;
   write(scores, results);

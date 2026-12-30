@@ -154,7 +154,7 @@ function step(dir: string) {
   if (ui.blocked() || !move(board, dir)) return;
   ui.start();
   path += dir;
-  tone(won(board));
+  tone(won(board) ? "win" : "place");
   draw();
 }
 function rewind(next: string) {

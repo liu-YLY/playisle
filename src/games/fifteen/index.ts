@@ -82,7 +82,7 @@ function move(n: number) {
   if (!run.steps) clock.start();
   run.steps++;
   over = complete(run.tiles);
-  tone(over);
+  tone(over ? "win" : "tap");
   if (!over) {
     draw();
     save();

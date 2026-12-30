@@ -165,7 +165,6 @@ function move(col: number, ai: boolean) {
   drops.push(col);
   ui.start();
   const { i, outcome, line } = result;
-  tone(player === 2);
   if (outcome !== "playing") {
     finished = true;
     const resultKey =
@@ -174,6 +173,7 @@ function move(col: number, ai: boolean) {
         : (local ? player === 1 : !ai)
           ? "win"
           : "loss";
+    tone(local && resultKey !== "draw" ? "win" : resultKey);
     totals = read(scores, totals);
     totals[resultKey]++;
     write(scores, totals);
@@ -193,6 +193,7 @@ function move(col: number, ai: boolean) {
     );
     return;
   }
+  tone("place");
   paint(i);
   save();
   schedule();

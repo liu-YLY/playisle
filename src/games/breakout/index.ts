@@ -167,7 +167,9 @@ function animate(now: number) {
     if (direction) paddle(run, run.bar + direction * 420 * step);
     const event = tick(run);
     if (!event) continue;
-    tone(event === "brick");
+    if (event === "brick" || event === "crack") tone("hit");
+    else if (event === "bounce") tone("place");
+    else tone(event);
     if (event === "bounce") continue;
     finished = event === "win" || event === "loss";
     update();

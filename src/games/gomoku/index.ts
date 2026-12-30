@@ -175,13 +175,13 @@ function put(p: number, byComputer: boolean) {
     moves.length % 2 === 0 &&
     noBlackMove(cells(moves));
   finished = !!won || !!noLegalBlack || moves.length === 225;
-  tone(byComputer || !!won);
   if (finished) {
     const outcome = !won
       ? "draw"
       : (local ? moves.length % 2 : !byComputer)
         ? "win"
         : "loss";
+    tone(local && outcome !== "draw" ? "win" : outcome);
     results = read(scores, results);
     results[outcome]++;
     write(scores, results);
@@ -201,6 +201,7 @@ function put(p: number, byComputer: boolean) {
     );
     return;
   }
+  tone("place");
   ui.update(moves.length, { moves, ...settings }, false);
   paint();
   schedule();

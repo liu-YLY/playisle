@@ -76,7 +76,8 @@ function move(n: number) {
   if (result.outcome !== "playing") ui.finish();
   run = { previous: run.current, current: result.state };
   draw(result.outcome);
-  tone(result.outcome === "win");
+  if (result.outcome === "playing") tone("place");
+  else tone(result.outcome === "win" ? "win" : "loss");
   locked = true;
   const active = run;
   setTimeout(

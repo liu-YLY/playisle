@@ -241,7 +241,7 @@ function commit(before: string) {
   if (!stroke(run, before)) return;
   paint();
   finished = solved(puzzle, run.cells);
-  tone(finished);
+  tone(finished ? "win" : "tap");
   if (!finished) {
     save();
     return;

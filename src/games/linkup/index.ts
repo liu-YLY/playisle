@@ -194,7 +194,7 @@ function pick(i: number) {
   draw({ a, b: i, path: line }, false);
   run.cells[a] = run.cells[i] = 0;
   finished = !run.cells.some(Boolean);
-  tone(true);
+  tone(finished ? "win" : "clear");
   if (finished) {
     clock.stop();
     const seconds = Math.max(1, Math.ceil(clock.time() / 1000));

@@ -170,7 +170,7 @@ function flip(i: number) {
   if (outcome === "ignored") return;
   ui.start();
   over = outcome !== "playing";
-  tone(outcome === "win");
+  tone(outcome === "playing" ? "tap" : outcome);
   if (!over) {
     clock.start();
     paint();
