@@ -23,21 +23,66 @@ const rays = Array.from({ length: 64 }, (_, i) => {
     }
   return paths;
 });
+const adjacent = Array.from({ length: 64 }, (_, at) => {
+  const cells: number[] = [];
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const x = (at % 8) + dx,
+        y = Math.floor(at / 8) + dy;
+      if (x >= 0 && x < 8 && y >= 0 && y < 8) cells.push(y * 8 + x);
+    }
+  return cells;
+});
 export function legal(board: number[], side: number) {
   const moves: Move[] = [];
   for (let at = 0; at < 64; at++) {
     if (board[at]) continue;
-    const flips: number[] = [];
+    // 合法点必须与对方棋子相邻；先做 8 邻域剪枝，再沿 8 个方向找翻转
+    let near = false;
+    for (const n of adjacent[at])
+      if (board[n] === -side) {
+        near = true;
+        break;
+      }
+    if (!near) continue;
+    let flips: number[] | undefined;
     for (const path of rays[at]) {
       if (board[path[0]] !== -side) continue;
       let n = 1;
       while (n < path.length && board[path[n]] === -side) n++;
-      if (n < path.length && board[path[n]] === side)
+      if (n < path.length && board[path[n]] === side) {
+        if (!flips) flips = [];
         for (let i = 0; i < n; i++) flips.push(path[i]);
+      }
     }
-    if (flips.length) moves.push({ at, flips });
+    if (flips) moves.push({ at, flips });
   }
   return moves;
+}
+// Count legal squares without building move/flip lists (hot path for evaluation).
+export function legalCount(board: number[], side: number) {
+  let count = 0;
+  for (let at = 0; at < 64; at++) {
+    if (board[at]) continue;
+    let near = false;
+    for (const n of adjacent[at])
+      if (board[n] === -side) {
+        near = true;
+        break;
+      }
+    if (!near) continue;
+    for (const path of rays[at]) {
+      if (board[path[0]] !== -side) continue;
+      let n = 1;
+      while (n < path.length && board[path[n]] === -side) n++;
+      if (n < path.length && board[path[n]] === side) {
+        count++;
+        break;
+      }
+    }
+  }
+  return count;
 }
 export function position(board: number[], side: number): Position {
   const options = legal(board, side);

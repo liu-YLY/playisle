@@ -1,5 +1,5 @@
 import { chooseStrongMove } from "./expert.ts";
-import { legal, play, type Position } from "./rules.ts";
+import { legalCount, play, type Position } from "./rules.ts";
 export const depths: Record<string, number> = {
   casual: 1,
   classic: 2,
@@ -35,7 +35,7 @@ function evaluate({ board, options, turn }: Position) {
     weight += n * table[i];
   }
   if (!turn) return Math.sign(stones) * 10000 + stones;
-  const mobility = turn * (options.length - legal(board, -turn).length);
+  const mobility = turn * (options.length - legalCount(board, -turn));
   return weight + mobility * 7 + stones * (empty < 12 ? 6 : empty < 24 ? 1 : 0);
 }
 export function search(
