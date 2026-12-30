@@ -3,7 +3,13 @@ import { hasRun as canContinue } from "./progress";
 import { header, $, root } from "../base";
 import { read, key } from "./storage";
 import { dateKey, overview, totals } from "./statistics";
-import { catalog, modeName, formatTime, type Game } from "../catalog";
+import {
+  catalog,
+  metricFor,
+  modeName,
+  formatTime,
+  type Game,
+} from "../catalog";
 import { mountBackup } from "./backup-panel";
 import "./profile.css";
 
@@ -67,7 +73,7 @@ function entry(g: (typeof rows)[number]) {
 
       const label = modeName(g.id, mode);
       const link = root + gamePath(g.id, mode);
-      return `<a class="record" href="${link}"><div><strong>${label} ${result(g.id, g.metric, mode)}</strong><small>${rounds} 局 · ${duration(totals(m))}</small></div><span class="${hasRun ? "resume" : ""}">${hasRun ? "继续" : "开玩"} ↗</span></a>`;
+      return `<a class="record" href="${link}"><div><strong>${label} ${result(g.id, metricFor(g, mode), mode)}</strong><small>${rounds} 局 · ${duration(totals(m))}</small></div><span class="${hasRun ? "resume" : ""}">${hasRun ? "继续" : "开玩"} ↗</span></a>`;
     })
     .join("");
   return `<section class="gameRow"><div class="label"><img src="${root}${g.art}.svg" alt=""><h3>${g.title}</h3></div><div>${modes}</div></section>`;

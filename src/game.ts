@@ -2,7 +2,7 @@ import { watchRun } from "./platform/storage";
 import { played } from "./platform/library";
 import { session, dateKey } from "./platform/statistics";
 import { root, header, key, read, write, $ } from "./base";
-import { catalog, formatTime, type Game } from "./catalog";
+import { catalog, metricFor, formatTime, type Game } from "./catalog";
 export function page(
   id: Game,
   tip: string,
@@ -10,10 +10,12 @@ export function page(
   newGame: () => void,
   options: { mode?: string; suspend?: () => void; resume?: () => void } = {},
 ) {
-  const { title, art, metric } = catalog.find((g) => g.id === id)!;
+  const game = catalog.find((g) => g.id === id)!;
+  const { title, art } = game;
+  const metric = metricFor(game, options.mode);
   const value = (n: number) => (metric === "time" ? formatTime(n) : String(n));
   const labels = {
-    levels: ["步数", "已通关"],
+    levels: [game.metric === "points" ? "得分" : "步数", "已通关"],
     pairs: ["尝试", "最少次数"],
     wins: ["本局手数", options.mode === "local" ? "黑棋胜局" : "累计胜局"],
     moves: ["步数", "最少步数"],

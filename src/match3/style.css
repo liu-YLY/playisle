@@ -1,0 +1,107 @@
+.game.match3 {
+  max-width: 465px;
+}
+.match3 .goal {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.match3 .track {
+  height: 10px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  margin: 6px 2px 12px;
+}
+.match3 .track div {
+  background: #38ceb0;
+  height: 100%;
+  transition: width 0.2s;
+}
+.match3 #board {
+  grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  aspect-ratio: 1;
+  padding: 2%;
+  background: #252141;
+  gap: 2px;
+  overflow: hidden;
+}
+.match3 #board button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  border: none;
+  border-radius: 21%;
+  box-shadow: none;
+  background: #403965;
+  touch-action: none;
+  transition: none;
+}
+.match3 #board button:nth-child(16n + 2),
+.match3 #board button:nth-child(16n + 4),
+.match3 #board button:nth-child(16n + 6),
+.match3 #board button:nth-child(16n + 8),
+.match3 #board button:nth-child(16n + 9),
+.match3 #board button:nth-child(16n + 11),
+.match3 #board button:nth-child(16n + 13),
+.match3 #board button:nth-child(16n + 15) {
+  background: #514977;
+}
+.match3 #board button[aria-pressed="true"] {
+  outline: 3px solid #fff393;
+  outline-offset: -2px;
+  background: #86681a;
+  z-index: 1;
+}
+.match3 svg {
+  width: 94%;
+  pointer-events: none;
+}
+.match3 #board button.slide {
+  transition: transform 0.14s;
+  z-index: 2;
+}
+.match3 .pop {
+  animation: burst 0.16s both;
+}
+.match3 .drop svg {
+  animation: dropGem 0.2s ease-out;
+}
+@keyframes burst {
+  40% {
+    transform: scale(1.18);
+    filter: brightness(1.8);
+  }
+  100% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+@keyframes dropGem {
+  from {
+    transform: translateY(var(--drop));
+  }
+  80% {
+    transform: translateY(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .match3 #board * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (max-width: 370px) {
+  .match3 .modeBar select {
+    padding: 5px 2px;
+    font-size: 12px;
+  }
+  .match3 .modeBar {
+    gap: 4px;
+  }
+}
