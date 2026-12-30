@@ -1,0 +1,20 @@
+.game.bubbles {
+  max-width: 410px;
+  width: min(100%, calc(72dvh - 184px));
+}
+.bubbles #board {
+  overflow: hidden;
+  border-radius: 18px;
+  background:
+    radial-gradient(#ffffff20 1px, transparent 1.4px) 0 0/23px 23px,
+    linear-gradient(#272348, #4a417a 78%, #29234a);
+}
+.bubbles canvas {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+.bubbles #tip {
+  margin: 14px auto;
+}

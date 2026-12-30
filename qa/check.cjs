@@ -54,7 +54,7 @@ const assert = require("node:assert/strict");
       const links = await p
         .locator(".wall a")
         .evaluateAll((items) => items.map((a) => a.href));
-      assert.equal(new Set(links).size, 10);
+      assert.equal(new Set(links).size, 12);
       for (const link of links) assert(link.startsWith(url + "play/"));
       assert.equal(
         await p.locator(".logo").getAttribute("href"),
@@ -66,7 +66,7 @@ const assert = require("node:assert/strict");
       );
 
       await snap("home");
-      assert.equal(await p.locator(".wall a").count(), 10);
+      assert.equal(await p.locator(".wall a").count(), 12);
       const resume = () => click("dialog button:first-child");
       await require("./v11b.cjs")({ p, click, text, snap, url, resume });
       await require("./v10.cjs")({
@@ -272,6 +272,7 @@ const assert = require("node:assert/strict");
       await p.waitForSelector("footer a");
       assert.equal(p.url(), url);
       await require("./profile.cjs")({ p, url, width, click, text, snap });
+      await require("./v11c.cjs")({ p, click, text, snap, url, resume, save });
       await go();
       await click("footer a:last-child");
 

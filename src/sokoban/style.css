@@ -1,0 +1,92 @@
+.sokoban {
+  max-width: 430px;
+}
+.sokoban #board {
+  background: #322946;
+  overflow: hidden;
+  gap: 1px;
+}
+.sokoban #board div {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: #ffefcc;
+  color: #c54b22;
+  font-size: 8cqw;
+}
+.sokoban #board .wall {
+  background: #8072af;
+  box-shadow:
+    inset 0 -1.4cqw #524675,
+    inset 0 0.8cqw #b6ace2;
+  border-radius: 1cqw;
+}
+.sokoban #board .goal {
+  background: #ffd68b;
+}
+.sokoban i,
+.sokoban #board b {
+  display: block;
+  width: 88%;
+  height: 88%;
+  border: 0.6cqw solid #412735;
+  border-radius: 15%;
+}
+.sokoban i {
+  background:
+    linear-gradient(45deg, transparent 42%, #ffde87 43% 57%, transparent 58%),
+    linear-gradient(-45deg, #ba642f 42%, #ffde87 43% 57%, #ba642f 58%);
+  box-shadow: inset 0 0 0 1cqw #ffb751;
+}
+.sokoban .goal i {
+  background: #62deb4;
+  box-shadow: inset 0 0 0 1cqw #249269;
+}
+.sokoban .goal i:after {
+  content: "✓";
+  font-weight: 900;
+  color: #15352c;
+  display: grid;
+  height: 100%;
+  place-items: center;
+}
+.sokoban #board b {
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 6% 11% at 34% 53%, #241b32 90%, transparent),
+    radial-gradient(ellipse 6% 11% at 66% 53%, #241b32 90%, transparent),
+    linear-gradient(#ffe456 30%, #352442 30% 36%, #fff9ed 36%);
+  box-shadow: inset 0 -1cqw #ff956c;
+}
+.levelbar,
+.sokoban .pad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 12px auto;
+  font-weight: 800;
+}
+.levelbar select {
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  padding: 8px 2px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  max-width: 54%;
+}
+.sokoban .pad {
+  justify-content: center;
+  margin-top: 17px;
+  gap: 12px;
+}
+.sokoban .pad button {
+  width: 20%;
+  padding: 6px;
+  font-size: 22px;
+  touch-action: manipulation;
+}
+.sokoban #tip {
+  margin: 12px auto;
+}

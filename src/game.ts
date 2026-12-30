@@ -11,6 +11,7 @@ export function page(
   const { title, art, metric } = catalog.find((g) => g.id === id)!;
   const value = (n: number) => (metric === "time" ? formatTime(n) : String(n));
   const labels = {
+    levels: ["步数", "已通关"],
     pairs: ["尝试", "最少次数"],
     wins: ["本局手数", options.mode === "local" ? "黑棋胜局" : "累计胜局"],
     moves: ["步数", "最少步数"],
@@ -144,7 +145,7 @@ export function page(
       if (
         record &&
         (!best ||
-          (metric === "points" || metric === "wins"
+          (metric === "levels" || metric === "points" || metric === "wins"
             ? result > best
             : result < best))
       ) {
