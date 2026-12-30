@@ -30,11 +30,20 @@ export type ExpertIteration = {
   forced?: boolean;
   nodes?: number;
 };
+export type ExpertStats = {
+  nodes: number;
+  ttProbes: number;
+  ttHits: number;
+  ttCutoffs: number;
+  ttStores: number;
+  ttCollisions: number;
+};
 type ExpertOptions = {
   tier?: 4 | 5 | 6;
   budgetMs?: number;
   lane?: { index: number; count: number };
   report?: (iteration: ExpertIteration) => void;
+  stats?: (stats: ExpertStats) => void;
 };
 // Zobrist 双 32 位哈希：每个（点, 颜色）一组随机数，固定种子 xorshift32 保证可复现
 const boardArea = side * side;
@@ -103,21 +112,43 @@ const tiers = {
 export function expertMove(
   moves: number[],
   restricted = false,
-  { tier = 4, budgetMs, lane, report }: ExpertOptions = {},
+  { tier = 4, budgetMs, lane, report, stats }: ExpertOptions = {},
 ) {
   const limits = tiers[tier];
   const retainFours = tier === 6;
   const deadline = performance.now() + (budgetMs ?? limits.ms);
   const grid = cells(moves);
   const center = middle * side + middle;
-  if (!moves.length) return center;
+  let nodes = 0;
+  let ttProbes = 0;
+  let ttHits = 0;
+  let ttCutoffs = 0;
+  let ttStores = 0;
+  let ttCollisions = 0;
+  const emitStats = () =>
+    stats?.({
+      nodes,
+      ttProbes,
+      ttHits,
+      ttCutoffs,
+      ttStores,
+      ttCollisions,
+    });
+  if (!moves.length) {
+    emitStats();
+    return center;
+  }
   if (moves.length === 1) {
     const first = moves[0];
     const x = first % side,
       y = Math.floor(first / side);
-    if (Math.max(Math.abs(x - middle), Math.abs(y - middle)) > 2) return center;
-    if (first === center) return center + side + 1;
-    return first + Math.sign(middle - x) + side * Math.sign(middle - y);
+    let reply: number;
+    if (Math.max(Math.abs(x - middle), Math.abs(y - middle)) > 2)
+      reply = center;
+    else if (first === center) reply = center + side + 1;
+    else reply = first + Math.sign(middle - x) + side * Math.sign(middle - y);
+    emitStats();
+    return reply;
   }
   const toMove = 1 + (moves.length % 2);
   const features = expertPosition(grid);
@@ -206,7 +237,6 @@ export function expertMove(
     return { moves, wins, threats, value, legal };
   }
 
-  let nodes = 0;
   function search(
     stone: number,
     depth: number,
@@ -223,13 +253,19 @@ export function expertMove(
     const key1 = (hash1 ^ (stone === 2 ? sideKey1 : 0)) >>> 0;
     const key2 = (hash2 ^ (stone === 2 ? sideKey2 : 0)) >>> 0;
     const tti = key1 & TT_MASK;
+    ttProbes++;
     const hit =
       ttFlag[tti] !== 0 && ttKey1[tti] === key1 && ttKey2[tti] === key2;
-    if (hit && ttDepth[tti] >= depth && ttExtensions[tti] >= extensions) {
-      const stored = ttScore[tti];
-      const bound = ttFlag[tti];
-      if (bound === 1 || (bound === 2 ? stored <= alpha : stored >= beta))
-        return stored;
+    if (hit) {
+      ttHits++;
+      if (ttDepth[tti] >= depth && ttExtensions[tti] >= extensions) {
+        const stored = ttScore[tti];
+        const bound = ttFlag[tti];
+        if (bound === 1 || (bound === 2 ? stored <= alpha : stored >= beta)) {
+          ttCutoffs++;
+          return stored;
+        }
+      }
     }
     const alphaStart = alpha;
     const quiet = depth <= 0;
@@ -318,6 +354,7 @@ export function expertMove(
       }
       alpha = Math.max(alpha, best);
     }
+    if (ttFlag[tti] !== 0 && ttKey1[tti] !== key1) ttCollisions++;
     ttKey1[tti] = key1;
     ttKey2[tti] = key2;
     ttDepth[tti] = depth;
@@ -325,6 +362,7 @@ export function expertMove(
     ttScore[tti] = best;
     ttBestMove[tti] = next;
     ttFlag[tti] = best <= alphaStart ? 2 : best >= beta ? 3 : 1;
+    ttStores++;
     return best;
   }
 
@@ -370,11 +408,19 @@ export function expertMove(
   }
 
   const root = options(toMove, Infinity);
-  if (root.wins.length) return root.wins[0];
-  if (root.threats.length === 1 && canPlay(root.threats[0], toMove))
+  if (root.wins.length) {
+    emitStats();
+    return root.wins[0];
+  }
+  if (root.threats.length === 1 && canPlay(root.threats[0], toMove)) {
+    emitStats();
     return root.threats[0];
+  }
   const pool = root.moves.slice(0, limits.width);
-  if (!pool.length) return grid.findIndex((v, at) => !v && canPlay(at, toMove));
+  if (!pool.length) {
+    emitStats();
+    return grid.findIndex((v, at) => !v && canPlay(at, toMove));
+  }
   // Include every reachable four, even when the static ordering prefers
   // to answer a nearby threat or build connected threes instead.
   for (const cand of root.moves)
@@ -382,7 +428,10 @@ export function expertMove(
   const queue = lane
     ? pool.filter((_, i) => i % lane.count === lane.index)
     : pool;
-  if (!queue.length) return -1;
+  if (!queue.length) {
+    emitStats();
+    return -1;
+  }
   const forcedWin = forcingWin(
     toMove,
     lane ? { ...root, moves: queue } : root,
@@ -390,6 +439,7 @@ export function expertMove(
   );
   if (forcedWin !== undefined) {
     report?.({ depth: 0, move: forcedWin, score: mate, forced: true, nodes });
+    emitStats();
     return forcedWin;
   }
   let best = queue[0].at;
@@ -437,5 +487,6 @@ export function expertMove(
   } catch (error) {
     if (error !== timeout) throw error;
   }
+  emitStats();
   return best;
 }
