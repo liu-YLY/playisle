@@ -1,0 +1,42 @@
+.game.flight {
+  width: min(100%, 430px, calc((100dvh - 350px) * 0.72));
+  min-width: min(100%, 300px);
+}
+.flight #board {
+  display: block;
+  overflow: hidden;
+  background: #48cfde;
+}
+.flight canvas {
+  display: block;
+  width: 100%;
+  touch-action: none;
+}
+.flight .radar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 5px 9px;
+  font-size: 14px;
+}
+.flight #life {
+  color: #e43860;
+  font-size: 19px;
+}
+.flight #fly,
+.flight #count {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  padding: 12px 25px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 19px;
+  white-space: nowrap;
+}
+.flight #count {
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  pointer-events: none;
+}

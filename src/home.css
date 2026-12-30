@@ -683,3 +683,17 @@ nav button {
 .sherbet {
   background: #ffae86;
 }
+.skyflight {
+  background: #80dcff;
+}
+@media (min-width: 931px) {
+  .featured:has(> .dice:nth-child(4n + 2)) .card:first-child {
+    grid-area: span 1 / span 3;
+  }
+  .featured:has(> .dice:nth-child(4n + 2)) .card:first-child img {
+    width: 48%;
+    left: 48%;
+    height: 94%;
+    top: 2%;
+  }
+}

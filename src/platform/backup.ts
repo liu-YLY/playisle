@@ -117,6 +117,16 @@ const runs: Record<Game, (d: Data, mode: string, data: Data) => boolean> = {
       moves(cells, true).length > 0
     );
   },
+  flight: (d) =>
+    count(d.wave) &&
+    d.wave >= 1 &&
+    d.wave <= 5 &&
+    count(d.lives) &&
+    d.lives >= 1 &&
+    d.lives <= 3 &&
+    count(d.score) &&
+    d.score % 100 === 0 &&
+    d.score <= (d.wave - 1) * 2300,
   memory(d, mode) {
     const { deck, matched } = d;
     const { cols, rows, group, limit } = layouts[mode];
