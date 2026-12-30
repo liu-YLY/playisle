@@ -18,12 +18,18 @@ export type Exercise = {
 export function match<T extends Settings>(
   id: BoardGame,
   exercises: Exercise[],
+  supportsCoach = false,
 ) {
-  const index = Number(new URLSearchParams(location.search).get("puzzle")) - 1;
+  const params = new URLSearchParams(location.search);
+  const index = Number(params.get("puzzle")) - 1;
   const puzzle = exercises[index];
-  const mode = puzzle ? read(id + ":mode", defaultMode(id)) : selectMode(id);
+  const coach = supportsCoach && !puzzle && params.get("coach") === "1";
+  const mode = puzzle
+    ? read(id + ":mode", defaultMode(id))
+    : selectMode(id, coach);
   const local = mode === "local";
-  const saved = puzzle ? null : read<T | null>(key(id, "run", mode), null);
+  const saved =
+    puzzle || coach ? null : read<T | null>(key(id, "run", mode), null);
   const settings: Settings = {};
   if (saved?.second && !local) settings.second = true;
   if (saved?.restricted && id === "gomoku") settings.restricted = true;
@@ -54,7 +60,15 @@ export function match<T extends Settings>(
       row.append(link);
       return;
     }
-    modeBar(id, mode, ui.board, cancel);
+    if (coach) {
+      $("#best").parentElement!.hidden = true;
+      row.insertAdjacentHTML(
+        "beforeend",
+        '<strong>AI 陪练</strong><a href="?">返回正式局</a>',
+      );
+    } else {
+      modeBar(id, mode, ui.board, cancel);
+    }
     row.classList.add("matchSettings");
     $(".controls").after(row);
     function toggle(name: keyof Settings, description: () => string) {
@@ -75,7 +89,7 @@ export function match<T extends Settings>(
         if (started())
           ui.confirmSwitch(
             name === "second" ? "更换执子？" : "切换规则？",
-            "将重新开局，累计战绩会保留。",
+            coach ? "将重新开始本次练习。" : "将重新开局，累计战绩会保留。",
             apply,
           );
         else apply();
@@ -89,7 +103,14 @@ export function match<T extends Settings>(
       toggle("restricted", () =>
         settings.restricted ? "黑方禁手开" : "黑方禁手关",
       );
-    row.insertAdjacentHTML("beforeend", '<a href="?puzzle=1">残局练习 ↗</a>');
+    if (!coach) {
+      row.insertAdjacentHTML("beforeend", '<a href="?puzzle=1">残局练习 ↗</a>');
+      if (supportsCoach)
+        row.insertAdjacentHTML(
+          "beforeend",
+          `<a href="?coach=1&amp;mode=${encodeURIComponent(mode)}">AI 陪练 ↗</a>`,
+        );
+    }
   }
   function answer(ui: UI, at: number, solution: () => Frame) {
     function diagram() {
@@ -122,7 +143,7 @@ export function match<T extends Settings>(
     );
     if (ok) diagram();
   }
-  return { mode, local, saved, settings, puzzle, mount, answer };
+  return { mode, local, saved, settings, puzzle, coach, mount, answer };
 }
 
 export type Frame = { cells: number[]; last?: number; label: string };

@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { analyze } from "../../src/games/gomoku/analysis.ts";
 import {
   cells,
   choose,
+  forbidden,
   line,
   undo,
   validMoves,
@@ -43,4 +45,95 @@ test("undo cancels one pending move or the entire AI turn, local undo is one sto
   assert.deepEqual(undo([1, 3, 4, 5], true), [1, 3, 4]);
   assert(!validMoves([1, 1]));
   assert(!validMoves([1, 225]));
+});
+test("analysis ranks five distinct legal opening moves with reproducible scores", () => {
+  assert.equal(analyze([])[0].p, 112);
+  const moves = Object.freeze([112, 113, 96]);
+  const ranked = analyze(moves);
+  assert.equal(ranked.length, 5);
+  assert.equal(new Set(ranked.map(({ p }) => p)).size, 5);
+  for (const [i, { p, score }] of ranked.entries()) {
+    assert(!moves.includes(p));
+    assert(Number.isInteger(score));
+    if (i) assert(ranked[i - 1].score >= score);
+  }
+  assert.deepEqual(analyze(moves), ranked);
+});
+test("analysis ranks an immediate white win above blocking and a black open four above quiet moves", () => {
+  const whiteWins = analyze([0, 15, 1, 16, 2, 17, 3, 18, 66]);
+  assert.equal(whiteWins[0].p, 19);
+  assert.equal(whiteWins[0].reason, "win");
+  assert.equal(whiteWins[1].p, 4);
+  assert.equal(whiteWins[1].reason, "block");
+  assert(whiteWins[0].score > whiteWins[1].score);
+
+  const blackForks = analyze([110, 16, 111, 34, 112, 53], true);
+  assert.deepEqual(
+    blackForks
+      .slice(0, 2)
+      .map(({ p }) => p)
+      .sort(),
+    [109, 113],
+  );
+  assert(blackForks.slice(0, 2).every(({ reason }) => reason === "fork"));
+  assert.equal(blackForks[0].score, blackForks[1].score);
+  assert(blackForks[1].score > blackForks[2].score);
+});
+test("analysis detects a required block only when the opponent's reply could legally win", () => {
+  const moves = [109, 16, 110, 34, 111, 53, 113, 72, 114];
+  assert.equal(forbidden(cells(moves), 112), "长连");
+  const free = analyze(moves);
+  assert.equal(free[0].p, 112);
+  assert.equal(free[0].reason, "block");
+  assert(free.slice(1).every(({ reason }) => reason === "loss"));
+  assert(
+    analyze(moves, true).every(
+      ({ reason }) => reason !== "block" && reason !== "loss",
+    ),
+  );
+});
+test("analysis removes a forbidden black block and respects exact-five precedence", () => {
+  const moves = [111, 48, 113, 64, 97, 80, 127, 96, 32, 12];
+  assert.equal(forbidden(cells(moves), 112), "双三");
+  assert.equal(analyze(moves)[0].p, 112);
+  assert(
+    analyze(moves, true).every(
+      ({ p, reason }) => p !== 112 && reason === "loss",
+    ),
+  );
+
+  const exactFive = [
+    108, 16, 109, 34, 110, 53, 111, 72, 97, 173, 127, 190, 96, 206, 128, 200,
+  ];
+  assert(
+    analyze(exactFive, true).some(
+      ({ p, reason }) => p === 112 && reason === "win",
+    ),
+  );
+});
+test("analysis recognizes a white threat whose only black reply is forbidden", () => {
+  const moves = [111, 48, 113, 64, 97, 80, 127, 20, 32];
+  assert.equal(forbidden(cells([...moves, 96]), 112), "双三");
+  const restricted = analyze(moves, true);
+  assert.equal(restricted[0].p, 96);
+  assert.equal(restricted[0].reason, "threat");
+  assert(restricted[0].score > analyze(moves)[0].score);
+});
+test("analysis returns the last legal position and no candidates from a completed game", () => {
+  const black = [],
+    white = [];
+  for (let p = 0; p < 225; p++) {
+    const color = ((p % 15) + 2 * Math.floor(p / 15)) % 4 < 2 ? black : white;
+    color.push(p);
+  }
+  const full = black.flatMap((p, i) =>
+    i < white.length ? [p, white[i]] : [p],
+  );
+  const nearlyFull = full.slice(0, -1);
+  assert(validMoves(nearlyFull));
+  assert.deepEqual(analyze(nearlyFull), [
+    { p: full.at(-1), score: 0, reason: "draw" },
+  ]);
+  assert.deepEqual(analyze(full), []);
+  assert.deepEqual(analyze([0, 15, 1, 16, 2, 17, 3, 18, 4]), []);
 });
