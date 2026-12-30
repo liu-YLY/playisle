@@ -1,3 +1,4 @@
 # Keep compact puzzle layouts and historical backup fixtures intact.
 src/games/**/*.json
 tests/fixtures/*.json
+src/games/*.generated.ts

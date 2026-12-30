@@ -2,7 +2,7 @@ import { gameStorage } from "../../games/storage.ts";
 import { bool, count, type Data, millis, record } from "./validation.ts";
 import { dailyGames, validDateSeed } from "../daily.ts";
 import { slots } from "../library.ts";
-import { catalog, gameModes, metricFor } from "../catalog.ts";
+import { allGames, gameModes, metricFor } from "../catalog.ts";
 import { key } from "./local.ts";
 
 function uniqueList(allowed: string[]) {
@@ -13,11 +13,11 @@ function uniqueList(allowed: string[]) {
     v.every((item) => allowed.includes(item));
 }
 export const checks = new Map<string, (v: unknown, data: Data) => boolean>([
-  ["favorites", uniqueList(catalog.map((g) => g.id))],
+  ["favorites", uniqueList(allGames.map((g) => g.id))],
   ["playOrder", uniqueList(slots.map((s) => s.slot))],
   ["dark", bool],
   ["muted", bool],
-  ["recent", (v) => catalog.some((g) => g.id === v)],
+  ["recent", (v) => allGames.some((g) => g.id === v)],
 ]);
 for (const game of dailyGames)
   checks.set(
@@ -30,7 +30,7 @@ for (const game of dailyGames)
       v.seconds > 0 &&
       bool(v.assisted),
   );
-for (const game of catalog) {
+for (const game of allGames) {
   const { id } = game;
   const modes = gameModes(id);
   const schema = gameStorage[id];

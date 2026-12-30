@@ -1,9 +1,4 @@
-import {
-  challenges,
-  completion,
-  dailySeed,
-  refreshAtMidnight,
-} from "../../platform/daily";
+import { completion, dailySeed, refreshAtMidnight } from "../../platform/daily";
 import { dateKey } from "../../platform/statistics";
 import { gamePath, library, type Slot } from "../../platform/library";
 import { $, header, key, read, root, write } from "../../shared/ui/base";
@@ -50,7 +45,7 @@ function card(
   const tag = saved ? "继续游戏" : index === 0 ? "★ 本期推荐" : "";
   const favorite = favorites.includes(id);
   return `<div class="card ${color}"><a href="${root}${gamePath(id, selected)}">${tag ? '<span class="tag">' + tag + "</span>" : ""}
- <img ${index >= 6 ? 'loading="lazy"' : ""} decoding="async" src="${root}${art}.svg" alt=""><div><h2>${title}</h2>${best ? "<p>" + record + "</p>" : index === 0 ? "<p>堵住出路，别让小猫溜走！</p>" : ""}</div><b>↗</b></a>
+ <img ${index >= 6 ? 'loading="lazy"' : ""} decoding="async" src="${root}${art}.svg" alt=""><div><h2>${title}</h2>${best ? "<p>" + record + "</p>" : index === 0 && game.featuredNote ? "<p>" + game.featuredNote + "</p>" : ""}</div><b>↗</b></a>
  <button data-favorite="${id}" aria-pressed="${favorite}" aria-label="收藏${title}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21S2 15 2 8.5C2 3 9 1 12 6c3-5 10-3 10 2.5C22 15 12 21 12 21Z"/></svg></button></div>`;
 }
 function shortcut({ game, mode, slot }: Slot) {
@@ -63,31 +58,29 @@ function shortcut({ game, mode, slot }: Slot) {
 }
 function dailyPanel(progress: Slot[]) {
   const seed = dailySeed(dateKey(new Date()));
-  let count = 0;
-  const items = challenges
-    .map((id) => {
-      const game = catalog.find((g) => g.id === id)!;
-      const done = completion(id, seed);
-      if (done) count++;
-      const active = progress.some(
-        (s) => s.game.id === id && s.mode === "daily",
-      );
-      const status = done
-        ? "✓ " + formatTime(done.seconds) + (done.assisted ? " · 提示" : "")
-        : active
-          ? "继续"
+  const challenges = catalog
+    .filter((game) => typeof game.daily === "number")
+    .sort((a, b) => Number(a.daily) - Number(b.daily));
+  const bonus = catalog.find((game) => game.daily === "bonus");
+  if (!challenges.length && !bonus) return "";
+  function item(game: (typeof catalog)[number], extra = false) {
+    const { id, title, art, bonusLabel } = game;
+    const done = completion(id, seed);
+    const active = progress.some((s) => s.game.id === id && s.mode === "daily");
+    const status = done
+      ? "✓ " + formatTime(done.seconds) + (done.assisted ? " · 提示" : "")
+      : active
+        ? "继续"
+        : extra
+          ? "选玩"
           : "开始";
-      return `<a href="${root}${gamePath(id, "daily")}" data-daily="${id}" class="${done ? "completed" : ""}"><img src="${root}${game.art}.svg" alt=""><strong>${game.title}</strong><span>${status}</span></a>`;
-    })
-    .join("");
-  const bonus = completion("linkup", seed);
-  const label = bonus
-    ? "✓ " + formatTime(bonus.seconds) + (bonus.assisted ? " · 提示" : "")
-    : progress.some((s) => s.game.id === "linkup" && s.mode === "daily")
-      ? "继续"
-      : "选玩";
-  const extra = `<a class="extra ${bonus ? "completed" : ""}" href="${root}${gamePath("linkup", "daily")}" data-daily="linkup"><img src="${root}linkup.svg" alt=""><strong>连连看加赛</strong><span>${label}</span></a>`;
-  return `<section class="dailyPanel" aria-label="今日挑战"><h2>今日挑战 <small>${count}/${challenges.length}</small></h2>${items}${extra}</section>`;
+    return `<a href="${root}${gamePath(id, "daily")}" data-daily="${id}" class="${extra ? "extra" : ""} ${done ? "completed" : ""}"><img src="${root}${art}.svg" alt=""><strong>${extra ? (bonusLabel ?? title) : title}</strong><span>${status}</span></a>`;
+  }
+  const count = challenges.filter(({ id }) => completion(id, seed)).length;
+  const progressLabel = challenges.length
+    ? `<small>${count}/${challenges.length}</small>`
+    : "";
+  return `<section class="dailyPanel" aria-label="今日挑战"><h2>今日挑战 ${progressLabel}</h2>${challenges.map((game) => item(game)).join("")}${bonus ? item(bonus, true) : ""}</section>`;
 }
 function render() {
   header();
@@ -126,7 +119,8 @@ function render() {
   function show(name: string) {
     const all = name === "全部",
       isRecent = name === "最近";
-    $(".dailyPanel").hidden = !all;
+    const daily = document.querySelector<HTMLElement>(".dailyPanel");
+    if (daily) daily.hidden = !all;
     if (shelf) shelf.hidden = !all;
     const games = isRecent
       ? recent.map((s) => s.game)

@@ -1,23 +1,24 @@
 {
   "name": "playisle",
-  "version": "1.5.0-d.3",
+  "version": "1.6.0-b",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "test": "node --test tests/*/*.test.mjs",
+    "dev": "npm run games:sync && vite",
+    "build": "npm run games:sync && tsc && vite build",
+    "test": "npm run games:sync && node --test tests/*/*.test.mjs",
     "cf:local": "wrangler dev --local --ip 127.0.0.1 --port 8796",
     "cf:check": "wrangler deploy --dry-run",
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
-    "build:pages": "tsc && vite build --mode pages",
+    "build:pages": "npm run games:sync && tsc && vite build --mode pages",
     "preview:pages": "vite preview --mode pages --host 127.0.0.1 --port 4174 --strictPort",
     "test:browser": "node tests/e2e/check.cjs",
     "test:performance": "node tests/e2e/performance.cjs",
-    "lint": "eslint src tests vite.config.js eslint.config.js --max-warnings 0",
-    "format:check": "prettier --check src tests index.html play stats credits vite.config.js eslint.config.js --ignore-unknown",
-    "format": "prettier --write src tests index.html play stats credits vite.config.js eslint.config.js --ignore-unknown",
-    "check": "npm run lint && npm run format:check && tsc && npm test"
+    "lint": "eslint scripts src tests vite.config.js eslint.config.js --max-warnings 0",
+    "format:check": "prettier --check scripts src tests index.html play stats credits vite.config.js eslint.config.js --ignore-unknown",
+    "format": "prettier --write scripts src tests index.html play stats credits vite.config.js eslint.config.js --ignore-unknown",
+    "check": "npm run games:sync && npm run lint && npm run format:check && tsc && npm test",
+    "games:sync": "node scripts/sync-games.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

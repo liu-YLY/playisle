@@ -1,6 +1,7 @@
 import {
   defaultMode,
   type Game,
+  gameDetails,
   gameModes,
   modeName,
 } from "../../platform/catalog";
@@ -26,23 +27,7 @@ export function modeBar(
   const bar = document.createElement("div");
   bar.className = "modeBar";
   const label = document.createElement("label");
-  label.textContent = [
-    "breakout",
-    "memory",
-    "match3",
-    "2048",
-    "snake",
-    "catch-cat",
-    "bubbles",
-  ].includes(id)
-    ? "玩法"
-    : ["nonogram", "linkup", "fifteen", "minesweeper"].includes(id)
-      ? "规格"
-      : id === "sudoku"
-        ? "题目难度"
-        : id === "gomoku"
-          ? "陪练段级"
-          : "电脑难度";
+  label.textContent = gameDetails(id).modeLabel ?? "玩法";
   const select = document.createElement("select");
   select.setAttribute("aria-label", label.textContent);
   const options = gameModes(id);

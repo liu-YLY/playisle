@@ -1,0 +1,25 @@
+import type { GameManifest } from "../../platform/game-manifest.ts";
+
+export const manifest = {
+  order: 90,
+  id: "gomoku",
+  category: "棋类",
+  title: "五子棋",
+  art: "gomoku",
+  color: "peach",
+  metric: "wins",
+  modeLabel: "陪练段级",
+  modes: {
+    rookie: "六级",
+    easy: "五级",
+    club: "四级",
+    normal: "三级",
+    hard: "二级",
+    first: "一级",
+    dan1: "初段",
+    dan2: "二段",
+    dan3: "三段",
+    dan4: "四段",
+    local: "双人",
+  },
+} as const satisfies GameManifest;

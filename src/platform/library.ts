@@ -1,8 +1,14 @@
-import { catalog, defaultMode, type Game, gameModes } from "./catalog.ts";
+import {
+  allGames,
+  catalog,
+  defaultMode,
+  type Game,
+  gameModes,
+} from "./catalog.ts";
 import { key, read, write } from "./storage/local.ts";
 import { hasRun } from "./storage/progress.ts";
 
-export const slots = catalog.flatMap((game) =>
+export const slots = allGames.flatMap((game) =>
   gameModes(game.id).map((mode) => ({
     game,
     mode,
@@ -24,14 +30,15 @@ export function played(id: Game, mode = "classic") {
   write("recent", id);
 }
 export function library() {
+  const available = slots.filter(({ game }) => catalog.includes(game));
   const order = history();
-  const ranked = order.flatMap((k) => slots.filter((s) => s.slot === k));
+  const ranked = order.flatMap((k) => available.filter((s) => s.slot === k));
   const recent = ranked.filter(
     (s, i) => ranked.findIndex((r) => r.game.id === s.game.id) === i,
   );
   const progress = [
     ...ranked,
-    ...slots.filter((s) => !order.includes(s.slot)),
+    ...available.filter((s) => !order.includes(s.slot)),
   ].filter((s) => hasRun(s.game.id, s.mode));
   return { recent, progress };
 }
