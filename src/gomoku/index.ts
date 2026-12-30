@@ -1,3 +1,4 @@
+import { computerTurn } from "../platform/computer-turn";
 import { page } from "../game";
 import { $, read, write, key, tone } from "../base";
 import { modeBar, selectMode } from "../modes";
@@ -6,20 +7,20 @@ import "./style.css";
 const id = "gomoku",
   mode = selectMode(id),
   local = mode === "local";
+const computer = computerTurn();
 const saved = read<{ moves: number[] } | null>(key(id, "run", mode), null);
 const scores = key(id, "results", mode);
 const results = read(scores, { win: 0, loss: 0, draw: 0 });
 let moves = saved?.moves ?? [],
-  finished = false,
-  task: number | undefined;
+  finished = false;
 const ui = page(
   id,
   "",
   "六级至一级、初段至四段依次提升，段级只表示本游戏的陪练强度。黑先白后，在 15 × 15 个交叉点上落子。横、竖或斜向连成至少五子即胜，不设禁手。人机模式你执黑，悔棋回到你上一次落子前。双人模式轮流落子，每次撤销一手。",
   reset,
-  { mode, suspend: cancel, resume: schedule },
+  { mode, suspend: computer.cancel, resume: schedule },
 );
-modeBar(id, mode, ui.board);
+modeBar(id, mode, ui.board, computer.cancel);
 ui.board.insertAdjacentHTML(
   "beforebegin",
   '<div class="players"><b id="black"></b><span id="history"></span><b id="white"></b></div>',
@@ -43,15 +44,9 @@ const dots = Array.from({ length: 225 }, (_, i) => {
   ui.board.append(b);
   return b;
 });
-let worker: Worker | undefined;
-function cancel() {
-  worker?.terminate();
-  worker = undefined;
-  clearTimeout(task);
-  task = undefined;
-}
+
 function reset() {
-  cancel();
+  computer.cancel();
   finished = false;
   moves = [];
   paint();
@@ -86,36 +81,32 @@ function paint(won: number[] = []) {
   });
 }
 function schedule() {
-  if (!thinking() || worker || task !== undefined || finished || ui.blocked())
-    return;
-  const pending = moves;
-  task = window.setTimeout(() => {
-    task = undefined;
-    if (moves !== pending || ui.blocked()) return;
-    if (!mode.startsWith("dan")) {
-      put(choose(moves, mode), true);
-      return;
-    }
-    const ai = new Worker(new URL("./ai.worker.ts", import.meta.url), {
-      type: "module",
-    });
-    worker = ai;
-    ai.onmessage = ({ data }: MessageEvent<number>) => {
-      if (worker !== ai || pending !== moves || ui.blocked()) return;
-      cancel();
-      put(data, true);
-    };
-    ai.postMessage({ moves, mode });
-  }, 480);
+  if (!thinking() || finished || ui.blocked()) return;
+  computer.schedule(
+    () => {
+      if (!mode.startsWith("dan")) return choose(moves, mode);
+      const ai = new Worker(new URL("./ai.worker.ts", import.meta.url), {
+        type: "module",
+      });
+      ai.postMessage({ moves, mode });
+      return ai;
+    },
+    (at) => put(at, true),
+  );
 }
-function put(p: number, computer: boolean) {
-  if (finished || ui.blocked() || computer !== thinking() || moves.includes(p))
+function put(p: number, byComputer: boolean) {
+  if (
+    finished ||
+    ui.blocked() ||
+    byComputer !== thinking() ||
+    moves.includes(p)
+  )
     return;
   ui.start();
   moves = [...moves, p];
   const won = line(cells(moves), p);
   finished = !!won || moves.length === 225;
-  tone(computer || !!won);
+  tone(byComputer || !!won);
   if (finished) {
     const outcome = !won ? "draw" : moves.length % 2 ? "win" : "loss";
     results[outcome]++;
@@ -141,7 +132,7 @@ function put(p: number, computer: boolean) {
   schedule();
 }
 back.onclick = () => {
-  cancel();
+  computer.cancel();
   moves = undo(moves, local);
   paint();
   ui.update(moves.length, moves.length ? { moves } : null, false);

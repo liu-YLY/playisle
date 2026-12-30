@@ -539,3 +539,42 @@ nav button {
     bottom: 5%;
   }
 }
+.seafoam {
+  background: #96e9d7;
+}
+@media (min-width: 931px) {
+  .featured:has(> .dice:nth-child(4n + 2))
+    .card:is(:first-child, :nth-child(2)) {
+    grid-area: auto / span 2;
+  }
+  .featured:has(> .dice:nth-child(4n + 2))
+    .card:is(:first-child, :nth-child(2))
+    img {
+    width: 55%;
+    height: 94%;
+    top: 2%;
+    left: 32%;
+  }
+  .featured:has(> .dice:nth-child(4n + 2))
+    .card:is(:first-child, :nth-child(2))
+    h2 {
+    font-size: 32px;
+  }
+  .featured:has(> .dice:nth-child(4n + 2)) .card:first-child p {
+    display: none;
+  }
+  .featured:has(> .dice:nth-child(4n + 2)) .card:first-child b {
+    width: 36px;
+    font-size: 22px;
+  }
+}
+@media (max-width: 930px) {
+  .featured > .dice:nth-child(even) {
+    grid-column: span 2;
+  }
+  .featured > .dice:nth-child(even) img {
+    width: 60%;
+    height: 89%;
+    left: 22%;
+  }
+}

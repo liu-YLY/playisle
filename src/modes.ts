@@ -9,7 +9,12 @@ export function selectMode(id: Game) {
   write(id + ":mode", selected);
   return selected;
 }
-export function modeBar(id: Game, current: string, board: HTMLElement) {
+export function modeBar(
+  id: Game,
+  current: string,
+  board: HTMLElement,
+  beforeChange?: () => void,
+) {
   const bar = document.createElement("div");
   bar.className = "modeBar";
   const label = document.createElement("label");
@@ -20,7 +25,10 @@ export function modeBar(id: Game, current: string, board: HTMLElement) {
   const options = gameModes(id);
   for (const mode of options)
     select.add(new Option(modeName(id, mode), mode, false, current === mode));
-  const change = (mode: string) => location.assign("?mode=" + mode);
+  const change = (mode: string) => {
+    beforeChange?.();
+    location.assign("?mode=" + mode);
+  };
   select.onchange = () => change(select.value);
   label.append(select);
   const position = options.indexOf(current);
@@ -33,16 +41,24 @@ export function modeBar(id: Game, current: string, board: HTMLElement) {
     return button;
   }
   bar.append(arrow(-1), label, arrow(1));
-  const extra = id === "gomoku" ? "local" : id === "sudoku" ? "daily" : null;
+  const extra = options.includes("local")
+    ? "local"
+    : id === "sudoku"
+      ? "daily"
+      : null;
   if (extra) {
     const shortcut = document.createElement("a");
     shortcut.href = "?mode=" + (current === extra ? defaultMode(id) : extra);
     shortcut.textContent =
       current === extra
-        ? id === "gomoku"
+        ? extra === "local"
           ? "人机"
           : "练习"
         : modeName(id, extra);
+    shortcut.onclick = (e) => {
+      if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey)
+        beforeChange?.();
+    };
     bar.append(shortcut);
   }
   board.before(bar);

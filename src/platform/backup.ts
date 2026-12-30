@@ -1,3 +1,4 @@
+import { validRun as validReversi } from "../reversi/rules.ts";
 import { slots } from "./library.ts";
 import { levels, replay, won } from "../sokoban/rules.ts";
 import { validBoard } from "../bubbles/rules.ts";
@@ -127,6 +128,7 @@ const runs: Record<Game, (d: Data, mode: string) => boolean> = {
       d.combo <= d.shots
     );
   },
+  reversi: (d) => validReversi(d.moves),
   gomoku: (d) => validMoves(d.moves),
   sudoku(d) {
     const digit = (n: unknown) => index(n, 10);
