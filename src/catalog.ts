@@ -186,7 +186,12 @@ export const modeLabels: Partial<Record<Game, Record<string, string>>> = {
     triple: "三张一组 6×4",
     challenge: "限错挑战 4×4",
   },
-  linkup: { classic: "入门 6×6", medium: "普通 6×8", hard: "困难 8×10" },
+  linkup: {
+    classic: "入门 6×6",
+    medium: "普通 6×8",
+    hard: "困难 8×10",
+    daily: "每日加赛",
+  },
   nonogram: {
     classic: "入门 5×5",
     medium: "普通 10×10",

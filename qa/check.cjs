@@ -305,6 +305,7 @@ const assert = require("node:assert/strict");
       });
       if (!mobile) await require("./regressions.cjs")({ p, url });
       await require("./memory.cjs")({ p, url, click, text, resume, snap });
+      await require("./bonus.cjs")({ p, url, click, text, resume, snap });
       await require("./v13b.cjs")({
         p,
         url,

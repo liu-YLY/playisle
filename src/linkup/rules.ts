@@ -5,8 +5,15 @@ export const sizes: Record<
   classic: { cols: 6, rows: 6, kinds: 9 },
   medium: { cols: 6, rows: 8, kinds: 12 },
   hard: { cols: 8, rows: 10, kinds: 16 },
+  daily: { cols: 6, rows: 8, kinds: 12 },
 };
-export type Run = { cells: number[]; ms: number; assisted: boolean };
+export type Run = {
+  cells: number[];
+  ms: number;
+  assisted: boolean;
+  seed?: number;
+  cursor?: number;
+};
 type Point = [number, number];
 export type Pair = { a: number; b: number; path: Point[] };
 
@@ -85,33 +92,44 @@ export function findPair(cells: number[], cols: number): Pair | null {
   }
   return null;
 }
-function shuffle(values: number[]) {
+// Link version 1 fixes the shuffle sequence, including repairs after a deadlock.
+function shuffle(values: number[], run?: Run) {
   for (let i = values.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const random =
+      run?.cursor === undefined
+        ? Math.random()
+        : (run.cursor = (Math.imul(run.cursor, 1664525) + 1013904223) >>> 0) /
+          4294967296;
+    const j = Math.floor(random * (i + 1));
     [values[i], values[j]] = [values[j], values[i]];
   }
 }
-export function ensureMove(cells: number[], cols: number) {
+export function ensureMove(cells: number[], cols: number, run?: Run) {
   if (!cells.some(Boolean) || findPair(cells, cols)) return false;
   // First two occupied squares in row order are always connectable: either
   // their row is clear between them or the first square is alone in its row.
   const values = cells.filter(Boolean);
   const kind = values.shift()!;
   values.splice(values.indexOf(kind), 1);
-  shuffle(values);
+  shuffle(values, run);
   values.push(kind, kind);
   for (let i = 0; i < cells.length; i++) if (cells[i]) cells[i] = values.pop()!;
   return true;
 }
-export function fresh(mode: string): Run {
+export function fresh(mode: string, seed?: number): Run {
   const { cols, rows, kinds } = sizes[mode];
   const cells = Array.from(
     { length: cols * rows },
     (_, i) => 1 + (Math.floor(i / 2) % kinds),
   );
-  shuffle(cells);
-  ensureMove(cells, cols);
-  return { cells, assisted: false, ms: 0 };
+  const run: Run = { cells, assisted: false, ms: 0 };
+  if (mode === "daily") {
+    run.seed = seed;
+    run.cursor = seed;
+  }
+  shuffle(cells, run);
+  ensureMove(cells, cols, run);
+  return run;
 }
 export function validCells(cells: unknown, mode: string) {
   const { cols, rows, kinds } = sizes[mode];

@@ -15,7 +15,8 @@ export function validDateSeed(seed: number) {
   return dailySeed(date.toISOString().slice(0, 10)) === seed;
 }
 export const challenges = ["sudoku", "nonogram"] as const;
-type Challenge = (typeof challenges)[number];
+export const dailyGames = [...challenges, "linkup"] as const;
+type Challenge = (typeof dailyGames)[number];
 type Completion = { seed: number; seconds: number; assisted: boolean };
 export function completion(id: Challenge, seed: number) {
   const last = read<Completion | null>(key(id, "completion", "daily"), null);
