@@ -45,7 +45,7 @@ const ui = page(
 );
 mount(ui, cancel, () => moves.length > 0);
 const limit =
-  !puzzle && mode === "dan6"
+  !puzzle && !coach && mode === "dan6"
     ? thinkingControl(() => {
         computer.cancel();
         schedule();
@@ -182,6 +182,9 @@ function schedule() {
   computer.schedule(
     () => {
       if (!moves.length) return 112;
+      // 陪练对手与参考胜率口径一致，固定使用三级策略
+      if (coach)
+        return choose(moves, "normal", settings.second, settings.restricted);
       if (!mode.startsWith("dan"))
         return choose(moves, mode, settings.second, settings.restricted);
       const create = () =>

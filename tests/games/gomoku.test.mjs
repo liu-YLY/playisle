@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyze } from "../../src/games/gomoku/analysis.ts";
+import { analyze, coachCandidates } from "../../src/games/gomoku/analysis.ts";
 import {
   cells,
   choose,
@@ -136,4 +136,20 @@ test("analysis returns the last legal position and no candidates from a complete
   ]);
   assert.deepEqual(analyze(full), []);
   assert.deepEqual(analyze([0, 15, 1, 16, 2, 17, 3, 18, 4]), []);
+});
+
+test("coach first recommendation follows the level-three policy", () => {
+  const moves = [112, 97, 96, 128, 111, 113, 81, 126, 110, 109, 66, 51, 68, 82];
+  for (const restricted of [false, true]) {
+    const listed = coachCandidates(moves, restricted);
+    assert.equal(listed.length, 5);
+    assert.equal(new Set(listed.map(({ p }) => p)).size, 5);
+    const policy = choose(moves, "normal", moves.length % 2 === 0, restricted);
+    assert.equal(listed[0].p, policy);
+    assert.equal(listed[0].p, 67);
+  }
+  const opening = coachCandidates([]);
+  assert.equal(opening.length, 5);
+  assert.equal(opening[0].p, 112);
+  assert.deepEqual(coachCandidates([0, 15, 1, 16, 2, 17, 3, 18, 4]), []);
 });

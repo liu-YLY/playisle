@@ -1,4 +1,4 @@
-import { analyze } from "./analysis";
+import { coachCandidates } from "./analysis";
 import { currentOdds, estimate, reviewOdds } from "./odds";
 
 type Query = { moves: number[]; restricted: boolean; review?: true };
@@ -9,7 +9,7 @@ self.onmessage = ({ data }: MessageEvent<Query>) => {
     self.postMessage(reviewOdds(moves, restricted));
     return;
   }
-  const ranked = analyze(moves, restricted);
+  const ranked = coachCandidates(moves, restricted);
   const odds = currentOdds(moves, restricted, ranked);
   const candidates = ranked.map((candidate) => ({
     ...candidate,
