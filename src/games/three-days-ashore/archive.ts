@@ -3,6 +3,7 @@ import {
   type Accord,
   accords,
   type Campaign,
+  connections,
   fuel,
   phase,
   type RecordId,
@@ -12,12 +13,20 @@ import {
 import { endings } from "./chapter";
 import {
   type Bookmark,
+  collected,
   emptyLibrary,
   type Library,
   timeline,
 } from "./checkpoints";
 import { finalScenes } from "./later";
-import { investigations, type Plan, plans, watches } from "./rules";
+import {
+  investigations,
+  type Link,
+  links,
+  type Plan,
+  plans,
+  watches,
+} from "./rules";
 
 const libraryKey = key("three-days-ashore", "checkpoints");
 export function library() {
@@ -28,6 +37,8 @@ export function storeLibrary(value: Library) {
 }
 
 const hints: Record<Accord, string> = {
+  byName: "合查 · 谁能决定那张纸上该留下谁的名字？",
+  byHour: "合查 · 留下时刻，给不愿署名的人一个席位。",
   respite: "二周目 · 找到九号床的去向，让医师和看守人交班。",
   tandem: "二周目 · 两个绳结之间，需要一张能签字的海图。",
   returnPost: "二周目 · 只有两岸都能查到的编号，才能代替姓名。",
@@ -117,6 +128,41 @@ export function routeList(stops: ReturnType<typeof timeline>) {
   );
 }
 
+export function reply(records: RecordId[]) {
+  if (!records.includes("byName") || !records.includes("byHour")) return "";
+  return `<details class="route-section night-letter"><summary>两种结局之后 · 母亲的回信</summary>
+ <p>你问，后来我到底签了没有？</p>
+ <p>我把两张纸都摊在桌上。一张能领到钱，一张能让我安安静静地回家。我想了半宿，最后还是在布条上补完了那一针。</p>
+ <p>你小时候睡得浅，我下了夜班，进门总得先把鞋脱在楼下。有天雨太大，鞋让水冲走了一只。第二天，床底下多了双干拖鞋，鞋尖朝外。</p>
+ <p>你总在查谁替谁值过班。也替我问问程栖，那双鞋穿几码？</p>
+ <small>信封里夹着一截线，末尾打了两个结。</small></details>`;
+}
+
+export function evidenceBoard(
+  records: RecordId[],
+  book: Library,
+  canStart: boolean,
+) {
+  const found = collected(records, book.proofs);
+  if (!found.length) return "";
+  const ready = found.length === 3;
+  const names = { cot: "换班布条", knot: "旧锚铭牌", carbon: "退件拓印" };
+  return `<details class="route-section evidence"><summary>跨周目证物 · ${found.length} / 3</summary>
+ <p>${found.map((id) => names[id]).join(" · ")}。取证后自动留档，回溯也会保留。</p>
+ ${Object.entries(investigations)
+   .filter(([id]) => !found.some((item) => item === id))
+   .map(([, item]) => `<small>待查 · ${item.label}</small>`)
+   .join("<br>")}
+ ${(Object.keys(connections) as Link[])
+   .map((id) => {
+     const entry = connections[id];
+     if (!entry.pair.every((key) => found.includes(key))) return "";
+     return `<details class="route-section"><summary>${links[id].label}</summary><p>${entry.finding}</p>${ready && canStart ? `<button data-link="${id}">从这里开始合查</button>` : ""}</details>`;
+   })
+   .join("")}
+ <p>${ready ? (canStart ? "选一组证物合查，占用第一天上午。" : "回到第一次行动前或通关后，可选择合查入口。") : "两件可以互证，三件齐全后可重查停航之夜。"}</p></details>`;
+}
+
 export function gallery(records: RecordId[], book: Library) {
   const ids = Object.keys(accords) as Accord[];
   const unlocked = ids.filter((id) => records.includes(id));
@@ -125,6 +171,8 @@ export function gallery(records: RecordId[], book: Library) {
   );
   return (
     `<p class="archive-tip">全剧结局 ${unlocked.length} / ${ids.length} · 首章交班 ${handoffs.length} / ${Object.keys(plans).length}</p>` +
+    reply(records) +
+    evidenceBoard(records, book, false) +
     ids
       .map((id, i) => {
         const seen = records.includes(id);

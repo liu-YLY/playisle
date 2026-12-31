@@ -189,4 +189,69 @@ module.exports = async ({ p, click, text, url }) => {
     await act(step);
   assert.match(await text(".cargo-note"), /拖鞋/);
   assert.ok((await records()).includes("respite"));
+
+  // A V1.9-D player may have reached the two other endings before the notebook existed.
+  await p.evaluate(() => {
+    const key = "arcade:v1:three-days-ashore:classic:records";
+    const list = JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(key, JSON.stringify([...list, "tandem"]));
+  });
+  await p.reload();
+  await click(".evidence > summary");
+  assert.equal(await p.locator(".evidence details").count(), 1);
+  assert.equal(await p.locator("[data-link]").count(), 0);
+  await click(".evidence details summary");
+  assert.match(await text(".evidence"), /缆桩/);
+  await p.evaluate(() => {
+    const key = "arcade:v1:three-days-ashore:classic:records";
+    localStorage.setItem(
+      key,
+      JSON.stringify([
+        ...JSON.parse(localStorage.getItem(key)),
+        "accountable",
+        "returnPost",
+      ]),
+    );
+  });
+  await p.reload();
+  await click(".evidence > summary");
+  await click('.evidence details summary:text-matches("十二个指印")');
+  await click('[data-link="stitch"]');
+  for (const step of [
+    "dispatch",
+    "shelter",
+    "wait",
+    "wait",
+    "wait",
+    "hold",
+    "startStorm",
+    "mattress",
+  ])
+    await act(step);
+  await fromLobby();
+  await click('[data-guide="bag"]');
+  await click('[data-use="manifest"]');
+  assert.equal(await title(), "03:40 到 03:55");
+  for (const step of [
+    "standby",
+    "refuge",
+    "startCouncil",
+    "consent",
+    "openLedger",
+    "caretaker",
+    "byName",
+  ])
+    await act(step);
+  assert.equal(await title(), "七个人的夜班工资");
+  assert.equal(await p.locator(".night-letter").count(), 0);
+  await manage("gallery");
+  await click('.route-section summary:text-matches("七个人的夜班工资")');
+  await click('[data-route="byName"]');
+  await click('.route-section[open] [data-rewind]:text-matches("署名条")');
+  await confirm();
+  for (const step of ["redact", "caretaker", "vote", "byHour"]) await act(step);
+  assert.equal(await title(), "十五分钟的无名渡口");
+  await click(".night-letter summary");
+  assert.match(await text(".night-letter"), /补完了那一针/);
+  assert.deepEqual((await records()).slice(-2), ["byName", "byHour"]);
 };

@@ -1,6 +1,8 @@
 import {
   isLead,
+  isLink,
   type Lead,
+  type Link,
   type Outing,
   outingLock,
   outings,
@@ -31,6 +33,10 @@ export const stormMoves = {
   locker: { place: "岬角学校", label: "用九号牌打开体育室的柜子", fuel: 0 },
   mooring: { place: "外侧航道", label: "沿第二个绳结潜查旧锚", fuel: 1 },
   press: { place: "渡运站", label: "用蓝联拓出被压平的方框", fuel: 0 },
+  mattress: { place: "岬角学校", label: "拆开第九张床缝死的床沿", fuel: 0 },
+  cleat: { place: "退水码头", label: "撬起九号缆桩的铁盖", fuel: 0 },
+  spool: { place: "渡运站", label: "倒转报班机的旧纸卷", fuel: 0 },
+  manifest: { place: "渡运站", label: "用三件证物复原换班簿", fuel: 0 },
   standby: { place: "渡运站", label: "继续值守，等下一班雨情", fuel: 0 },
 } as const;
 export type StormMove = keyof typeof stormMoves;
@@ -58,6 +64,8 @@ export const councilMoves = {
   nightShift: { place: "程栖", label: "请程栖交出夜班钥匙" },
   apprentice: { place: "丁师傅", label: "请师徒分别画出下锚点" },
   receipt: { place: "周姐", label: "让周姐当众拆开空船票袋" },
+  consent: { place: "旁听席", label: "把十二张署名条交还本人决定" },
+  redact: { place: "旁听席", label: "按约剪掉姓名，只留换班时刻" },
   listen: { place: "议事桌", label: "把这轮时间留给旁听席" },
 } as const;
 export type CouncilMove = keyof typeof councilMoves;
@@ -76,6 +84,8 @@ export const accords = {
   respite: "为陪护者留一间轮休室",
   tandem: "改由师徒分船复测，双签后移标",
   returnPost: "把空船改成有回执的岛际邮班",
+  byName: "把自愿署名的夜班补入正式工册",
+  byHour: "封存姓名，按时段设立匿名替班席",
 } as const;
 export type Accord = keyof typeof accords;
 export type RecordId = Plan | Accord;
@@ -120,6 +130,47 @@ export const cases = {
     hint: string;
   }
 >;
+
+export const connections = {
+  stitch: {
+    pair: ["cot", "carbon"],
+    visit: "shelter",
+    event: "mattress",
+    hint: "查停航记录或给诊所送油，再和许医师拟转运名单。",
+    finding:
+      "把换班布条铺在退件拓印上，每道针脚都正对一个指印。第十二道只缝了一半，旁边的小字是「等船」。",
+  },
+  rivet: {
+    pair: ["knot", "cot"],
+    visit: "pilot",
+    event: "cleat",
+    hint: "去码头核对卸货单，请老船工指出旧线。",
+    finding:
+      "铭牌背面有一道开口的小圆圈。程栖在布条上描过同样的圈，旁边写着九。旧港的缆桩也这样编号。",
+  },
+  docket: {
+    pair: ["carbon", "knot"],
+    visit: "audit",
+    event: "spool",
+    hint: "调停航记录、核对卸货单，再请调度员当面对时。",
+    finding:
+      "把拓印的折痕抵住铭牌边缘，退件号末尾的缺口刚好补成一个班次。报班机在停航后仍然走了十五分钟。",
+  },
+} as const satisfies Record<
+  Link,
+  {
+    pair: [Lead, Lead];
+    visit: Outing;
+    event: StormMove;
+    hint: string;
+    finding: string;
+  }
+>;
+
+export function connection(save: Save) {
+  const id = save.history[0];
+  return isLink(id) ? connections[id] : undefined;
+}
 
 export function unlockedLeads(records: RecordId[]) {
   return (Object.keys(cases) as Lead[]).filter((id) =>
@@ -183,6 +234,18 @@ function stormLock(run: Campaign, id: StormMove) {
   if (storm?.includes(id) && id !== "standby") return "本章已办";
   if (fuel(run) < stormMoves[id].fuel) return "应急油不足";
   switch (id) {
+    case "mattress":
+    case "cleat":
+    case "spool": {
+      const path = connection(run.save);
+      return path && history.includes(path.visit)
+        ? ""
+        : (path?.hint ?? "未接手合查");
+    }
+    case "manifest": {
+      const path = connection(run.save);
+      return path && storm?.includes(path.event) ? "" : "先拿到换班簿的残页";
+    }
     case "locker":
     case "mooring":
     case "press": {
@@ -288,6 +351,12 @@ function councilLock(save: Save, id: CouncilMove) {
   const { council, history, plan, response, storm } = save;
   if (council?.includes(id) && id !== "listen") return "本章已办";
   switch (id) {
+    case "consent":
+    case "redact":
+      if (!storm?.includes("manifest")) return "尚未复原换班簿";
+      return council?.includes(id === "consent" ? "redact" : "consent")
+        ? "署名方式已经决定"
+        : "";
     case "nightShift":
       return storm?.includes("locker") ? "" : "先打开九号柜";
     case "apprentice":
@@ -318,13 +387,15 @@ function councilLock(save: Save, id: CouncilMove) {
         ? ""
         : "先联系诊所、核对名单或完成转运";
     case "openLedger":
-      return plan === "inquiry" ||
+      return storm?.includes("manifest") ||
+        plan === "inquiry" ||
         history.includes("audit") ||
         storm?.includes("crosscheck")
         ? ""
         : "需要上一章留存的原件或两岸签收记录";
     case "caretaker":
-      return plan === "hold" ||
+      return storm?.includes("manifest") ||
+        plan === "hold" ||
         response === "refuge" ||
         storm?.includes("oldRoad") ||
         storm?.includes("shelterCheck")
@@ -365,6 +436,14 @@ function councilLock(save: Save, id: CouncilMove) {
 function accordLock(save: Save, id: Accord) {
   const spoke = (move: CouncilMove) => save.council?.includes(move);
   switch (id) {
+    case "byName":
+      return spoke("consent") && spoke("openLedger") && spoke("caretaker")
+        ? ""
+        : "请本人决定署名，公开签收记录并请学校核实";
+    case "byHour":
+      return spoke("redact") && spoke("caretaker") && spoke("vote")
+        ? ""
+        : "剪去姓名，请学校核实并签字";
     case "respite":
     case "tandem":
     case "returnPost": {
@@ -431,16 +510,22 @@ type Choice = {
   reason?: string;
 };
 
-export function choices(run: Campaign, records: RecordId[] = []): Choice[] {
+export function choices(
+  run: Campaign,
+  records: RecordId[] = [],
+  joint = false,
+): Choice[] {
+  const path = connection(run.save);
   const file = investigation(run.save);
   const { save } = run;
   switch (phase(run)) {
     case "outings":
       return (Object.keys(outings) as Outing[])
-        .filter(
-          (id) =>
-            !isLead(id) ||
-            (!save.history.length && unlockedLeads(records).includes(id)),
+        .filter((id) =>
+          isLink(id)
+            ? joint && !save.history.length
+            : !isLead(id) ||
+              (!save.history.length && unlockedLeads(records).includes(id)),
         )
         .map((id) => ({
           id,
@@ -468,6 +553,12 @@ export function choices(run: Campaign, records: RecordId[] = []): Choice[] {
       ];
     case "storm":
       return (Object.keys(stormMoves) as StormMove[])
+        .filter((id) =>
+          id === "manifest"
+            ? !!path
+            : !Object.values(connections).some((item) => item.event === id) ||
+              path?.event === id,
+        )
         .filter(
           (id) =>
             !Object.values(cases).some((item) => item.event === id) ||
@@ -495,6 +586,7 @@ export function choices(run: Campaign, records: RecordId[] = []): Choice[] {
       ];
     case "council":
       return (Object.keys(councilMoves) as CouncilMove[])
+        .filter((id) => !!path || (id !== "consent" && id !== "redact"))
         .filter(
           (id) =>
             !Object.values(cases).some((item) => item.voice === id) ||
@@ -507,6 +599,7 @@ export function choices(run: Campaign, records: RecordId[] = []): Choice[] {
         }));
     case "accord":
       return (Object.keys(accords) as Accord[])
+        .filter((id) => !!path || (id !== "byName" && id !== "byHour"))
         .filter(
           (id) =>
             !Object.values(cases).some((item) => item.ending === id) ||
@@ -527,8 +620,11 @@ export function advance(
   run: Campaign,
   id: string,
   records: RecordId[] = [],
+  joint = false,
 ): Campaign | null {
-  const option = choices(run, records).find((choice) => choice.id === id);
+  const option = choices(run, records, joint).find(
+    (choice) => choice.id === id,
+  );
   if (!option || option.reason) return null;
   const { save } = run;
   switch (phase(run)) {
