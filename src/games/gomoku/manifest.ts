@@ -8,6 +8,8 @@ export const manifest = {
   art: "gomoku",
   color: "peach",
   metric: "wins",
+  daily: "bonus",
+  bonusLabel: "五子棋关卡",
   modeLabel: "陪练段级",
   modes: {
     rookie: "六级",

@@ -1,9 +1,6 @@
 import { analyze, analyzeMove, type GomokuCandidate } from "./analysis.ts";
 import { estimate } from "./odds.ts";
-import { cells, forbidden, line, side } from "./rules.ts";
-
-const coordinate = (at: number) =>
-  String.fromCharCode(65 + (at % side)) + (1 + Math.floor(at / side));
+import { cells, coordinate, forbidden, line } from "./rules.ts";
 
 function winningPoints(grid: number[], stone: number, restricted: boolean) {
   return grid.flatMap((value, at) => {

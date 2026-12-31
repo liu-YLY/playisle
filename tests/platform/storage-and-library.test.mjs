@@ -87,6 +87,19 @@ test("count only active segments and assign time to local calendar days", () => 
   assert.equal(totals(s), 3500);
 });
 
+test("Gomoku daily completion is backed up separately from formal games", () => {
+  const key = "gomoku:daily:completion";
+  const result = { seed: 20270201, seconds: 5, assisted: true };
+  const storage = store({
+    ...legacy,
+    ["arcade:v1:" + key]: JSON.stringify(result),
+  });
+  const exported = snapshot(storage);
+  assert.deepEqual(parseBackup(JSON.stringify(exported)).data[key], result);
+  exported.data[key].seed = 20270230;
+  assert.throws(() => parseBackup(JSON.stringify(exported)), /损坏/);
+});
+
 const v11c = parseBackup(
   readFileSync(new URL("../fixtures/v11c.json", import.meta.url), "utf8"),
 );
