@@ -17,6 +17,7 @@ import {
   opening,
   replayCampaign,
   startLetter,
+  startWeave,
 } from "../../src/games/three-days-ashore/campaign.ts";
 import {
   collected,
@@ -803,4 +804,92 @@ test("The same three objects yield different conclusions with testimony and the 
   assert.throws(load, /损坏/);
   delete book.bonds.receipt;
   assert.throws(load, /损坏/);
+});
+
+test("Every order and direction of the four comparisons can reach the last receipt", () => {
+  let routes = 0;
+  function check(run, pairs) {
+    assert.equal(advance(run, "bothLights"), null);
+    if (!pairs.length) {
+      assert.equal(advance(run, "extraBoat"), null);
+      const done = play(run, "answer", "bothLights");
+      assert.equal(done.accord, "bothLights");
+      assert.deepEqual(replayCampaign(done.save), { ...run, save: done.save });
+      routes++;
+      return;
+    }
+    for (const pair of pairs) {
+      const others = pairs.filter((other) => other !== pair);
+      check(play(run, ...pair), others);
+      check(play(run, ...[...pair].reverse()), others);
+    }
+  }
+  check(startWeave(), [
+    ["cloth", "air"],
+    ["air", "stub"],
+    ["stub", "shift"],
+    ["shift", "window"],
+  ]);
+  assert.equal(routes, 384);
+});
+
+test("Only five distinct epilogues permit restoring a valid final puzzle, including a half-pair", () => {
+  const ids = [
+    "homecoming",
+    "keepsake",
+    "correction",
+    "relayBook",
+    "forwarding",
+  ];
+  const book = emptyLibrary();
+  const partial = play(startWeave(), "air", "stub", "stub");
+  assert.equal(advance(partial, "air"), null);
+  const full = play(
+    partial,
+    "shift",
+    "window",
+    "shift",
+    "cloth",
+    "air",
+    "answer",
+    "bothLights",
+  );
+  assert.deepEqual(timeline(full.save, full.accord)[3].before, partial);
+  book.routes.bothLights = full.save;
+  book.slots[2] = { time: 1, save: partial.save };
+  const data = {
+    "three-days-ashore:classic:records": [...ids, "bothLights"],
+    "three-days-ashore:classic:run": partial.save,
+    "three-days-ashore:classic:checkpoints": book,
+  };
+  const load = () =>
+    parseBackup(
+      JSON.stringify({
+        format: "playisle",
+        version: 1,
+        createdAt: "2026-12-31T00:00:00Z",
+        data,
+      }),
+    );
+  assert.deepEqual(load().data, data);
+  book.routes.bothLights = partial.save;
+  assert.throws(load, /损坏/);
+  delete book.routes.bothLights;
+  data["three-days-ashore:classic:records"] = ids.slice(1);
+  assert.throws(load, /损坏/);
+  for (const weave of [
+    ["air", "window"],
+    ["cloth", "cloth"],
+    ["answer"],
+    ["stub", "air", "air", "stub"],
+  ])
+    assert.equal(replayCampaign({ history: [], weave }), null);
+  assert.equal(
+    replayCampaign({
+      history: [],
+      weave: [],
+      finale: { steps: [], memory: [] },
+    }),
+    null,
+  );
 });

@@ -288,4 +288,71 @@ module.exports = async ({ p, click, text, url }) => {
   await confirm();
   assert.equal(await title(), "针线盒里的半张鞋样");
   assert.equal(await rounds(), beforeLetter + 2);
+
+  await manage("gallery");
+  assert.match(await text(".guide .dossier summary"), /2 \/ 5/);
+  assert.equal(await p.locator(".guide [data-weave]").count(), 0);
+  // Simulate V1.9-F completion records without requiring archived routes.
+  await p.evaluate(() => {
+    const key = "arcade:v1:three-days-ashore:classic:records";
+    localStorage.setItem(
+      key,
+      JSON.stringify([
+        ...JSON.parse(localStorage.getItem(key)),
+        "keepsake",
+        "forwarding",
+        "correction",
+      ]),
+    );
+  });
+  await p.reload();
+  await resume();
+  await manage("gallery");
+  await click(".guide .dossier > summary");
+  await click(".guide [data-weave]");
+  await confirm();
+  assert.equal(await title(), "把五份材料摊在灯下");
+  await act("cloth");
+  await act("window");
+  assert.match(await text(".weave-feedback"), /共同的记号/);
+  assert.deepEqual((await save()).weave, ["cloth"]);
+  await act("cloth");
+  assert.deepEqual((await save()).weave, []);
+  await act("air");
+  await act("cloth");
+  await act("stub");
+  await fromLobby();
+  assert.equal(await title(), "免票存根");
+  await manage("slots");
+  await click('[data-save="2"]');
+  await click("[data-back]");
+  for (const step of ["air", "window", "shift", "shift", "stub"])
+    await act(step);
+  assert.match(await text(".findings summary"), /4 \/ 4/);
+  await act("erase");
+  assert.match(await text(".weave-feedback"), /免票不用追缴/);
+  assert.equal(await rounds(), beforeLetter + 2);
+  await act("answer");
+  await act("bothLights");
+  assert.equal(await title(), "等两扇窗都亮");
+  await click(".findings summary");
+  assert.deepEqual(await p.locator(".findings h3").allTextContents(), [
+    "鞋是谁穿走的",
+    "三点四十，谁离了船",
+    "被划掉的一班",
+    "两个结，两扇窗",
+  ]);
+  assert.equal(await rounds(), beforeLetter + 3);
+  assert.equal((await records()).at(-1), "bothLights");
+  await manage("gallery");
+  await click('.guide .route-section summary:text-matches("等两扇窗都亮")');
+  await click('[data-route="bothLights"]');
+  await click('.route-section[open] [data-rewind]:text-matches("两边都有人")');
+  await confirm();
+  assert.equal(await title(), "第十三响在等什么？");
+  await manage("slots");
+  await click('[data-load="2"]');
+  await confirm();
+  assert.deepEqual((await save()).weave, ["air", "cloth", "stub"]);
+  assert.equal(await rounds(), beforeLetter + 3);
 };

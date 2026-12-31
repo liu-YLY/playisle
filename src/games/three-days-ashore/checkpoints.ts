@@ -12,6 +12,7 @@ import {
   type RecordId,
   type Save,
   startLetter,
+  startWeave,
 } from "./campaign.ts";
 
 import { type Memory, type Witness, witnesses } from "./finale.ts";
@@ -87,15 +88,22 @@ export function rememberProofs(book: Library, current: Save) {
 // Build prefixes through the same transitions as live play. A legacy handoff
 // has no first chapter history, so its earliest stop is the storm opening.
 export function timeline(save: Save, ending?: Accord) {
-  if (save.finale) {
-    let run = startLetter(save.finale.memory);
-    const actions: string[] = [...save.finale.steps];
+  if (save.finale || save.weave) {
+    let run = save.finale ? startLetter(save.finale.memory) : startWeave();
+    const actions: string[] = [...(save.finale?.steps ?? save.weave!)];
     if (ending) actions.push(ending);
-    return actions.map((id) => {
+    return actions.map((id, index) => {
       const before = run;
       const label = choices(before).find((item) => item.id === id)!.label;
       run = advance(before, id)!;
-      return { chapter: 4, label, before };
+      return {
+        chapter: save.weave ? 5 : 4,
+        label:
+          save.weave && index < 8
+            ? "第" + (Math.floor(index / 2) + 1) + "组 · " + label
+            : label,
+        before,
+      };
     });
   }
   const archived = !save.history.length && save.plan;

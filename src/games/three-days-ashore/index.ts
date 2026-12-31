@@ -20,6 +20,7 @@ import {
   replayCampaign,
   roundsUsed,
   startLetter,
+  startWeave,
   stormMoves,
   stormTurns,
   unlockedLeads,
@@ -41,6 +42,7 @@ import {
   stormOpening,
 } from "./later";
 import {
+  dossier,
   evidenceBoard,
   gallery,
   library,
@@ -68,6 +70,13 @@ import {
   plans,
   watches,
 } from "./rules";
+import {
+  completeSet,
+  fragments,
+  pieces,
+  reconstruction,
+  weaveScene,
+} from "./weave";
 import "./style.css";
 
 const id = "three-days-ashore";
@@ -79,7 +88,7 @@ let pendingRun: Campaign | undefined;
 const ui = page(
   id,
   "",
-  "第一章每次行动推进一个值班时段。第二章有三次防汛行动，防汛开始时补给一格油。第三章有三轮议事，补还油款不占轮次。达成全剧结局后，在开局或结局页展开二周目调查。图鉴会保留取到的证物，两件可互证，集齐三件后可在开局或结局页合查。读完两种夜渡结局后的回信，可进入隐藏终章。新开启终章会带入最新证物和关系，旧路线保留当时的线索。前面签下的安排、认识的人和欠下的承诺会影响后续选择。海图可查看地点和回访路线，人物与行囊可直接发起行动。查看不花时间，执行会推进当前轮次。离开后从大厅继续。",
+  "第一章每次行动推进一个值班时段。第二章有三次防汛行动，防汛开始时补给一格油。第三章有三轮议事，补还油款不占轮次。达成全剧结局后，在开局或结局页展开二周目调查。图鉴会保留取到的证物，两件可互证，集齐三件后可在开局或结局页合查。读完两种夜渡结局后的回信，可进入隐藏终章。新开启终章会带入最新证物和关系，旧路线保留当时的线索。收齐五个终章结局，展开最后一页，两两比对材料并判断第十三响。前面签下的安排、认识的人和欠下的承诺会影响后续选择。海图可查看地点和回访路线，人物与行囊可直接发起行动。查看不花时间，执行会推进当前轮次。离开后从大厅继续。",
   () => {
     run = pendingRun ?? opening([])!;
     pendingRun = undefined;
@@ -117,7 +126,11 @@ function showArchive(view: string, ending?: Accord, message = ""): void {
   stops = [];
   let body: string;
   if (view === "gallery")
-    body = gallery(read<RecordId[]>(recordKey, []), displayedBook);
+    body = gallery(
+      read<RecordId[]>(recordKey, []),
+      displayedBook,
+      Boolean(run.save.weave && !run.accord),
+    );
   else if (view === "rewind") {
     const route = ending ? displayedBook.routes[ending]! : run.save;
     const target = ending ?? run.accord;
@@ -179,7 +192,8 @@ function switchRoute(next: Campaign, label: string) {
 
 function archiveAction(target: HTMLButtonElement) {
   const data = target.dataset;
-  if (data.letter !== undefined) openLetter();
+  if (data.weave !== undefined) openWeave();
+  else if (data.letter !== undefined) openLetter();
   else if (data.archive) showArchive(data.archive);
   else if (data.route) showArchive("rewind", data.route as Accord);
   else if (data.rewind !== undefined) {
@@ -242,9 +256,31 @@ function guideAction(choice: ReturnType<typeof choices>[number]) {
 function showGuide(view: string, selected?: string) {
   const hint =
     scene(run).current +
-    (run.save.finale || run.save.council ? "" : " · 油 " + fuel(run) + " 格");
+    (run.save.weave || run.save.finale || run.save.council
+      ? ""
+      : " · 油 " + fuel(run) + " 格");
   let body: string;
-  if (run.save.finale) {
+  if (run.save.weave) {
+    if (view === "map")
+      body =
+        journal(run)
+          .map(
+            (note) =>
+              `<section class="guide-item"><h3>${note.title}</h3><p>${note.text}</p></section>`,
+          )
+          .join("") ||
+        "<p>尚未核实任何一组。返回故事，选择有共同细节的两份材料。</p>";
+    else if (view === "people")
+      body =
+        "<section class='guide-item'><h3>母亲与程栖</h3><p>谁守着床？谁送你下船？鞋码和口述能帮你分清。</p></section><section class='guide-item'><h3>周姐和调度员</h3><p>周姐拉绳十二次。调度员还记得绳子另一头通往哪里。</p></section>";
+    else
+      body = pieces
+        .map(
+          (key) =>
+            `<section class="guide-item"><h3>${fragments[key].label}</h3><p>${fragments[key].detail}</p></section>`,
+        )
+        .join("");
+  } else if (run.save.finale) {
     const state = run.save.finale;
     const actions = choices(run);
     if (view === "map")
@@ -337,6 +373,8 @@ function scene(run: Campaign) {
   const stormMove = storm?.at(-1);
   const councilMove = council?.at(-1);
   switch (phase(run)) {
+    case "weave":
+      return weaveScene(save.weave!);
     case "finale":
       return letterScene(save.finale!);
     case "outings":
@@ -392,7 +430,11 @@ function scene(run: Campaign) {
       };
     case "ending":
       return {
-        current: save.finale ? "隐藏终章 · 尾声" : "全剧结束",
+        current: save.weave
+          ? "最终隐藏结局"
+          : save.finale
+            ? "隐藏终章 · 尾声"
+            : "全剧结束",
         ...finalScenes[accord!],
         note: finalAfterword(save),
       };
@@ -400,6 +442,7 @@ function scene(run: Campaign) {
 }
 
 function journal({ save }: Campaign) {
+  if (save.weave) return reconstruction(save.weave);
   if (save.finale) {
     const { memory, steps } = save.finale;
     return steps.map((id) => letterEntry(id, memory));
@@ -592,6 +635,9 @@ function render(focus = false) {
           ? save.history
           : [];
   closeGuide();
+  tabs.querySelector('[data-guide="map"]')!.textContent = save.weave
+    ? "证词"
+    : "海图";
   const priority: string[] = [];
   const file = investigation(save);
   const note = caseNote(run);
@@ -605,7 +651,7 @@ function render(focus = false) {
     const hornAction = hornActions.has(choice.id);
     if (hornAction && !save.history.includes("bellhouse")) continue;
     if (cargoAction && !save.history.includes("parcel")) continue;
-    if (!choice.reason) {
+    if (save.weave || !choice.reason) {
       const followUp =
         choice.id === path?.event ||
         ["manifest", "consent", "redact", "byName", "byHour"].includes(
@@ -650,16 +696,19 @@ function render(focus = false) {
   const detailsOpen =
     reference.querySelector<HTMLDetailsElement>(".story-log")?.open;
   const balance =
-    save.finale || save.council
+    save.weave || save.finale || save.council
       ? ""
       : `<span>${save.storm ? "应急油" : "余油"} <strong>${fuel(run)}</strong> 格</span>`;
   ui.board.innerHTML = `
-    <div class="story-scene">
+    <div class="story-scene${save.weave ? " weave-scene" : ""}">
       <div class="story-clock"><span>${content.current}</span>${balance}</div>
       <h2 tabindex="-1">${content.title}</h2>
       <p class="story-text">${content.text}</p>
       ${content.note ? `<p class="story-transition">${content.note}</p>` : ""}
     </div>
+    ${!hasProgress(save) || (accord && !save.weave) ? dossier(records) : ""}
+    ${save.weave && !accord ? '<p role="status" class="weave-feedback"></p>' : ""}
+    ${save.weave && notes.length ? `<details class="route-section findings"><summary>${accord ? "重读当夜经过" : "已核实的证词"} · ${notes.length} / 4</summary>${notes.map((note) => `<h3>${note.title}</h3><p>${note.text}</p>`).join("")}</details>` : ""}
     ${accord === "byName" || accord === "byHour" || (save.finale && accord) || !hasProgress(save) ? reply(records) : ""}
     ${
       save.finale && !accord
@@ -679,7 +728,7 @@ function render(focus = false) {
     ${note ? `<p class="cargo-note"><strong>调查 · ${investigations[save.history[0] as keyof typeof investigations].label}</strong> ${note}</p>` : ""}
     ${horn ? `<p class="cargo-note"><strong>北岬雾号</strong> ${horn}</p>` : ""}
     ${cargo ? `<p class="cargo-note"><strong>盐埠旧票</strong> ${cargo}</p>` : ""}
-    ${visible.length ? `<div class="story-actions" aria-label="下一步行动">${visible.join("")}</div>` : ""}`;
+    ${visible.length ? `<div class="story-actions${save.weave ? " weave-actions" : ""}" aria-label="下一步行动">${visible.join("")}</div>` : ""}`;
   reference.innerHTML = `
     ${locked.length ? `<details class="story-locked"><summary>查看暂时办不到的安排（${locked.length}）</summary><ul>${locked.join("")}</ul></details>` : ""}
     <details class="story-log"${detailsOpen ? " open" : ""}>
@@ -700,6 +749,10 @@ function record(ending: RecordId) {
   if (!records.includes(ending)) write(recordKey, [...records, ending]);
 }
 
+function openWeave() {
+  if (completeSet(read<RecordId[]>(recordKey, [])))
+    switchRoute(startWeave(), "摊开五份终章材料");
+}
 function openLetter() {
   const memory = letterMemory(read<RecordId[]>(recordKey, []), library());
   if (memory) switchRoute(startLetter(memory), "拆开母亲的回信，进入隐藏终章");
@@ -707,6 +760,7 @@ function openLetter() {
 
 function decide(event: MouseEvent) {
   if (ui.blocked()) return;
+  if ((event.target as Element).closest("[data-weave]")) return openWeave();
   if ((event.target as Element).closest("[data-letter]")) return openLetter();
   const link = (event.target as Element).closest<HTMLButtonElement>(
     "[data-link]",
@@ -749,7 +803,17 @@ function choose(decision: string) {
       return;
     next = fromArchive(plan);
   } else next = advance(run, decision);
-  if (!next) return;
+  if (!next) {
+    if (run.save.weave) {
+      const reason = choices(run).find((item) => item.id === decision)?.reason;
+      if (reason) {
+        const feedback = $(".weave-feedback");
+        feedback.textContent = reason;
+        feedback.scrollIntoView({ block: "nearest" });
+      }
+    }
+    return;
+  }
 
   ui.start();
   if (next.save.plan && !run.save.plan) record(next.save.plan);

@@ -21,6 +21,7 @@ import {
   replayLetter,
 } from "./finale.ts";
 
+import { seal, weaveChoices } from "./weave.ts";
 export const stormMoves = {
   signal: { place: "旧灯塔", label: "请周姐沿灯号接应", fuel: 0 },
   channel: { place: "外侧航道", label: "由丁师傅带跑内线", fuel: 1 },
@@ -95,6 +96,7 @@ export const accords = {
   byName: "把自愿署名的夜班补入正式工册",
   byHour: "封存姓名，按时段设立匿名替班席",
   ...lastWords,
+  [seal.id]: seal.label,
 } as const;
 export type Accord = keyof typeof accords;
 export type RecordId = Plan | Accord;
@@ -195,6 +197,7 @@ export function investigation(save: Save) {
 export type Save = {
   history: Outing[];
   finale?: Finale;
+  weave?: string[];
   plan?: Plan;
   storm?: StormMove[];
   response?: Response;
@@ -203,12 +206,16 @@ export type Save = {
 
 export type Campaign = { save: Save; firstFuel: number; accord?: Accord };
 export function hasProgress(save: Save) {
-  return Boolean(save.finale || save.history.length || save.plan);
+  return Boolean(save.weave || save.finale || save.history.length || save.plan);
 }
 export function startLetter(memory: Memory[]): Campaign {
   return { save: { history: [], finale: { memory, steps: [] } }, firstFuel: 0 };
 }
+export function startWeave(): Campaign {
+  return { save: { history: [], weave: [] }, firstFuel: 0 };
+}
 type Phase =
+  | "weave"
   | "finale"
   | "outings"
   | "firstPlan"
@@ -229,6 +236,7 @@ export function roundsUsed(council: CouncilMove[]) {
 
 export function phase({ save, accord }: Campaign): Phase {
   if (accord) return "ending";
+  if (save.weave) return "weave";
   if (save.finale) return "finale";
   if (!save.plan)
     return save.history.length < watches.length ? "outings" : "firstPlan";
@@ -537,6 +545,8 @@ export function choices(
   const file = investigation(run.save);
   const { save } = run;
   switch (phase(run)) {
+    case "weave":
+      return weaveChoices(save.weave!);
     case "finale":
       return letterChoices(save.finale!);
     case "outings":
@@ -619,7 +629,7 @@ export function choices(
         }));
     case "accord":
       return (Object.keys(accords) as Accord[])
-        .filter((id) => !Object.hasOwn(lastWords, id))
+        .filter((id) => id !== seal.id && !Object.hasOwn(lastWords, id))
         .filter((id) => !!path || (id !== "byName" && id !== "byHour"))
         .filter(
           (id) =>
@@ -649,6 +659,15 @@ export function advance(
   if (!option || option.reason) return null;
   const { save } = run;
   switch (phase(run)) {
+    case "weave": {
+      if (id === seal.id) return { ...run, accord: seal.id };
+      const steps = save.weave!;
+      const release = steps.length % 2 === 1 && steps.at(-1) === id;
+      return {
+        ...run,
+        save: { ...save, weave: release ? steps.slice(0, -1) : [...steps, id] },
+      };
+    }
     case "finale": {
       const finale = save.finale!;
       if (Object.hasOwn(lastWords, id)) return { ...run, accord: id as Accord };
@@ -704,13 +723,33 @@ export function fromArchive(plan: Plan): Campaign {
 export function replayCampaign(
   value: Record<string, unknown>,
 ): Campaign | null {
-  if (value.finale !== undefined) {
+  if (value.finale !== undefined || value.weave !== undefined) {
     if (
       !Array.isArray(value.history) ||
       value.history.length ||
       ["plan", "storm", "response", "council"].some((key) => key in value)
     )
       return null;
+    if (value.weave !== undefined) {
+      if (
+        value.finale !== undefined ||
+        !Array.isArray(value.weave) ||
+        value.weave.length > 9
+      )
+        return null;
+      let run = startWeave();
+      for (const id of value.weave) {
+        const next = advance(run, id);
+        if (
+          !next ||
+          next.accord ||
+          next.save.weave!.length <= run.save.weave!.length
+        )
+          return null;
+        run = next;
+      }
+      return run;
+    }
     const finale = replayLetter(value.finale);
     return finale ? { save: { history: [], finale }, firstFuel: 0 } : null;
   }

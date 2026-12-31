@@ -17,11 +17,13 @@ import { witnesses } from "./finale.ts";
 import { collected, letterMemory, slotCount } from "./checkpoints.ts";
 import { isLead, plans } from "./rules.ts";
 
+import { completeSet, seal } from "./weave.ts";
 const recordKey = "three-days-ashore:classic:records";
 function validRun(value: Data, data: Data) {
   const run = replayCampaign(value);
   if (!run) return false;
   const archived = data[recordKey];
+  if (run.save.weave) return Array.isArray(archived) && completeSet(archived);
   if (run.save.finale) {
     if (!Array.isArray(archived)) return false;
     const book = data["three-days-ashore:classic:checkpoints"];
@@ -120,5 +122,6 @@ export const storage: GameStorage = {
         typeof id === "string" &&
         (Object.hasOwn(plans, id) || Object.hasOwn(accords, id)),
     ) &&
-    new Set(value).size === value.length,
+    new Set(value).size === value.length &&
+    (!value.includes(seal.id) || completeSet(value)),
 };
