@@ -1,0 +1,216 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  planLock,
+  plans,
+  replay,
+} from "../../src/games/three-days-ashore/rules.ts";
+import {
+  advance,
+  choices,
+  fromArchive,
+  opening,
+  replayCampaign,
+} from "../../src/games/three-days-ashore/campaign.ts";
+import { parseBackup } from "../../src/platform/storage/backup.ts";
+
+test("Each ending is reachable with an outing schedule that supports it", () => {
+  const schedules = {
+    relay: ["wharf", "tower", "repair", "shore", "dispatch", "wait"],
+    passage: ["wharf", "pilot", "survey", "dispatch", "audit", "wait"],
+    inquiry: ["wharf", "dispatch", "audit", "tower", "repair", "wait"],
+    medical: ["clinic", "dispatch", "shelter", "reserve", "wait", "wait"],
+    hold: Array(6).fill("wait"),
+  };
+  assert.deepEqual(Object.keys(schedules), Object.keys(plans));
+  for (const [ending, history] of Object.entries(schedules)) {
+    const run = replay(history);
+    assert.ok(run, ending);
+    assert.equal(planLock(run, ending), "", ending);
+  }
+  const wait = replay(schedules.hold);
+  assert.deepEqual(
+    Object.keys(plans).filter((id) => !planLock(wait, id)),
+    ["hold"],
+  );
+});
+
+test("Giving fuel to the clinic limits sailing until a reserve can be arranged", () => {
+  assert.equal(replay(["survey"]), null);
+  assert.equal(replay(["tower", "wharf", "wharf"]), null);
+  const spent = ["clinic", "tower", "survey", "shelter", "dispatch"];
+  const short = replay([...spent, "wait"]);
+  assert.equal(short.fuel, 0);
+  assert.ok(planLock(short, "passage"));
+  assert.ok(planLock(short, "medical"));
+  const withReserve = replay([...spent, "reserve"]);
+  assert.equal(withReserve.fuel, 1);
+  assert.equal(planLock(withReserve, "passage"), "");
+  assert.equal(planLock(withReserve, "medical"), "");
+});
+
+test("Backup round-trips the decision history and archived endings", () => {
+  const current = "three-days-ashore:classic:run";
+  const records = "three-days-ashore:classic:records";
+  const data = {
+    [current]: { history: ["wharf", "tower", "repair"] },
+    [records]: ["medical"],
+  };
+  const load = () =>
+    parseBackup(
+      JSON.stringify({
+        format: "playisle",
+        version: 1,
+        createdAt: "2026-12-31T00:00:00.000Z",
+        data,
+      }),
+    );
+  assert.deepEqual(load().data, data);
+  data[current].history = ["wharf", "repair"];
+  assert.throws(load, /损坏/);
+  data[current].history = ["wharf"];
+  data[records] = ["medical", "medical"];
+  assert.throws(load, /损坏/);
+});
+
+const relayHistory = ["wharf", "tower", "repair", "shore", "dispatch", "wait"];
+const medicalHistory = [
+  "clinic",
+  "dispatch",
+  "shelter",
+  "reserve",
+  "wait",
+  "wait",
+];
+const inquiryHistory = ["wharf", "dispatch", "audit", "wait", "wait", "wait"];
+const passageHistory = ["wharf", "pilot", "survey", "dispatch", "wait", "wait"];
+const holdHistory = Array(6).fill("wait");
+const runOptions = (run) =>
+  choices(run)
+    .filter(({ reason }) => !reason)
+    .map(({ id }) => id);
+function play(run, ...moves) {
+  for (const move of moves) {
+    run = advance(run, move);
+    assert.ok(run, move);
+  }
+  return run;
+}
+
+test("Each first-chapter handoff opens different routes and carries a full story to an accord", () => {
+  const routes = [
+    [
+      relayHistory,
+      "relay",
+      "signal",
+      "lift",
+      ["signal", "shelterCheck", "oldRoad", "chain"],
+      ["captains", "caretaker", "vote", "mutual"],
+    ],
+    [
+      medicalHistory,
+      "medical",
+      "lift",
+      "signal",
+      ["lift", "shelterCheck", "oldRoad", "ward"],
+      ["doctor", "caretaker", "vote", "essential"],
+    ],
+    [
+      inquiryHistory,
+      "inquiry",
+      "crosscheck",
+      "signal",
+      ["crosscheck", "oldRoad", "standby", "refuge"],
+      ["openLedger", "caretaker", "vote", "accountable"],
+    ],
+    [
+      passageHistory,
+      "passage",
+      "channel",
+      "lift",
+      ["channel", "standby", "standby", "route"],
+      ["chart", "vote", "listen", "measured"],
+    ],
+    [
+      holdHistory,
+      "hold",
+      "oldRoad",
+      "channel",
+      ["oldRoad", "standby", "standby", "refuge"],
+      ["caretaker", "listen", "listen", "deferred"],
+    ],
+  ];
+  for (const [history, plan, open, closed, storm, council] of routes) {
+    const first = play(opening(history), plan);
+    assert.deepEqual(replayCampaign(first.save), first, plan);
+    const second = play(first, "startStorm");
+    assert.ok(runOptions(second).includes(open), plan);
+    assert.ok(!runOptions(second).includes(closed), plan);
+    const next = play(second, ...storm);
+    assert.deepEqual(replayCampaign(next.save), next, plan);
+    const third = play(next, "startCouncil", ...council.slice(0, 2));
+    assert.deepEqual(replayCampaign(third.save), third, plan);
+    assert.equal(play(third, ...council.slice(2)).accord, council.at(-1), plan);
+  }
+});
+
+test("Borrowed fuel in the same first-chapter route can change the final choices", () => {
+  const history = ["wharf", "tower", "repair", "shore", "pilot", "reserve"];
+  const start = play(
+    opening(history),
+    "relay",
+    "startStorm",
+    "signal",
+    "shelterCheck",
+  );
+  const options = (move) =>
+    runOptions(
+      play(
+        start,
+        move,
+        "chain",
+        "startCouncil",
+        "captains",
+        "caretaker",
+        "vote",
+      ),
+    );
+  assert.ok(!options("oldRoad").includes("mutual"));
+  assert.ok(options("settleOil").includes("mutual"));
+});
+
+test("Backups resume cross-chapter choices and reject forged or premature transitions", () => {
+  const runKey = "three-days-ashore:classic:run";
+  const records = "three-days-ashore:classic:records";
+  const run = play(
+    opening(relayHistory),
+    "relay",
+    "startStorm",
+    "signal",
+    "shelterCheck",
+    "standby",
+    "chain",
+    "startCouncil",
+    "captains",
+  );
+  const data = { [runKey]: run.save, [records]: ["relay", "measured"] };
+  const load = () =>
+    parseBackup(
+      JSON.stringify({
+        format: "playisle",
+        version: 1,
+        createdAt: "2026-12-31T00:00:00.000Z",
+        data,
+      }),
+    ).data;
+  assert.deepEqual(load(), data);
+  data[runKey] = { ...run.save, plan: "medical" };
+  assert.throws(load, /损坏/);
+  data[runKey] = { ...run.save, storm: ["signal"] };
+  assert.throws(load, /损坏/);
+  data[runKey] = fromArchive("medical").save;
+  assert.throws(load, /损坏/);
+  data[records] = ["medical"];
+  assert.deepEqual(load(), data);
+  assert.deepEqual(replayCampaign(data[runKey]).save.history, []);
+});

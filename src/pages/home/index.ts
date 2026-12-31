@@ -25,23 +25,25 @@ function card(
   const best = read(key(id, "best", mode), 0);
   const saved = progress.some((s) => s.game.id === id && s.mode === mode);
   const record =
-    metric === "levels"
-      ? "通关 " + best + " 关"
-      : metric === "pairs"
-        ? "最少 " + best + " 次"
-        : metric === "wins"
-          ? (mode === "local"
-              ? id === "connect-four"
-                ? "红棋 "
-                : "黑棋 "
-              : modeName(id, mode) + " 赢了 ") +
-            best +
-            " 局"
-          : metric === "time"
-            ? modeName(id, mode) + " " + formatTime(best)
-            : metric === "moves"
-              ? "最少 " + best + " 步"
-              : "最高 " + best + " 分";
+    metric === "chapters"
+      ? "已完成 " + best + " 章"
+      : metric === "levels"
+        ? "通关 " + best + " 关"
+        : metric === "pairs"
+          ? "最少 " + best + " 次"
+          : metric === "wins"
+            ? (mode === "local"
+                ? id === "connect-four"
+                  ? "红棋 "
+                  : "黑棋 "
+                : modeName(id, mode) + " 赢了 ") +
+              best +
+              " 局"
+            : metric === "time"
+              ? modeName(id, mode) + " " + formatTime(best)
+              : metric === "moves"
+                ? "最少 " + best + " 步"
+                : "最高 " + best + " 分";
   const tag = saved ? "继续游戏" : index === 0 ? "★ 本期推荐" : "";
   const favorite = favorites.includes(id);
   return `<div class="card ${color}"><a href="${root}${gamePath(id, selected)}">${tag ? '<span class="tag">' + tag + "</span>" : ""}

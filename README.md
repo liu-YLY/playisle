@@ -1,6 +1,6 @@
 # 小玩岛 · PlayIsle
 
-17 款中文单机小游戏。手机和电脑打开即玩，无需安装或登录。
+18 款中文单机小游戏。手机和电脑打开即玩，无需安装或登录。
 
 [**打开游戏大厅**](https://liu-yly.github.io/playisle/) · [玩家指南](docs/playing.md) · [部署指南](docs/deployment.md) · [参与开发](CONTRIBUTING.md)
 

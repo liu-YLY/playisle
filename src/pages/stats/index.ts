@@ -44,6 +44,7 @@ function result(id: Game, metric: string, mode: string) {
   if (id === "minesweeper" && mode === "custom") return "按雷区分别计时";
   if (!best) return "暂无纪录";
   if (metric === "levels") return "已通关 " + best + " 关";
+  if (metric === "chapters") return "已完成 " + best + " 章";
   if (metric === "time") return "最快 " + formatTime(best);
   if (metric === "points") return "最高 " + best + " 分";
   const ms = read(key(id, "bestTime", mode), 0);

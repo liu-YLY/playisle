@@ -396,6 +396,7 @@ const assert = require("node:assert/strict");
         url,
         resume,
       });
+      await require("./story.cjs")({ p, click, text, url });
       console.log("passed", width);
       await context.close();
     }

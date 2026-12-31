@@ -1,4 +1,5 @@
-export type Metric = "moves" | "points" | "time" | "levels" | "wins" | "pairs";
+export type Metric =
+  "moves" | "points" | "time" | "levels" | "chapters" | "wins" | "pairs";
 export type GameManifest = {
   id: string;
   order: number;

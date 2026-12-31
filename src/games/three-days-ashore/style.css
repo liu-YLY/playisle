@@ -1,0 +1,144 @@
+.game.three-days-ashore {
+  width: min(100%, 740px);
+  text-align: start;
+  --story-ink: #172e30;
+  --story-soft: #486364;
+  --story-paper: #f3f7ef;
+  --story-rule: #b2c5b9;
+  --story-choice: #e0eee3;
+}
+.dark .game.three-days-ashore {
+  --story-ink: #f0f8ee;
+  --story-soft: #b1c9c2;
+  --story-paper: #143034;
+  --story-rule: #486a66;
+  --story-choice: #244749;
+}
+.three-days-ashore .intro {
+  margin-bottom: 11px;
+}
+.three-days-ashore .intro .stats,
+.three-days-ashore #tip:empty {
+  display: none;
+}
+.three-days-ashore #board {
+  display: block;
+  background: var(--story-paper);
+  color: var(--story-ink);
+  touch-action: auto;
+  user-select: text;
+  padding: clamp(14px, 3.4vw, 30px);
+  border-radius: 20px;
+}
+.story-clock {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--story-soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+.story-clock strong {
+  color: var(--story-ink);
+}
+.story-scene h2 {
+  margin: 11px 0 8px;
+  font:
+    750 clamp(22px, 3.5vw, 31px)/1.25 "Songti SC",
+    "Noto Serif CJK SC",
+    serif;
+}
+.story-text,
+.story-transition,
+.story-afterword {
+  font-size: 15px;
+  line-height: 1.65;
+}
+.story-transition,
+.story-afterword {
+  margin-top: 9px;
+  color: var(--story-soft);
+}
+.story-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 16px 0 0;
+}
+.story-option {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 11px;
+  min-height: 54px;
+  text-align: start;
+  color: inherit;
+  border: 1px solid var(--story-rule);
+  box-shadow: none;
+  background: var(--story-choice);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.story-option small {
+  color: var(--story-soft);
+  font-size: 12px;
+  font-weight: 500;
+}
+.story-log,
+.story-locked,
+.story-archive-start {
+  margin-top: 7px;
+  border-top: 1px solid var(--story-rule);
+  color: var(--story-soft);
+}
+.story-reference {
+  margin-top: 15px;
+  padding: 0 12px 8px;
+  border-radius: 12px;
+  background: var(--story-paper);
+}
+.story-log summary,
+.story-locked summary,
+.story-archive-start summary {
+  padding: 11px 0 2px;
+  min-height: 35px;
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 13px;
+}
+.story-log summary span {
+  margin-inline-start: 12px;
+}
+.story-log ul,
+.story-locked ul {
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.story-log li,
+.story-locked li {
+  padding: 8px 0;
+  line-height: 1.55;
+  font-size: 14px;
+}
+.story-log li strong,
+.story-locked li strong {
+  display: block;
+  color: var(--story-ink);
+}
+.story-log > p,
+.story-archive-start > p {
+  margin-top: 9px;
+  font-size: 13px;
+}
+.three-days-ashore .controls {
+  margin-top: 17px;
+}
+@media (max-width: 375px) {
+  .story-option {
+    font-size: 14px;
+  }
+}
