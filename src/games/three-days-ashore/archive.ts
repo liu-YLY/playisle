@@ -29,6 +29,7 @@ import {
   watches,
 } from "./rules";
 
+import { completeSet, fragments, pieces } from "./weave";
 const libraryKey = key("three-days-ashore", "checkpoints");
 export function library() {
   return read<Library>(libraryKey, emptyLibrary());
@@ -38,6 +39,7 @@ export function storeLibrary(value: Library) {
 }
 
 const hints: Record<Accord, string> = {
+  bothLights: "最后一页 · 集齐五个终章结局，查清报班绳的最后一响。",
   forwarding: "终章 · 用一小时走完那十五分钟，再看看旧信该寄往哪里。",
   homecoming: "终章 · 问完以后，给母亲留一顿饭的时间。",
   keepsake: "终章 · 盐埠的呼号能找到当年抱你过海的人。",
@@ -63,6 +65,13 @@ const hints: Record<Accord, string> = {
 export function locationLabel(run: Campaign) {
   const { save } = run;
   switch (phase(run)) {
+    case "weave":
+      return (
+        "最后一页 · " +
+        (save.weave!.length === 9
+          ? "落笔前"
+          : "核实 " + Math.floor(save.weave!.length / 2) + " / 4")
+      );
     case "finale":
       return (
         "隐藏终章 · " +
@@ -103,7 +112,7 @@ function summary(mark: Bookmark) {
     minute: "2-digit",
     hour12: false,
   });
-  return `<p>${locationLabel(restored)} · ${date}</p><small>${last?.label ?? (mark.save.finale ? "刚拆开回信" : "沿用首章交班")}${mark.save.finale ? "" : " · 油 " + fuel(restored) + " 格"}</small>`;
+  return `<p>${locationLabel(restored)} · ${date}</p><small>${last?.label ?? (mark.save.weave ? "刚摊开材料" : mark.save.finale ? "刚拆开回信" : "沿用首章交班")}${mark.save.finale || mark.save.weave ? "" : " · 油 " + fuel(restored) + " 格"}</small>`;
 }
 
 export function slotList(book: Library, run: Campaign) {
@@ -123,7 +132,7 @@ export function slotList(book: Library, run: Campaign) {
 
 export function routeList(stops: ReturnType<typeof timeline>) {
   if (!stops.length) return "<p>做出选择后，这里会出现可回溯的决定点。</p>";
-  const titles = ["停航交班", "灯号之外", "复航公约", "母亲的回信"];
+  const titles = ["停航交班", "灯号之外", "复航公约", "母亲的回信", "第十三响"];
   return (
     `<p class="archive-tip">选择要重新决定的一步。之后取得的物品、承诺和用掉的油会一起回退。</p>` +
     titles
@@ -136,7 +145,7 @@ export function routeList(stops: ReturnType<typeof timeline>) {
           )
           .join("");
         return rows
-          ? `<details class="route-section" ${i === stops.at(-1)!.chapter - 1 ? "open" : ""}><summary>${i === 3 ? "隐藏终章" : "第" + "一二三"[i] + "章"} · ${title}</summary>${rows}</details>`
+          ? `<details class="route-section" ${i === stops.at(-1)!.chapter - 1 ? "open" : ""}><summary>${i === 4 ? "最后一页" : i === 3 ? "隐藏终章" : "第" + "一二三"[i] + "章"} · ${title}</summary>${rows}</details>`
           : "";
       })
       .join("")
@@ -178,7 +187,22 @@ export function evidenceBoard(
  <p>${ready ? (canStart ? "选一组证物合查，占用第一天上午。" : "回到第一次行动前或通关后，可选择合查入口。") : "两件可以互证，三件齐全后可重查停航之夜。"}</p></details>`;
 }
 
-export function gallery(records: RecordId[], book: Library) {
+export function dossier(records: RecordId[], active = false) {
+  const found = pieces.filter((key) => records.includes(fragments[key].source));
+  if (!found.length) return "";
+  return `<details class="route-section dossier"><summary>最后一页 · 终章材料 ${found.length} / 5</summary>
+ ${completeSet(records) ? (active ? "<p>合卷进行中，返回故事继续比对。</p>" : "<button data-weave>摊开五份材料，核对第十三响</button>") : "<p>每个终章结局留下一份材料。集齐后可以合卷。</p>"}
+ ${pieces
+   .map((key) => {
+     const part = fragments[key];
+     return found.includes(key)
+       ? `<h3>✓ ${part.label}</h3><small>《${finalScenes[part.source].title}》</small><p>${part.detail}</p>`
+       : `<p>待补 · ${part.missing}</p>`;
+   })
+   .join("")}</details>`;
+}
+
+export function gallery(records: RecordId[], book: Library, active = false) {
   const ids = Object.keys(accords) as Accord[];
   const unlocked = ids.filter((id) => records.includes(id));
   const handoffs = (Object.keys(plans) as Plan[]).filter((plan) =>
@@ -186,6 +210,7 @@ export function gallery(records: RecordId[], book: Library) {
   );
   return (
     `<p class="archive-tip">全剧结局 ${unlocked.length} / ${ids.length} · 首章交班 ${handoffs.length} / ${Object.keys(plans).length}</p>` +
+    dossier(records, active) +
     reply(records) +
     evidenceBoard(records, book, false) +
     ids

@@ -353,3 +353,26 @@
 .guide-item > .slot-actions button {
   width: auto;
 }
+.weave-feedback:not(:empty) {
+  margin: 12px 0;
+  border-inline-start: 4px solid var(--story-soft);
+  background: var(--story-choice);
+  padding: 9px 12px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.weave-actions .story-option {
+  border-inline-start: 4px solid var(--story-soft);
+  justify-content: flex-start;
+  padding: 10px;
+}
+.weave-actions .story-option small {
+  line-height: 1.55;
+  font-size: 13px;
+}
+.weave-actions .story-option:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.weave-scene .story-text {
+  white-space: pre-line;
+}
