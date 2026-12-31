@@ -13,6 +13,14 @@ import {
   watches,
 } from "./rules.ts";
 
+import {
+  type Finale,
+  lastWords,
+  letterChoices,
+  type Memory,
+  replayLetter,
+} from "./finale.ts";
+
 export const stormMoves = {
   signal: { place: "旧灯塔", label: "请周姐沿灯号接应", fuel: 0 },
   channel: { place: "外侧航道", label: "由丁师傅带跑内线", fuel: 1 },
@@ -86,6 +94,7 @@ export const accords = {
   returnPost: "把空船改成有回执的岛际邮班",
   byName: "把自愿署名的夜班补入正式工册",
   byHour: "封存姓名，按时段设立匿名替班席",
+  ...lastWords,
 } as const;
 export type Accord = keyof typeof accords;
 export type RecordId = Plan | Accord;
@@ -185,6 +194,7 @@ export function investigation(save: Save) {
 
 export type Save = {
   history: Outing[];
+  finale?: Finale;
   plan?: Plan;
   storm?: StormMove[];
   response?: Response;
@@ -192,7 +202,14 @@ export type Save = {
 };
 
 export type Campaign = { save: Save; firstFuel: number; accord?: Accord };
+export function hasProgress(save: Save) {
+  return Boolean(save.finale || save.history.length || save.plan);
+}
+export function startLetter(memory: Memory[]): Campaign {
+  return { save: { history: [], finale: { memory, steps: [] } }, firstFuel: 0 };
+}
 type Phase =
+  | "finale"
   | "outings"
   | "firstPlan"
   | "firstClose"
@@ -212,6 +229,7 @@ export function roundsUsed(council: CouncilMove[]) {
 
 export function phase({ save, accord }: Campaign): Phase {
   if (accord) return "ending";
+  if (save.finale) return "finale";
   if (!save.plan)
     return save.history.length < watches.length ? "outings" : "firstPlan";
   if (!save.storm) return "firstClose";
@@ -519,6 +537,8 @@ export function choices(
   const file = investigation(run.save);
   const { save } = run;
   switch (phase(run)) {
+    case "finale":
+      return letterChoices(save.finale!);
     case "outings":
       return (Object.keys(outings) as Outing[])
         .filter((id) =>
@@ -599,6 +619,7 @@ export function choices(
         }));
     case "accord":
       return (Object.keys(accords) as Accord[])
+        .filter((id) => !Object.hasOwn(lastWords, id))
         .filter((id) => !!path || (id !== "byName" && id !== "byHour"))
         .filter(
           (id) =>
@@ -628,6 +649,20 @@ export function advance(
   if (!option || option.reason) return null;
   const { save } = run;
   switch (phase(run)) {
+    case "finale": {
+      const finale = save.finale!;
+      if (Object.hasOwn(lastWords, id)) return { ...run, accord: id as Accord };
+      return {
+        ...run,
+        save: {
+          ...save,
+          finale: {
+            ...finale,
+            steps: [...finale.steps, id as Finale["steps"][number]],
+          },
+        },
+      };
+    }
     case "outings":
       return opening([...save.history, id]);
     case "firstPlan":
@@ -669,6 +704,16 @@ export function fromArchive(plan: Plan): Campaign {
 export function replayCampaign(
   value: Record<string, unknown>,
 ): Campaign | null {
+  if (value.finale !== undefined) {
+    if (
+      !Array.isArray(value.history) ||
+      value.history.length ||
+      ["plan", "storm", "response", "council"].some((key) => key in value)
+    )
+      return null;
+    const finale = replayLetter(value.finale);
+    return finale ? { save: { history: [], finale }, firstFuel: 0 } : null;
+  }
   let run = opening(value.history);
   if (!run) return null;
   if (value.plan !== undefined) {

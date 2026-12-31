@@ -11,6 +11,7 @@ import {
   councilTurns,
   fromArchive,
   fuel,
+  hasProgress,
   investigation,
   opening,
   owesOil,
@@ -18,6 +19,7 @@ import {
   type RecordId,
   replayCampaign,
   roundsUsed,
+  startLetter,
   stormMoves,
   stormTurns,
   unlockedLeads,
@@ -50,10 +52,12 @@ import {
 } from "./archive";
 import {
   collected,
+  letterMemory,
   type Library,
   rememberProofs,
   timeline,
 } from "./checkpoints";
+import { letterEntry, letterScene, memoryNotes } from "./finale";
 import { atlas, contacts, hornNote, possessions } from "./island";
 import {
   investigations,
@@ -75,7 +79,7 @@ let pendingRun: Campaign | undefined;
 const ui = page(
   id,
   "",
-  "第一章每次行动推进一个值班时段。第二章有三次防汛行动，防汛开始时补给一格油。第三章有三轮议事，补还油款不占轮次。达成全剧结局后，在开局或结局页展开二周目调查。图鉴会保留取到的证物，两件可互证，集齐三件后可在开局或结局页合查。前面签下的安排、认识的人和欠下的承诺会影响后续选择。海图可查看地点和回访路线，人物与行囊可直接发起行动。查看不花时间，执行会推进当前轮次。离开后从大厅继续。",
+  "第一章每次行动推进一个值班时段。第二章有三次防汛行动，防汛开始时补给一格油。第三章有三轮议事，补还油款不占轮次。达成全剧结局后，在开局或结局页展开二周目调查。图鉴会保留取到的证物，两件可互证，集齐三件后可在开局或结局页合查。读完两种夜渡结局后的回信，可进入隐藏终章。新开启终章会带入最新证物和关系，旧路线保留当时的线索。前面签下的安排、认识的人和欠下的承诺会影响后续选择。海图可查看地点和回访路线，人物与行囊可直接发起行动。查看不花时间，执行会推进当前轮次。离开后从大厅继续。",
   () => {
     run = pendingRun ?? opening([])!;
     pendingRun = undefined;
@@ -151,7 +155,7 @@ function changeBook(update: (book: Library) => void, message: string) {
 function switchRoute(next: Campaign, label: string) {
   if (guide.hidden) displayedBook = library();
   const previous = run.save;
-  const active = Boolean(previous.history.length || previous.plan);
+  const active = hasProgress(previous);
   const apply = () => {
     if (
       active &&
@@ -162,7 +166,7 @@ function switchRoute(next: Campaign, label: string) {
       return;
     pendingRun = next;
     ui.restart();
-    if (next.save.history.length || next.save.plan) ui.start();
+    if (hasProgress(next.save)) ui.start();
   };
   if (active)
     ui.confirmSwitch(
@@ -175,7 +179,8 @@ function switchRoute(next: Campaign, label: string) {
 
 function archiveAction(target: HTMLButtonElement) {
   const data = target.dataset;
-  if (data.archive) showArchive(data.archive);
+  if (data.letter !== undefined) openLetter();
+  else if (data.archive) showArchive(data.archive);
   else if (data.route) showArchive("rewind", data.route as Accord);
   else if (data.rewind !== undefined) {
     const stop = stops[Number(data.rewind)];
@@ -236,9 +241,28 @@ function guideAction(choice: ReturnType<typeof choices>[number]) {
 
 function showGuide(view: string, selected?: string) {
   const hint =
-    scene(run).current + (run.save.council ? "" : " · 油 " + fuel(run) + " 格");
+    scene(run).current +
+    (run.save.finale || run.save.council ? "" : " · 油 " + fuel(run) + " 格");
   let body: string;
-  if (view === "map") {
+  if (run.save.finale) {
+    const state = run.save.finale;
+    const actions = choices(run);
+    if (view === "map")
+      body =
+        actions.map(guideAction).join("") ||
+        "<p>终章已结束，可从图鉴回溯。</p>";
+    else
+      body =
+        memoryNotes(state)
+          .map(
+            ({ name, item, action, detail }) =>
+              `<section class="guide-item"><h3>${view === "people" ? name : item}</h3><p>${detail}</p>${actions
+                .filter((choice) => choice.id === action)
+                .map(guideAction)
+                .join("")}</section>`,
+          )
+          .join("") + `<p class="archive-tip">${saltMemory(state.memory)}</p>`;
+  } else if (view === "map") {
     const sites = atlas(run);
     const site =
       sites.find((item) => item.place === selected) ??
@@ -313,6 +337,8 @@ function scene(run: Campaign) {
   const stormMove = storm?.at(-1);
   const councilMove = council?.at(-1);
   switch (phase(run)) {
+    case "finale":
+      return letterScene(save.finale!);
     case "outings":
       return {
         current: watches[history.length],
@@ -366,7 +392,7 @@ function scene(run: Campaign) {
       };
     case "ending":
       return {
-        current: "全剧结束",
+        current: save.finale ? "隐藏终章 · 尾声" : "全剧结束",
         ...finalScenes[accord!],
         note: finalAfterword(save),
       };
@@ -374,6 +400,10 @@ function scene(run: Campaign) {
 }
 
 function journal({ save }: Campaign) {
+  if (save.finale) {
+    const { memory, steps } = save.finale;
+    return steps.map((id) => letterEntry(id, memory));
+  }
   const firstNotes = save.history.flatMap((id, index) =>
     id === "wait" ? [] : [journalEntry(id, save.history.slice(0, index))],
   );
@@ -395,7 +425,7 @@ function isPlan(id: RecordId): id is Plan {
 }
 
 function archiveOptions(records: RecordId[]) {
-  if (run.save.history.length || run.save.plan) return "";
+  if (hasProgress(run.save)) return "";
   const firstPlans = records.filter(isPlan);
   return firstPlans.length
     ? `<details class="story-archive-start"><summary>沿用已记录的第一章交班</summary>
@@ -537,6 +567,15 @@ function caseNote(run: Campaign) {
   return steps.map((id) => councilMoves[id].label).join(" · ");
 }
 
+function saltMemory(memory: string[]) {
+  return (
+    [
+      memory.includes("beacon") ? "阿禾还记得保密的约定。" : "",
+      memory.includes("restitution") ? "盐埠的退费记录可以调阅。" : "",
+    ].join("") || "尚未达成盐埠呼号或退费结局。"
+  );
+}
+
 function render(focus = false) {
   const records = read<RecordId[]>(recordKey, []);
   const notes = journal(run);
@@ -560,10 +599,7 @@ function render(focus = false) {
   const joint = jointNote(run);
   const book = library();
   const filed = rememberProofs(book, save) && storeLibrary(book);
-  const leads =
-    (!save.history.length && !save.plan) || accord
-      ? unlockedLeads(records)
-      : [];
+  const leads = !hasProgress(save) || accord ? unlockedLeads(records) : [];
   for (const choice of choices(run)) {
     const cargoAction = cargoActions.has(choice.id);
     const hornAction = hornActions.has(choice.id);
@@ -608,14 +644,15 @@ function render(focus = false) {
           : 0;
   ui.update(
     completed,
-    (save.history.length || save.plan) && !accord ? save : null,
+    hasProgress(save) && !accord ? save : null,
     completed > 0,
   );
   const detailsOpen =
     reference.querySelector<HTMLDetailsElement>(".story-log")?.open;
-  const balance = save.council
-    ? ""
-    : `<span>${save.storm ? "应急油" : "余油"} <strong>${fuel(run)}</strong> 格</span>`;
+  const balance =
+    save.finale || save.council
+      ? ""
+      : `<span>${save.storm ? "应急油" : "余油"} <strong>${fuel(run)}</strong> 格</span>`;
   ui.board.innerHTML = `
     <div class="story-scene">
       <div class="story-clock"><span>${content.current}</span>${balance}</div>
@@ -623,11 +660,22 @@ function render(focus = false) {
       <p class="story-text">${content.text}</p>
       ${content.note ? `<p class="story-transition">${content.note}</p>` : ""}
     </div>
-    ${accord === "byName" || accord === "byHour" ? reply(records) : ""}
+    ${accord === "byName" || accord === "byHour" || (save.finale && accord) || !hasProgress(save) ? reply(records) : ""}
+    ${
+      save.finale && !accord
+        ? `<details class="route-section"><summary>拆信时的线索与故人</summary>${memoryNotes(
+            save.finale,
+          )
+            .map(({ name, detail }) => `<p>${name} · ${detail}</p>`)
+            .join(
+              "",
+            )}<p>${saltMemory(save.finale.memory)}</p><small>回溯保留拆信时的记录。带入新线索请从图鉴重新拆信。</small></details>`
+        : ""
+    }
     ${joint ? `<p class="cargo-note"><strong>九号夜渡</strong> ${joint}</p>` : ""}
-    ${(!save.history.length && !save.plan) || accord ? evidenceBoard(records, book, true) : ""}
+    ${!hasProgress(save) || accord ? evidenceBoard(records, book, true) : ""}
     ${leads.length ? `<details class="route-section investigations"><summary>二周目调查 · 已解锁 ${leads.length} / 3</summary><p>选一条口述开始新路线，占用第一天上午。</p>${leads.map((id) => `<button data-lead="${id}">${investigations[id].label}</button>`).join("")}</details>` : ""}
-    ${filed ? `<p class="story-transition">证物已存入「结局图鉴」，可跨周目互证。</p>` : ""}
+    ${filed ? `<p class="story-transition">新的证物或证词已归档，后续周目可用。</p>` : ""}
     ${note ? `<p class="cargo-note"><strong>调查 · ${investigations[save.history[0] as keyof typeof investigations].label}</strong> ${note}</p>` : ""}
     ${horn ? `<p class="cargo-note"><strong>北岬雾号</strong> ${horn}</p>` : ""}
     ${cargo ? `<p class="cargo-note"><strong>盐埠旧票</strong> ${cargo}</p>` : ""}
@@ -652,8 +700,14 @@ function record(ending: RecordId) {
   if (!records.includes(ending)) write(recordKey, [...records, ending]);
 }
 
+function openLetter() {
+  const memory = letterMemory(read<RecordId[]>(recordKey, []), library());
+  if (memory) switchRoute(startLetter(memory), "拆开母亲的回信，进入隐藏终章");
+}
+
 function decide(event: MouseEvent) {
   if (ui.blocked()) return;
+  if ((event.target as Element).closest("[data-letter]")) return openLetter();
   const link = (event.target as Element).closest<HTMLButtonElement>(
     "[data-link]",
   )?.dataset.link;
@@ -689,8 +743,7 @@ function choose(decision: string) {
   if (decision.startsWith("archive-")) {
     const plan = decision.slice("archive-".length) as Plan;
     if (
-      run.save.history.length ||
-      run.save.plan ||
+      hasProgress(run.save) ||
       !read<RecordId[]>(recordKey, []).filter(isPlan).includes(plan)
     )
       return;
@@ -717,4 +770,4 @@ function choose(decision: string) {
 ui.board.addEventListener("click", decide);
 reference.addEventListener("click", decide);
 render();
-if (run.save.history.length || run.save.plan) ui.resume();
+if (hasProgress(run.save)) ui.resume();

@@ -16,10 +16,12 @@ import {
   fuel,
   opening,
   replayCampaign,
+  startLetter,
 } from "../../src/games/three-days-ashore/campaign.ts";
 import {
   collected,
   emptyLibrary,
+  letterMemory,
   rememberProofs,
   timeline,
 } from "../../src/games/three-days-ashore/checkpoints.ts";
@@ -668,4 +670,137 @@ test("Each pair leads to its own fragment and two incompatible decisions about t
       "byHour",
     );
   }
+});
+
+test("The two night ferry endings open a playable letter even with no archived visits", () => {
+  const book = emptyLibrary();
+  assert.equal(letterMemory(["byName"], book), null);
+  const start = startLetter(letterMemory(["byName", "byHour"], book));
+  assert.deepEqual(runOptions(start), ["kitchen", "landing", "drawer"]);
+  const revisit = play(start, "drawer", "kitchen", "landing", "retrace");
+  assert.equal(play(revisit, "forwarding").accord, "forwarding");
+  assert.equal(advance(start, "shoes"), null);
+  assert.equal(
+    replayCampaign({
+      history: [],
+      finale: { memory: [], steps: ["drawer", "drawer"] },
+    }),
+    null,
+  );
+  assert.equal(replayCampaign({ ...start.save, plan: "hold" }), null);
+  assert.equal(
+    replayCampaign({
+      history: [],
+      finale: { memory: [], steps: ["privateTalk"] },
+    }),
+    null,
+  );
+});
+
+test("The same three objects yield different conclusions with testimony and the two Salt Pier choices", () => {
+  const base = [
+    "byHour",
+    "byName",
+    "essential",
+    "watch",
+    "accountable",
+    "hold",
+  ];
+  const book = emptyLibrary();
+  const routes = [
+    [
+      "cot",
+      "dispatch",
+      "shelter",
+      "wait",
+      "wait",
+      "wait",
+      "hold",
+      "startStorm",
+      "locker",
+      "standby",
+      "standby",
+      "refuge",
+      "startCouncil",
+      "nightShift",
+    ],
+    [
+      "knot",
+      "tower",
+      "survey",
+      "wait",
+      "wait",
+      "wait",
+      "hold",
+      "startStorm",
+      "mooring",
+      "standby",
+      "standby",
+      "refuge",
+      "startCouncil",
+      "apprentice",
+    ],
+    [
+      "carbon",
+      "dispatch",
+      "wait",
+      "wait",
+      "wait",
+      "wait",
+      "hold",
+      "startStorm",
+      "oldRoad",
+      "crosscheck",
+      "press",
+      "refuge",
+      "startCouncil",
+      "receipt",
+    ],
+  ].map((route) =>
+    play(advance(opening([]), route[0], base), ...route.slice(1)),
+  );
+  const visits = ["shoes", "knots", "stamps"];
+  for (const run of routes)
+    rememberProofs(book, timeline(run.save).at(-1).before.save);
+  const past = play(startLetter(letterMemory(base, book)), ...visits);
+  assert.deepEqual(runOptions(past), ["privateTalk"]);
+  for (const run of routes) rememberProofs(book, run.save);
+  const current = play(startLetter(letterMemory(base, book)), ...visits);
+  assert.deepEqual(runOptions(current), ["privateTalk", "joinHands"]);
+  for (const [source, method, end] of [
+    ["beacon", "callSign", "keepsake"],
+    ["restitution", "auditSlip", "correction"],
+  ]) {
+    const branch = play(
+      startLetter(letterMemory([...base, source], book)),
+      ...visits,
+    );
+    assert.deepEqual(runOptions(branch), ["privateTalk", method, "joinHands"]);
+    assert.equal(play(branch, method, end).accord, end);
+  }
+  const complete = play(current, "joinHands", "relayBook");
+  const trail = timeline(complete.save, complete.accord);
+  assert.deepEqual(trail[3].before, current);
+  assert.deepEqual(runOptions(replayCampaign(past.save)), ["privateTalk"]);
+  book.routes.relayBook = complete.save;
+  book.slots[0] = { time: 1, save: past.save };
+  const data = {
+    "three-days-ashore:classic:records": [...base, "relayBook"],
+    "three-days-ashore:classic:run": current.save,
+    "three-days-ashore:classic:checkpoints": book,
+  };
+  const load = () =>
+    parseBackup(
+      JSON.stringify({
+        format: "playisle",
+        version: 1,
+        createdAt: "2026-12-31T00:00:00Z",
+        data,
+      }),
+    );
+  assert.deepEqual(load().data, data);
+  book.bonds.receipt = book.bonds.nightShift;
+  assert.throws(load, /损坏/);
+  delete book.bonds.receipt;
+  assert.throws(load, /损坏/);
 });
