@@ -12,5 +12,6 @@ export type GameManifest = {
   modeLabel?: string;
   featuredNote?: string;
   daily?: number | "bonus";
+  dailyModes?: readonly string[];
   bonusLabel?: string;
 };

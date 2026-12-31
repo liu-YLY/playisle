@@ -1,6 +1,6 @@
 import { gameStorage } from "../../games/storage.ts";
 import { bool, count, type Data, millis, record } from "./validation.ts";
-import { dailyGames, validDateSeed } from "../daily.ts";
+import { dailyCompletionSlots, validDateSeed } from "../daily.ts";
 import { slots } from "../library.ts";
 import { allGames, gameModes, metricFor } from "../catalog.ts";
 import { key } from "./local.ts";
@@ -19,9 +19,9 @@ export const checks = new Map<string, (v: unknown, data: Data) => boolean>([
   ["muted", bool],
   ["recent", (v) => allGames.some((g) => g.id === v)],
 ]);
-for (const game of dailyGames)
+for (const { id, mode } of dailyCompletionSlots)
   checks.set(
-    key(game, "completion", "daily"),
+    key(id, "completion", mode),
     (v) =>
       record(v) &&
       count(v.seed) &&
