@@ -17,6 +17,10 @@ import {
   opening,
   replayCampaign,
 } from "../../src/games/three-days-ashore/campaign.ts";
+import {
+  emptyLibrary,
+  timeline,
+} from "../../src/games/three-days-ashore/checkpoints.ts";
 import { parseBackup } from "../../src/platform/storage/backup.ts";
 
 test("Each ending is reachable with an outing schedule that supports it", () => {
@@ -393,4 +397,94 @@ test("A forged transfer or free sailing cannot be replayed", () => {
     }),
     null,
   );
+});
+
+test("Rewinding restores the exact pre-choice inventory, fuel and contacts", () => {
+  const original = play(
+    opening(["tower", "wharf", "pilot", "bellhouse"]),
+    "landHorn",
+    "wait",
+    "hold",
+    "startStorm",
+    "flats",
+    "shareLog",
+    "standby",
+    "refuge",
+    "startCouncil",
+    "shoreVoice",
+    "boatVoice",
+    "vote",
+    "duet",
+  );
+  const stops = timeline(original.save, original.accord);
+  assert.deepEqual(
+    stops
+      .map((s) => s.chapter)
+      .filter((c, i, all) => i === 0 || c !== all[i - 1]),
+    [1, 2, 3],
+  );
+  const rewind = stops.find((s) => s.before.save.history.length === 4).before;
+  assert.ok(runOptions(rewind).includes("bowHorn"));
+  assert.equal(rewind.save.storm, undefined);
+  const alternate = play(
+    rewind,
+    "bowHorn",
+    "wait",
+    "hold",
+    "startStorm",
+    "sound",
+    "standby",
+    "standby",
+    "refuge",
+    "startCouncil",
+    "boatVoice",
+    "vote",
+    "listen",
+    "crossing",
+  );
+  assert.equal(alternate.accord, "crossing");
+  assert.equal(fuel(original) - fuel(alternate), 1);
+  assert.equal(original.accord, "duet");
+  assert.equal(stops.at(-1).before.accord, undefined);
+  assert.deepEqual(stops.at(-1).before.save, original.save);
+});
+
+test("Checkpoint backups verify slot and ending histories, including archive-only starts", () => {
+  const records = "three-days-ashore:classic:records";
+  const checkpoints = "three-days-ashore:classic:checkpoints";
+  const book = emptyLibrary();
+  const data = { [records]: ["hold", "deferred", "duet"], [checkpoints]: book };
+  const load = () =>
+    parseBackup(
+      JSON.stringify({
+        format: "playisle",
+        version: 1,
+        createdAt: "2026-12-31T00:00:00Z",
+        data,
+      }),
+    ).data;
+  const run = play(
+    fromArchive("hold"),
+    "standby",
+    "standby",
+    "standby",
+    "refuge",
+    "startCouncil",
+    "listen",
+    "listen",
+    "listen",
+  );
+  book.slots[0] = { save: run.save, time: 1 };
+  book.previous = { save: { history: ["wharf"] }, time: 2 };
+  book.routes.deferred = run.save;
+  assert.deepEqual(load(), data);
+  assert.equal(timeline(run.save)[0].chapter, 2);
+  book.routes.duet = run.save;
+  assert.throws(load, /损坏/);
+  delete book.routes.duet;
+  data[records] = ["deferred"];
+  assert.throws(load, /损坏/);
+  data[records] = ["hold", "deferred"];
+  book.slots[2] = { save: { history: ["landHorn"] }, time: 3 };
+  assert.throws(load, /损坏/);
 });

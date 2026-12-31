@@ -280,3 +280,76 @@
 .guide-tabs {
   flex-shrink: 0;
 }
+
+.archive-nav:not([hidden]),
+.archive-switch,
+.slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 8px;
+}
+.archive-nav button,
+.archive-switch button,
+.slot-actions button,
+.route-section button,
+.guide-item > button:not(.story-option) {
+  min-height: 44px;
+  padding: 7px 9px;
+  font-size: 14px;
+  flex: 1;
+  box-shadow: none;
+  border-radius: 12px;
+  background: var(--story-paper);
+  border: 1px solid var(--story-rule);
+  color: var(--story-ink);
+}
+.archive-nav button {
+  font-weight: 750;
+}
+.archive-switch button[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.archive-tip,
+.route-section p,
+.route-section small,
+.guide-item small,
+.guide [role="status"] {
+  color: var(--story-soft);
+  line-height: 1.6;
+  font-size: 14px;
+}
+.archive-tip,
+.guide [role="status"]:not(:empty) {
+  padding: 8px 0;
+}
+.route-section {
+  border-top: 1px solid var(--story-rule);
+  padding: 4px 0;
+}
+.route-section summary {
+  padding: 12px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+.route-section button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--story-choice);
+  margin: 6px 0;
+}
+.route-section button small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+}
+.route-section h3 {
+  margin: 10px 0 4px;
+  font-size: 16px;
+}
+.guide-item > .slot-actions button {
+  width: auto;
+}

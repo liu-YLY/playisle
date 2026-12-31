@@ -28,7 +28,12 @@ module.exports = async ({ p, click, text, url }) => {
     await resume();
   };
 
+  const manage = (tab) => click('.archive-nav [data-archive="' + tab + '"]');
+  const confirm = () => click('dialog button:text-is("切换")');
   await act("wharf");
+  await manage("slots");
+  await click('[data-save="0"]');
+  await click("[data-back]");
   await act("tower");
   await fromLobby();
   assert.equal(await title(), "灯塔还认得内线");
@@ -109,4 +114,42 @@ module.exports = async ({ p, click, text, url }) => {
     await act(step);
   assert.equal(await title(), "一长一短，两人同班");
   assert.deepEqual(await records(), ["relay", "mutual", "hold", "duet"]);
+
+  const rounds = () =>
+    p.evaluate(
+      () =>
+        JSON.parse(
+          localStorage.getItem("arcade:v1:three-days-ashore:classic:stats"),
+        ).rounds,
+    );
+  const completed = await rounds();
+  await manage("gallery");
+  await click('.route-section summary:text-matches("一长一短")');
+  await click('[data-route="duet"]');
+  await click('.route-section[open] [data-rewind]:text-matches("丁师傅说明")');
+  await confirm();
+  assert.equal(await title(), "程栖拿着那张安置清单");
+  assert.equal(await rounds(), completed);
+  for (const step of ["shoreVoice", "vote", "listen", "watch"]) await act(step);
+  assert.equal(await title(), "让最后一户听见");
+  assert.equal(await rounds(), completed + 1);
+  assert.deepEqual(await records(), [
+    "relay",
+    "mutual",
+    "hold",
+    "duet",
+    "watch",
+  ]);
+  await manage("slots");
+  await click('[data-load="0"]');
+  await click('dialog button:text-is("取消")');
+  assert.equal(await save(), null);
+  await click('[data-load="0"]');
+  await confirm();
+  assert.deepEqual((await save()).history, ["wharf"]);
+  await manage("slots");
+  await click('[data-load="previous"]');
+  await confirm();
+  assert.equal(await title(), "给下一次停航留下规则");
+  assert.equal(await rounds(), completed + 1);
 };

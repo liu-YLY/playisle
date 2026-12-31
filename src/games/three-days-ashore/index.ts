@@ -1,6 +1,7 @@
 import { $, key, read, tone, write } from "../../shared/ui/base";
 import { page } from "../../shared/ui/game";
 import {
+  type Accord,
   accords,
   advance,
   type Campaign,
@@ -31,6 +32,15 @@ import {
   stormEntries,
   stormOpening,
 } from "./later";
+import {
+  gallery,
+  library,
+  locationLabel,
+  routeList,
+  slotList,
+  storeLibrary,
+} from "./archive";
+import { type Library, timeline } from "./checkpoints";
 import { atlas, contacts, hornNote, possessions } from "./island";
 import { type Plan, plans, watches } from "./rules";
 import "./style.css";
@@ -40,12 +50,14 @@ const runKey = key(id, "run");
 const recordKey = key(id, "records");
 const saved = read<Record<string, unknown> | null>(runKey, null);
 let run = (saved && replayCampaign(saved)) ?? opening([])!;
+let pendingRun: Campaign | undefined;
 const ui = page(
   id,
   "",
   "第一章每次行动推进一个值班时段。第二章有三次防汛行动，防汛开始时补给一格油。第三章有三轮议事，补还油款不占轮次。前面签下的安排、认识的人和欠下的承诺会影响后续选择。海图可查看地点和回访路线，人物与行囊可直接发起行动。查看不花时间，执行会推进当前轮次。离开后从大厅继续。",
   () => {
-    run = opening([])!;
+    run = pendingRun ?? opening([])!;
+    pendingRun = undefined;
     render(true);
   },
 );
@@ -67,8 +79,125 @@ ui.board.insertAdjacentHTML(
 );
 const guide = $(".guide");
 const tabs = $(".guide-tabs");
+ui.board.insertAdjacentHTML(
+  "afterend",
+  '<nav class="archive-nav" aria-label="路线管理"><button data-archive="slots">存档</button><button data-archive="rewind">章节回溯</button><button data-archive="gallery">结局图鉴</button></nav>',
+);
+const archiveNav = $(".archive-nav");
+let displayedBook = library();
+let stops: ReturnType<typeof timeline> = [];
+function showArchive(view: string, ending?: Accord, message = ""): void {
+  displayedBook = library();
+  if (ending && !displayedBook.routes[ending]) return showArchive("gallery");
+  stops = [];
+  let body: string;
+  if (view === "gallery")
+    body = gallery(read<RecordId[]>(recordKey, []), displayedBook);
+  else if (view === "rewind") {
+    const route = ending ? displayedBook.routes[ending]! : run.save;
+    const target = ending ?? run.accord;
+    stops = timeline(route, target);
+    body =
+      (ending ? `<h3>${finalScenes[ending].title}</h3>` : "") +
+      routeList(stops);
+  } else body = slotList(displayedBook, run);
+  closeGuide();
+  guide.innerHTML = `<div class="guide-head"><strong>${view === "gallery" ? "结局图鉴" : view === "rewind" ? "章节回溯" : "管理存档"}</strong><button data-back>返回故事</button></div>
+ <nav class="archive-switch">${["slots", "rewind", "gallery"].map((tab, i) => `<button data-archive="${tab}" aria-pressed="${tab === view}">${["存档", "回溯", "图鉴"][i]}</button>`).join("")}</nav>
+ <div role="status">${message}</div>${body}`;
+  archiveNav.hidden = true;
+  guide.hidden = false;
+  ui.board.hidden = true;
+  reference.hidden = true;
+  guide
+    .querySelector<HTMLButtonElement>('[aria-pressed="true"]')!
+    .focus({ preventScroll: true });
+  guide.scrollIntoView({ block: "start" });
+}
+
+function changeBook(update: (book: Library) => void, message: string) {
+  const book = library();
+  if (JSON.stringify(book) !== JSON.stringify(displayedBook)) {
+    showArchive("slots", undefined, "存档已在其他页面更新，请重新选择。");
+    return false;
+  }
+  update(book);
+  if (!storeLibrary(book)) return false;
+  if (message) showArchive("slots", undefined, message);
+  return true;
+}
+
+function switchRoute(next: Campaign, label: string) {
+  const previous = run.save;
+  const active = Boolean(previous.history.length || previous.plan);
+  const apply = () => {
+    if (
+      active &&
+      !changeBook((book) => {
+        book.previous = { save: previous, time: Date.now() };
+      }, "")
+    )
+      return;
+    pendingRun = next;
+    ui.restart();
+    if (next.save.history.length || next.save.plan) ui.start();
+  };
+  if (active)
+    ui.confirmSwitch(
+      label + "？",
+      "将保留切换前的进度，替换上一次切换备份。手动存档和已见结局会保留。",
+      apply,
+    );
+  else apply();
+}
+
+function archiveAction(target: HTMLButtonElement) {
+  const data = target.dataset;
+  if (data.archive) showArchive(data.archive);
+  else if (data.route) showArchive("rewind", data.route as Accord);
+  else if (data.rewind !== undefined) {
+    const stop = stops[Number(data.rewind)];
+    switchRoute(stop.before, "回到「" + stop.label + "」之前");
+  } else if (data.load !== undefined) {
+    const mark =
+      data.load === "previous"
+        ? displayedBook.previous
+        : displayedBook.slots[Number(data.load)];
+    const next = replayCampaign(mark!.save)!;
+    switchRoute(next, "读取" + locationLabel(next));
+  } else {
+    const i = Number(data.save ?? data.clear);
+    const clear = data.clear !== undefined;
+    const label = "存档 " + (i + 1);
+    const save = () =>
+      changeBook(
+        (book) => {
+          book.slots[i] = clear ? null : { save: run.save, time: Date.now() };
+        },
+        label + (clear ? " 已清空" : " 已保存"),
+      );
+    if (displayedBook.slots[i]) {
+      const cancel = () => $<HTMLDialogElement>("dialog").close();
+      ui.ask(
+        (clear ? "清空" : "覆盖") + label + "？",
+        "原来的手动存档将被替换。当前故事进度和结局图鉴会保留。",
+        { 确认: save, 取消: cancel },
+        cancel,
+        "confirm",
+      );
+    } else save();
+  }
+}
+
+archiveNav.addEventListener("click", (event) => {
+  const tab = (event.target as Element).closest<HTMLButtonElement>(
+    "[data-archive]",
+  );
+  if (tab && !ui.blocked()) showArchive(tab.dataset.archive!);
+});
 
 function closeGuide() {
+  archiveNav.hidden = false;
   guide.hidden = true;
   guide.replaceChildren();
   ui.board.hidden = false;
@@ -119,6 +248,7 @@ function showGuide(view: string, selected?: string) {
   for (const tab of tabs.querySelectorAll("button"))
     tab.setAttribute("aria-expanded", String(tab.dataset.guide === view));
   guide.innerHTML = `<div class="guide-head"><span>${hint}</span><button data-back>返回故事</button></div>${body}`;
+  archiveNav.hidden = true;
   guide.hidden = false;
   ui.board.hidden = true;
   reference.hidden = true;
@@ -141,6 +271,7 @@ guide.addEventListener("click", (event) => {
   if (!target || ui.blocked()) return;
   if (target.dataset.site) showGuide("map", target.dataset.site);
   else if (target.dataset.use) choose(target.dataset.use);
+  else if (!target.hasAttribute("data-back")) archiveAction(target);
   else {
     closeGuide();
     $("#board h2").focus();
@@ -395,6 +526,11 @@ function choose(decision: string) {
   if (next.save.plan && !run.save.plan) record(next.save.plan);
   if (next.accord) {
     record(next.accord);
+    if (read<RecordId[]>(recordKey, []).includes(next.accord)) {
+      const book = library();
+      book.routes[next.accord] = next.save;
+      storeLibrary(book);
+    }
     ui.finish();
   }
   run = next;

@@ -1,6 +1,7 @@
 export type Data = Record<string, unknown>;
 export type GameStorage = {
   run: (value: Data, mode: string, data: Data) => boolean;
+  checkpoints?: (value: unknown, data: Data) => boolean;
   records?: (value: unknown) => boolean;
   stageCount?: number;
   bestTime?: boolean;
