@@ -1,3 +1,4 @@
+import { expertMove } from "./expert.ts";
 import { cells, choose, forbidden, line, shape, side } from "./rules.ts";
 
 export type GomokuReason =
@@ -179,4 +180,60 @@ export function coachCandidates(moves: number[], restricted = false) {
   const top = normalCandidate(moves, restricted, ranked);
   if (!top) return ranked;
   return [top, ...ranked.filter(({ p }) => p !== top.p)].slice(0, 5);
+}
+
+// 陪练强度高于三级时，第一推荐改用该强度引擎：
+// - 二级/一级/初段/二段：同强度 choose；
+// - 三段/四段：四段引擎（三段同引擎自对弈先手会输）；
+// - 五段/六段：五段引擎（六段自身预算更长且对六段先手会输，五段实测更快且先手可胜）。
+const strengthTiers: Record<string, 4 | 5> = {
+  dan3: 4,
+  dan4: 4,
+  dan5: 5,
+  dan6: 5,
+};
+const strengthModes = new Set([
+  "hard",
+  "first",
+  "dan1",
+  "dan2",
+  "dan3",
+  "dan4",
+  "dan5",
+  "dan6",
+]);
+export function strengthCandidate(
+  moves: number[],
+  restricted: boolean,
+  mode: string,
+  ranked: GomokuCandidate[],
+) {
+  if (!moves.length || !strengthModes.has(mode)) return;
+  const tier = strengthTiers[mode];
+  const at = tier
+    ? expertMove(moves, restricted, { tier })
+    : choose(moves, mode, moves.length % 2 === 0, restricted);
+  if (at < 0 || moves.includes(at)) return;
+  return ranked.find(({ p }) => p === at) ?? analyzeMove(moves, restricted, at);
+}
+export function coachPlan(
+  moves: number[],
+  restricted = false,
+  mode = "",
+  fast = false,
+) {
+  const base = coachCandidates(moves, restricted);
+  if (!fast && strengthModes.has(mode)) {
+    const strong = strengthCandidate(moves, restricted, mode, base);
+    if (strong)
+      return {
+        candidates: [strong, ...base.filter(({ p }) => p !== strong.p)].slice(
+          0,
+          5,
+        ),
+        adapted: true,
+        fallback: false,
+      };
+  }
+  return { candidates: base, adapted: false, fallback: fast };
 }

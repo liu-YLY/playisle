@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyze, coachCandidates } from "../../src/games/gomoku/analysis.ts";
+import {
+  analyze,
+  coachCandidates,
+  coachPlan,
+} from "../../src/games/gomoku/analysis.ts";
+import { expertMove } from "../../src/games/gomoku/expert.ts";
 import {
   cells,
   choose,
@@ -152,4 +157,36 @@ test("coach first recommendation follows the level-three policy", () => {
   assert.equal(opening.length, 5);
   assert.equal(opening[0].p, 112);
   assert.deepEqual(coachCandidates([0, 15, 1, 16, 2, 17, 3, 18, 4]), []);
+});
+
+test("coach plan adapts the first recommendation to stronger sparring levels", () => {
+  const moves = [112, 97, 96, 128, 111, 113, 81, 126, 110, 109, 66, 51, 68, 82];
+  const normal = coachPlan(moves, false, "normal");
+  assert.equal(normal.adapted, false);
+  assert.equal(normal.fallback, false);
+  assert.equal(normal.candidates[0].p, 67);
+  const hard = coachPlan(moves, false, "hard");
+  assert.equal(hard.adapted, true);
+  assert.equal(
+    hard.candidates[0].p,
+    choose(moves, "hard", moves.length % 2 === 0, false),
+  );
+  assert.equal(new Set(hard.candidates.map(({ p }) => p)).size, 5);
+  const dan4 = coachPlan(moves, false, "dan4");
+  assert.equal(dan4.adapted, true);
+  assert.equal(dan4.candidates[0].p, expertMove(moves, false, { tier: 4 }));
+  assert.equal(new Set(dan4.candidates.map(({ p }) => p)).size, 5);
+  const fallback = coachPlan(moves, false, "dan4", true);
+  assert.equal(fallback.adapted, false);
+  assert.equal(fallback.fallback, true);
+  assert.equal(fallback.candidates[0].p, 67);
+  assert.equal(coachPlan([], false, "dan4").adapted, false);
+});
+test("coach plan keeps forbidden black recommendations legal", () => {
+  const moves = [111, 48, 113, 64, 97, 80, 127, 96, 32, 12];
+  assert.equal(forbidden(cells(moves), 112), "双三");
+  const plan = coachPlan(moves, true, "hard");
+  assert.equal(plan.adapted, true);
+  assert.notEqual(plan.candidates[0].p, 112);
+  assert.ok(!forbidden(cells(moves), plan.candidates[0].p));
 });
