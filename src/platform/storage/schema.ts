@@ -34,6 +34,8 @@ for (const game of allGames) {
   const { id } = game;
   const modes = gameModes(id);
   const schema = gameStorage[id];
+  if (schema.checkpoints)
+    checks.set(key(id, "checkpoints"), schema.checkpoints);
   if (schema.records) checks.set(key(id, "records"), schema.records);
   if (modes.length > 1)
     checks.set(id + ":mode", (v) => typeof v === "string" && modes.includes(v));
