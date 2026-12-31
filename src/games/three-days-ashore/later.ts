@@ -5,6 +5,7 @@ import type {
   Save,
   StormMove,
 } from "./campaign.ts";
+import { stormTurns } from "./campaign.ts";
 import type { Plan } from "./rules.ts";
 
 type Scene = { title: string; text: string };
@@ -107,6 +108,34 @@ export const stormEntries: Record<StormMove, Scene> = {
     title: "那根白绳跟着油桶回去了",
     text: "船主把借据上的一格油勾掉，顺手撕下纸角给你。来议事时，只要出示这张纸角，船方就不会再把上次欠账算在新航次里。",
   },
+  radio: {
+    title: "红门里的第七声",
+    text: "铜钥匙插进去只剩半截，门却开了。你敲两下话筒，那头回了六声。第七声很轻，是有人把话筒贴在栏杆上，让你听见水已经拍到石阶。你在图上圈住红门下的系缆环。趁还有一格油，可以接他们回来。",
+  },
+  trace: {
+    title: "每张票都写着同一个终点",
+    text: "六笔船资都记在退水码头，可签收页上一个人也没到。收费员终于把票夹翻过来，背面画着盐埠旧栈桥。「公司叫我照收，我以为会有船。」你让他在图上标出候船的石阶。小艇折返要一格油。",
+  },
+  ferry: {
+    title: "第六个人带着一把椅子",
+    text: "小艇靠上石阶时，六个修网人依次上船。最后那个老人硬要带走候船椅。「撤站那天，说修完桥还会回来接我们。」周姐在接应簿上添了六行，把椅子搬到议事桌边。",
+  },
+  flats: {
+    title: "第十二分钟才听清",
+    text: "沈姨吹了三遍雾号，最远的蛎棚依旧没人出来。你们走到堤后，才听见同一声回响。潮册上填了两个时间，相差十二分钟。把册子带给丁师傅，他也许愿意在海上补那一声。",
+  },
+  sound: {
+    title: "弯道后面的小船",
+    text: "雾号响过，石壁背后有船回叫。丁师傅收油等了片刻，一只小舢板贴着船舷滑过。你举黄旗示意，塔窗里有人看见了。把这面旗送上塔，也许沈姨愿意做下一班的眼睛。",
+  },
+  shareLog: {
+    title: "领条背面的约定",
+    text: "丁师傅原本不肯解缆。翻到相差十二分钟的那一页，他把潮册塞进衣袋。「我一直以为她在催我。原来堤后听不清。」他在旧领条背面写下接力时刻，答应亲自去开会。",
+  },
+  shareFlag: {
+    title: "窗台上多了一面黄旗",
+    text: "沈姨让你把黄旗挂到窗外，自己跑到堤后，回来时鞋里全是沙。「那儿看得见。」她把你的旗收进塔里，答应替进港的船报信，也会在会上讲清这件事。",
+  },
   standby: {
     title: "雨越过了第一段堤",
     text: "你守着电台，把仍未确定的人数留在醒目的空栏。站里的余油没有动，下一班仍要选择先顾哪一边。",
@@ -133,6 +162,22 @@ export const councilEntries: Record<CouncilMove, Scene> = {
   caretaker: {
     title: "程栖报了实数",
     text: "程栖当面读出床位、值夜人数和未接到的人。她肯为岸上接待签字，也要求出船前先报人数，不让夜班再空等一回。",
+  },
+  keeper: {
+    title: "帘子后面的人",
+    text: "你收起记录姓名的表，阿禾才肯开口。过去十年，每逢涨水，盐埠都得托过路人捎信。她提议每天试呼一次，没人应答就让接应船复核。要把它写进公约，得有接应船代表到席并签字。",
+  },
+  clerk: {
+    title: "账页还在收钱",
+    text: "收费员把十年的账页摊到那张空椅上。撤站后，盐埠一直被当作退水码头的一个窗口收钱。把两岸的签收原件和学校接待人数摆到一起，才能让收费站承认收了钱却没派船。",
+  },
+  shoreVoice: {
+    title: "沈姨摊开一张手绘图",
+    text: "图上只有一条堤和几排小黑点。沈姨逐一指出站在哪里会漏听警报。「请把最后一户听见的时刻算进去。」她在图角写上自己的值班日期。",
+  },
+  boatVoice: {
+    title: "丁师傅带来两张领条",
+    text: "他把船头和岸上的声音画成一长一短的两道线。「隔着石壁，先听见的人得有义务往回报。」他愿意领第一班，也请你把停航条件写明白。",
   },
   repay: {
     title: "旧借据当众结清",
@@ -165,6 +210,26 @@ export const finalScenes: Record<Accord, Scene> = {
     title: "床位和船位写在同一张表上",
     text: "每个固定医疗航班都先确认床位和岸上接力。许医师把按关系求助的旧便条收进抽屉，交班只看公示的排序和实际支援能力。",
   },
+  beacon: {
+    title: "第七声有了回音",
+    text: "公约多了一行「每天七点，盐埠试呼」。证人栏只记呼号。第一天轮值，电台那头有人问能不能听见。你刚敲两下，身后六个人已经齐声回答。阿禾在窗外朝你挥了挥手。",
+  },
+  restitution: {
+    title: "班表上失而复得的站名",
+    text: "六张退费单和一摞旧票排满了桌子。复航第一天，老人把候船椅搬回盐埠。新刷的站牌下贴着两张纸，一张列发船时刻，一张写着没等到船该去哪里讨回船资。",
+  },
+  watch: {
+    title: "让最后一户听见",
+    text: "第一班预警提前了十二分钟。沈姨在值班表上加了一格，专记最远蛎棚的回音。北汊的船还得等雾散，滩头却再也不必靠人挨户敲门。",
+  },
+  crossing: {
+    title: "北汊的第一声",
+    text: "领航船只在试过的潮位出港，过弯先鸣号，等到应答再走。那个划舢板的人自愿记下每次回声。岸上的人仍轮流跑腿传信。",
+  },
+  duet: {
+    title: "一长一短，两人同班",
+    text: "沈姨和丁师傅把两张领条拼在了一起。谁先看到险情谁发令，另一头负责回报。第一次试班，两人的声音同时挤进电台。停了一拍，丁师傅笑着让她先说。",
+  },
   deferred: {
     title: "空白签页留给下一次议事",
     text: "有人愿先把现有的临时安排再维持一轮。你把仍无承诺的部分圈出来，留下新的复核时刻。能运行的那几件事已经有了人负责，其余的留待下次补证。",
@@ -189,6 +254,72 @@ export function councilOpening(save: Save): Scene {
     hold: "程栖仍留着你在第一次停航时贴的复核告示。",
   };
   return { ...scene, text: scene.text + firstRecall[save.plan!] };
+}
+
+export function cargoNote(save: Save, ending?: Accord) {
+  const { history, storm, council } = save;
+  if (!history.includes("parcel")) return "";
+  const privateRoute = history.includes("promise");
+  const publicRoute = history.includes("report");
+  const located = storm?.includes("radio") || storm?.includes("trace");
+  const safe = storm?.includes("ferry");
+  if (ending) {
+    if (ending === "beacon" || ending === "restitution") return "";
+    if (safe)
+      return "六人已经回到岸上。候船椅还摆在门口，盐埠下一趟船的时间依旧空着。";
+    if (located)
+      return "你把六人的位置交给了下一班。暴雨封住了石阶，这一班没能接他们回来。";
+    return "那张旧月票一直没人来取。有人在背面的「六人」旁边添了一个问号。";
+  }
+  if (!save.plan) {
+    if (privateRoute)
+      return "铜钥匙已收好。修复灯塔能帮你定位红门，也可以等防汛时从旧堤过去。";
+    if (publicRoute)
+      return "封条已贴。找调度员对时，防汛时就能直接调阅签收页。";
+    return history.length === 6
+      ? "交班将至，来不及追查票根了。"
+      : "去修船棚替阿禾保密，或带停航原始联公开乙七。只能选一种。";
+  }
+  if (!privateRoute && !publicRoute)
+    return "当晚没有追查票根，线索断在了修船棚。";
+  if (save.response || storm?.length === stormTurns) {
+    if (!safe)
+      return located
+        ? "位置已确认，暴雨前没赶上接人。"
+        : "雨封住了旧路，六人的下落仍待确认。";
+    const required = privateRoute
+      ? (["keeper", "captains", "vote"] as const)
+      : (["clerk", "openLedger", "caretaker"] as const);
+    const labels = {
+      keeper: "匿名证词",
+      captains: "船方代表",
+      vote: "签字",
+      clerk: "收费账页",
+      openLedger: "两岸原件",
+      caretaker: "接待人数",
+    };
+    const missing = required
+      .filter((move) => !council?.includes(move))
+      .map((move) => labels[move]);
+    return missing.length
+      ? "六人已接回。若要为盐埠争取长期安排，还缺" + missing.join("、") + "。"
+      : "六人已接回，盐埠提案的材料已经齐了。";
+  }
+  if (safe) return "六人已上岸，候船椅将带进议事厅。";
+  if (located) return "已确认石阶位置。留下一格油，在第三轮结束前派艇。";
+  if (privateRoute) {
+    if (
+      history.includes("repair") ||
+      save.plan === "hold" ||
+      save.plan === "inquiry" ||
+      storm?.includes("oldRoad")
+    )
+      return "红门的位置已经确定。带钥匙去开电台，再留一轮派艇。";
+    return "旧堤还没通。可以先去学校查路，但暴雨前恐怕只够传出消息。";
+  }
+  if (storm?.includes("crosscheck"))
+    return "带着签收页去货栈找收费员，最后一轮留给接应艇。";
+  return "先收齐签收页，再查乙七。要接到人，第一轮就得拿到签收页。";
 }
 
 export function finalAfterword(save: Save) {

@@ -22,6 +22,7 @@ import {
   transitions,
 } from "./chapter";
 import {
+  cargoNote,
   councilEntries,
   councilOpening,
   finalAfterword,
@@ -30,6 +31,7 @@ import {
   stormEntries,
   stormOpening,
 } from "./later";
+import { atlas, contacts, hornNote, possessions } from "./island";
 import { type Plan, plans, watches } from "./rules";
 import "./style.css";
 
@@ -41,7 +43,7 @@ let run = (saved && replayCampaign(saved)) ?? opening([])!;
 const ui = page(
   id,
   "",
-  "第一章每次行动推进一个值班时段。第二章有三次防汛行动，防汛开始时补给一格油。第三章有三轮议事，补还油款不占轮次。前面签下的安排、认识的人和欠下的承诺会影响后续选择。随时翻看值班簿，离开后从大厅继续。",
+  "第一章每次行动推进一个值班时段。第二章有三次防汛行动，防汛开始时补给一格油。第三章有三轮议事，补还油款不占轮次。前面签下的安排、认识的人和欠下的承诺会影响后续选择。海图可查看地点和回访路线，人物与行囊可直接发起行动。查看不花时间，执行会推进当前轮次。离开后从大厅继续。",
   () => {
     run = opening([])!;
     render(true);
@@ -52,6 +54,98 @@ ui.board.insertAdjacentHTML(
   '<aside class="story-reference" aria-label="故事记录"></aside>',
 );
 const reference = $(".story-reference");
+
+$(".three-days-ashore .intro").insertAdjacentHTML(
+  "beforeend",
+  `<div class="guide-tabs" aria-label="随身手册">
+    <button data-guide="map">海图</button><button data-guide="people">人物</button><button data-guide="bag">行囊</button>
+  </div>`,
+);
+ui.board.insertAdjacentHTML(
+  "beforebegin",
+  '<section class="guide" hidden aria-label="随身手册"></section>',
+);
+const guide = $(".guide");
+const tabs = $(".guide-tabs");
+
+function closeGuide() {
+  guide.hidden = true;
+  guide.replaceChildren();
+  ui.board.hidden = false;
+  reference.hidden = false;
+  for (const tab of tabs.querySelectorAll("button"))
+    tab.setAttribute("aria-expanded", "false");
+}
+
+function guideAction(choice: ReturnType<typeof choices>[number]) {
+  if (choice.reason)
+    return `<p class="guide-lock">${choice.label} · ${choice.reason}</p>`;
+  return `<button class="story-option" data-use="${choice.id}">${choice.label}<small>${choice.place}${choice.fuel ? " · " + choice.fuel + " 格油" : ""}</small></button>`;
+}
+
+function showGuide(view: string, selected?: string) {
+  const hint =
+    scene(run).current + (run.save.council ? "" : " · 油 " + fuel(run) + " 格");
+  let body: string;
+  if (view === "map") {
+    const sites = atlas(run);
+    const site =
+      sites.find((item) => item.place === selected) ??
+      sites.find((item) => item.actions.some((action) => !action.reason)) ??
+      sites[0];
+    body = `<div class="island-chart"><span aria-hidden="true">北 ↑</span>${sites.map((item) => `<button style="grid-area:${item.position}" aria-pressed="${item === site}" data-site="${item.place}">${item.place}<small>${item.visited ? "已访" : "未访"}${item.actions.some((action) => !action.reason) ? " · 可去" : ""}</small></button>`).join("")}</div>
+   <section class="guide-item"><h3>${site.place}</h3><p>${site.detail}</p>
+   ${site.actions.map(guideAction).join("") || "<p>当前没有现场行动。可查看人物或返回故事。</p>"}</section>`;
+  } else {
+    const actions = choices(run);
+    const entries =
+      view === "people" ? contacts(run.save) : possessions(run.save);
+    body =
+      entries
+        .map(
+          ([
+            name,
+            detail,
+            ...ids
+          ]) => `<section class="guide-item"><h3>${name}</h3><p>${detail}</p>
+   ${actions
+     .filter((item) => ids.includes(item.id) && !item.reason)
+     .map(guideAction)
+     .join("")}</section>`,
+        )
+        .join("") ||
+      `<p>${view === "people" ? "还没有结识岛民。去旧灯塔找沈姨，或到诊所拜访许医师。" : "还没有随身物品。退水码头的灯箱和北岬钟房值得一查。"}</p>`;
+  }
+  for (const tab of tabs.querySelectorAll("button"))
+    tab.setAttribute("aria-expanded", String(tab.dataset.guide === view));
+  guide.innerHTML = `<div class="guide-head"><span>${hint}</span><button data-back>返回故事</button></div>${body}`;
+  guide.hidden = false;
+  ui.board.hidden = true;
+  reference.hidden = true;
+  if (selected)
+    guide
+      .querySelector<HTMLElement>('[aria-pressed="true"]')
+      ?.focus({ preventScroll: true });
+}
+
+tabs.addEventListener("click", (event) => {
+  const tab = (event.target as Element).closest<HTMLButtonElement>(
+    "[data-guide]",
+  );
+  if (!tab || ui.blocked()) return;
+  if (tab.getAttribute("aria-expanded") === "true") closeGuide();
+  else showGuide(tab.dataset.guide!);
+});
+guide.addEventListener("click", (event) => {
+  const target = (event.target as Element).closest("button");
+  if (!target || ui.blocked()) return;
+  if (target.dataset.site) showGuide("map", target.dataset.site);
+  else if (target.dataset.use) choose(target.dataset.use);
+  else {
+    closeGuide();
+    $("#board h2").focus();
+  }
+});
 
 function button(id: string, place: string, label: string, cost?: number) {
   const tag = cost ? `${place} · ${cost} 格油` : place;
@@ -158,6 +252,31 @@ function archiveOptions(records: RecordId[]) {
     : "";
 }
 
+const hornActions = new Set([
+  "landHorn",
+  "bowHorn",
+  "flats",
+  "sound",
+  "shareLog",
+  "shareFlag",
+  "shoreVoice",
+  "boatVoice",
+  "watch",
+  "crossing",
+  "duet",
+]);
+const cargoActions = new Set([
+  "promise",
+  "report",
+  "trace",
+  "radio",
+  "ferry",
+  "keeper",
+  "clerk",
+  "beacon",
+  "restitution",
+]);
+
 function render(focus = false) {
   const records = read<RecordId[]>(recordKey, []);
   const notes = journal(run);
@@ -173,15 +292,31 @@ function render(focus = false) {
         : current === "outings"
           ? save.history
           : [];
+  closeGuide();
+  const priority: string[] = [];
   for (const choice of choices(run)) {
-    if (!choice.reason)
-      visible.push(button(choice.id, choice.place, choice.label, choice.fuel));
-    else if (!(used as string[]).includes(choice.id))
+    const cargoAction = cargoActions.has(choice.id);
+    const hornAction = hornActions.has(choice.id);
+    if (hornAction && !save.history.includes("bellhouse")) continue;
+    if (cargoAction && !save.history.includes("parcel")) continue;
+    if (!choice.reason) {
+      const followUp =
+        hornAction ||
+        choice.id === "bellhouse" ||
+        cargoAction ||
+        choice.id === "parcel" ||
+        (choice.id === "crosscheck" && save.history.includes("report"));
+      const row = followUp ? priority : visible;
+      row.push(button(choice.id, choice.place, choice.label, choice.fuel));
+    } else if (!(used as string[]).includes(choice.id))
       locked.push(
         `<li><strong>${choice.label}</strong><span>${choice.reason}</span></li>`,
       );
   }
+  visible.unshift(...priority);
   const content = scene(run);
+  const cargo = cargoNote(save, accord);
+  const horn = hornNote(run);
   const finalCount = records.filter((record) =>
     Object.hasOwn(accords, record),
   ).length;
@@ -211,6 +346,8 @@ function render(focus = false) {
       <p class="story-text">${content.text}</p>
       ${content.note ? `<p class="story-transition">${content.note}</p>` : ""}
     </div>
+    ${horn ? `<p class="cargo-note"><strong>北岬雾号</strong> ${horn}</p>` : ""}
+    ${cargo ? `<p class="cargo-note"><strong>盐埠旧票</strong> ${cargo}</p>` : ""}
     ${visible.length ? `<div class="story-actions" aria-label="下一步行动">${visible.join("")}</div>` : ""}`;
   reference.innerHTML = `
     ${locked.length ? `<details class="story-locked"><summary>查看暂时办不到的安排（${locked.length}）</summary><ul>${locked.join("")}</ul></details>` : ""}
@@ -237,7 +374,10 @@ function decide(event: MouseEvent) {
   const decision = (event.target as Element).closest<HTMLButtonElement>(
     "button[data-decision]",
   )?.dataset.decision;
-  if (!decision) return;
+  if (decision) choose(decision);
+}
+
+function choose(decision: string) {
   let next: Campaign | null;
   if (decision.startsWith("archive-")) {
     const plan = decision.slice("archive-".length) as Plan;

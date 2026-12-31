@@ -18,6 +18,12 @@ export const outings = {
   shelter: { place: "岬角诊所", label: "和医师拟定转运名单", fuel: 0 },
   audit: { place: "渡运站", label: "请调度员当面对时", fuel: 0 },
   shore: { place: "外岛码头", label: "让外岛的接应船签字", fuel: 1 },
+  parcel: { place: "退水码头", label: "拆开港灯下的油布包", fuel: 0 },
+  promise: { place: "修船棚", label: "替送货人保密，收下她的钥匙", fuel: 0 },
+  report: { place: "渡运站", label: "公开包裹编号，申请查封货栈", fuel: 0 },
+  bellhouse: { place: "北岬钟房", label: "查找防潮箱里的铜簧", fuel: 0 },
+  landHorn: { place: "旧灯塔", label: "交给沈姨，修复岸上雾号", fuel: 0 },
+  bowHorn: { place: "退水码头", label: "交给丁师傅，装上领航船", fuel: 0 },
   reserve: { place: "退水码头", label: "向渔船借一格应急油", fuel: 0 },
   wait: { place: "渡运站", label: "留守，等下一个值班时段", fuel: 0 },
 } as const;
@@ -59,6 +65,28 @@ export function outingLock(run: Run, id: Outing): string {
       return done("survey") || done("repair")
         ? ""
         : "先确认航道，或让对岸认出我们的灯号";
+    case "parcel":
+      return done("wharf") ? "" : "先找到卸货单上的灯箱";
+    case "promise":
+      if (done("report")) return "编号已经公开，送货人已离开";
+      return done("parcel") ? "" : "先查明油布包的来历";
+    case "report":
+      if (done("promise")) return "你已经答应替送货人保密";
+      return done("parcel") && done("dispatch")
+        ? ""
+        : "要有包裹编号和停航原始联";
+    case "bellhouse":
+      return done("tower") || done("pilot")
+        ? ""
+        : "找守塔人或老船工问钟房的小路";
+    case "landHorn":
+    case "bowHorn":
+      if (!done("bellhouse")) return "先去北岬钟房取铜簧";
+      if (done("landHorn") || done("bowHorn"))
+        return "唯一的铜簧已经装好，无法再拆";
+      if (id === "landHorn" && !done("tower")) return "先登塔认识沈姨";
+      if (id === "bowHorn" && !done("pilot")) return "先带卸货单请丁师傅指路";
+      return "";
     case "reserve":
       return done("clinic") || done("pilot") ? "" : "得先有人肯为渡运站作保";
     default:
