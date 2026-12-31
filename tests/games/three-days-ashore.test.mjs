@@ -1,4 +1,9 @@
 import {
+  districts,
+  winters,
+  yearEnd,
+} from "../../src/games/three-days-ashore/after.ts";
+import {
   atlas,
   possessions,
 } from "../../src/games/three-days-ashore/island.ts";
@@ -18,6 +23,7 @@ import {
   replayCampaign,
   startLetter,
   startWeave,
+  startYear,
 } from "../../src/games/three-days-ashore/campaign.ts";
 import {
   collected,
@@ -25,6 +31,7 @@ import {
   letterMemory,
   rememberProofs,
   timeline,
+  yearMemory,
 } from "../../src/games/three-days-ashore/checkpoints.ts";
 import { parseBackup } from "../../src/platform/storage/backup.ts";
 
@@ -890,6 +897,135 @@ test("Only five distinct epilogues permit restoring a valid final puzzle, includ
       weave: [],
       finale: { steps: [], memory: [] },
     }),
+    null,
+  );
+});
+
+const fiveLetters = [
+  "homecoming",
+  "keepsake",
+  "correction",
+  "relayBook",
+  "forwarding",
+];
+const reopened = [...fiveLetters, "bothLights"];
+test("A past witness needs a working agreement to staff a second winter service", () => {
+  const book = emptyLibrary();
+  const offer = (records) =>
+    play(
+      startYear(yearMemory(records, book)),
+      "school",
+      "inlet",
+      "staff-school",
+    );
+  assert.equal(yearMemory(fiveLetters, book), null);
+  const old = offer(reopened);
+  assert.deepEqual(runOptions(old), ["lamp-school"]);
+  assert.equal(advance(old, "chainLights"), null);
+  const pledge = offer([...reopened, "crossing"]);
+  assert.deepEqual(runOptions(pledge), ["lamp-school"]);
+  const witness = play(
+    opening(["knot", "tower", "survey", "wait", "wait", "wait"]),
+    "hold",
+    "startStorm",
+    "mooring",
+    "standby",
+    "standby",
+    "refuge",
+    "startCouncil",
+    "apprentice",
+  );
+  rememberProofs(book, witness.save);
+  assert.deepEqual(runOptions(offer(reopened)), ["lamp-school"]);
+  const helped = offer([...reopened, "crossing"]);
+  assert.deepEqual(runOptions(helped), ["lamp-school", "lamp-inlet"]);
+  const letters = (run) =>
+    yearEnd(play(run, "lamp-school", "nightSchool").save.year, "nightSchool");
+  assert.match(letters(pledge)[1].text, /外港找活/);
+  assert.match(letters(helped)[1].text, /留下来教识图/);
+  assert.deepEqual(replayCampaign(old.save), old);
+  assert.deepEqual(runOptions(old), ["lamp-school"]);
+});
+
+test("A borrowed site needs the relay agreement and cannot take the single crew", () => {
+  const book = emptyLibrary();
+  const records = [...reopened, "tandem", "returnPost", "respite"];
+  const summer = (ids) =>
+    play(startYear(yearMemory(ids, book)), "school", "inlet");
+  const base = summer(records);
+  assert.equal(advance(base, "staff-pier"), null);
+  assert.equal(advance(play(base, "staff-school"), "chainLights"), null);
+  const complete = play(
+    summer([...records, "mutual"]),
+    "staff-school",
+    "chainLights",
+    "islandLoop",
+  );
+  assert.equal(
+    districts(complete.save.year).every((site) => site.ready),
+    true,
+  );
+  const stop = timeline(complete.save, complete.accord)[3];
+  assert.equal(stop.chapter, 6);
+  assert.equal(advance(play(stop.before, "lamp-inlet"), "islandLoop"), null);
+  book.routes.islandLoop = complete.save;
+  book.slots[1] = { save: stop.before.save, time: 1 };
+  const data = {
+    "three-days-ashore:classic:records": [...records, "mutual", "islandLoop"],
+    "three-days-ashore:classic:checkpoints": book,
+    "three-days-ashore:classic:run": base.save,
+  };
+  const load = () =>
+    parseBackup(
+      JSON.stringify({
+        format: "playisle",
+        version: 1,
+        createdAt: "2026-12-31T00:00:00Z",
+        data,
+      }),
+    );
+  assert.deepEqual(load().data, data);
+  data["three-days-ashore:classic:records"] = records;
+  assert.throws(load, /损坏/);
+  delete book.routes.islandLoop;
+  assert.throws(load, /损坏/);
+  book.slots[1] = null;
+  assert.deepEqual(load().data, data);
+  assert.equal(replayCampaign({ ...base.save, weave: [] }), null);
+  assert.equal(
+    replayCampaign({
+      history: [],
+      year: { legacy: [], steps: ["school", "school"] },
+    }),
+    null,
+  );
+});
+
+test("All reachable winter schedules can finish, with watch opening the emergency boat", () => {
+  const endings = new Set();
+  function walk(run) {
+    const options = runOptions(run);
+    assert.ok(options.length);
+    for (const id of options) {
+      const child = play(run, id);
+      if (child.accord) {
+        assert.equal(yearEnd(child.save.year, child.accord).length, 3);
+        endings.add(child.accord);
+      } else walk(child);
+    }
+  }
+  walk(startYear([]));
+  const rich = yearMemory(
+    [...reopened, "respite", "returnPost", "tandem", "duet", "watch"],
+    emptyLibrary(),
+  );
+  walk(startYear(rich));
+  assert.deepEqual(endings, new Set(Object.keys(winters)));
+  assert.equal(
+    advance(
+      play(startYear([]), "pier", "school", "staff-pier", "lamp-pier"),
+      "reserveBoat",
+    ),
     null,
   );
 });

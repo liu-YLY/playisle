@@ -5,6 +5,7 @@ import type {
   Save,
   StormMove,
 } from "./campaign.ts";
+import { outcomes } from "./after.ts";
 import { truth } from "./weave.ts";
 import { epilogues } from "./finale.ts";
 import { stormTurns } from "./campaign.ts";
@@ -246,6 +247,7 @@ export const councilEntries: Record<CouncilMove, Scene> = {
 export const finalScenes: Record<Accord, Scene> = {
   ...epilogues,
   bothLights: truth,
+  ...outcomes,
   mutual: {
     title: "灯塔外的共同签名",
     text: "两班轮值分给两岸，船方和接待点各留一份签名。下一次大雾来时，两岸先互报人数，接不到确认就留船。这一回没人需要等私人承诺。",

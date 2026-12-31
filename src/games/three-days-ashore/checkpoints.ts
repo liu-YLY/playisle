@@ -13,11 +13,14 @@ import {
   type Save,
   startLetter,
   startWeave,
+  startYear,
 } from "./campaign.ts";
 
 import { type Memory, type Witness, witnesses } from "./finale.ts";
 import { isLead, type Lead } from "./rules.ts";
 
+import { type Legacy, promises } from "./after.ts";
+import { seal } from "./weave.ts";
 export const slotCount = 3;
 export type Bookmark = { save: Save; time: number };
 export type Library = {
@@ -38,19 +41,29 @@ export function collected(records: RecordId[], proofs: Library["proofs"]) {
   );
 }
 
+function priorWitnesses(records: RecordId[], book: Pick<Library, "bonds">) {
+  return Object.values(cases)
+    .filter((file) => records.includes(file.ending) || book.bonds?.[file.voice])
+    .map((file) => file.voice);
+}
+
 export function letterMemory(
   records: RecordId[],
   book: Pick<Library, "proofs" | "bonds">,
 ) {
   if (!records.includes("byName") || !records.includes("byHour")) return null;
   const memory: Memory[] = collected(records, book.proofs);
-  for (const file of Object.values(cases)) {
-    if (records.includes(file.ending) || book.bonds?.[file.voice])
-      memory.push(file.voice);
-  }
+  memory.push(...priorWitnesses(records, book));
   if (records.includes("beacon")) memory.push("beacon");
   if (records.includes("restitution")) memory.push("restitution");
   return memory;
+}
+
+export function yearMemory(records: RecordId[], book: Pick<Library, "bonds">) {
+  if (!records.includes(seal.id)) return null;
+  const legacy: Legacy[] = promises.filter((id) => records.includes(id));
+  legacy.push(...priorWitnesses(records, book));
+  return legacy;
 }
 
 // Keep the actual route that first established each fact, even if the player
@@ -88,16 +101,22 @@ export function rememberProofs(book: Library, current: Save) {
 // Build prefixes through the same transitions as live play. A legacy handoff
 // has no first chapter history, so its earliest stop is the storm opening.
 export function timeline(save: Save, ending?: Accord) {
-  if (save.finale || save.weave) {
-    let run = save.finale ? startLetter(save.finale.memory) : startWeave();
-    const actions: string[] = [...(save.finale?.steps ?? save.weave!)];
+  if (save.year || save.finale || save.weave) {
+    let run = save.year
+      ? startYear(save.year.legacy)
+      : save.finale
+        ? startLetter(save.finale.memory)
+        : startWeave();
+    const actions: string[] = [
+      ...(save.year?.steps ?? save.finale?.steps ?? save.weave!),
+    ];
     if (ending) actions.push(ending);
     return actions.map((id, index) => {
       const before = run;
       const label = choices(before).find((item) => item.id === id)!.label;
       run = advance(before, id)!;
       return {
-        chapter: save.weave ? 5 : 4,
+        chapter: save.year ? 6 : save.weave ? 5 : 4,
         label:
           save.weave && index < 8
             ? "第" + (Math.floor(index / 2) + 1) + "组 · " + label

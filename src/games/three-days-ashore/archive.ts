@@ -30,6 +30,31 @@ import {
 } from "./rules";
 
 import { completeSet, fragments, pieces } from "./weave";
+import { type After, districts, seasons, yearEnd } from "./after";
+export function yearEntry(records: RecordId[]) {
+  return records.includes("bothLights")
+    ? `<section class="route-section year-entry"><button data-year>后日谈 · 复航第一年<small>带上各周目留下的人情与旧约</small></button></section>`
+    : "";
+}
+export function roster(year: After) {
+  return (
+    districts(year)
+      .map(
+        (site) =>
+          `<h3>${site.place} · ${site.person}</h3><p>${site.status}。<br>${site.why}。</p>`,
+      )
+      .join("") +
+    `<p>${year.legacy.includes("mutual") || year.legacy.includes("duet") ? "两岸已有接力约定。有证人和旧约的地方可借旧址轮班。" : "有证人和旧约的地方可自行轮班。达成两岸互助或共同发令后，还能借用旧址。"}${year.legacy.includes("watch") ? "沈姨的预警表还在，可留船救急。" : ""}</p><small>回溯沿用年初的名册。带入新增记录请重新进入后日谈。</small>`
+  );
+}
+export function correspondence(year: After, ending: Accord) {
+  return `<details class="route-section letters" open><summary>三地来信 · 一年后</summary>${yearEnd(
+    year,
+    ending,
+  )
+    .map((note) => `<h3>${note.title}</h3><p>${note.text}</p>`)
+    .join("")}</details>`;
+}
 const libraryKey = key("three-days-ashore", "checkpoints");
 export function library() {
   return read<Library>(libraryKey, emptyLibrary());
@@ -39,6 +64,11 @@ export function storeLibrary(value: Library) {
 }
 
 const hints: Record<Accord, string> = {
+  nightSchool: "后日谈 · 让岬角学校有人接夜班，把冬灯留给程栖。",
+  newPilot: "后日谈 · 让丁师傅的学徒接住冬灯。",
+  islandPost: "后日谈 · 给盐埠安排人手和固定停靠时间。",
+  islandLoop: "后日谈 · 三地都有常驻人手，才接得住同一盏灯。",
+  reserveBoat: "后日谈 · 用听潮滩的预警轮值表留一艘应急船。",
   bothLights: "最后一页 · 集齐五个终章结局，查清报班绳的最后一响。",
   forwarding: "终章 · 用一小时走完那十五分钟，再看看旧信该寄往哪里。",
   homecoming: "终章 · 问完以后，给母亲留一顿饭的时间。",
@@ -65,6 +95,8 @@ const hints: Record<Accord, string> = {
 export function locationLabel(run: Campaign) {
   const { save } = run;
   switch (phase(run)) {
+    case "year":
+      return "后日谈 · " + seasons[save.year!.steps.length];
     case "weave":
       return (
         "最后一页 · " +
@@ -112,7 +144,7 @@ function summary(mark: Bookmark) {
     minute: "2-digit",
     hour12: false,
   });
-  return `<p>${locationLabel(restored)} · ${date}</p><small>${last?.label ?? (mark.save.weave ? "刚摊开材料" : mark.save.finale ? "刚拆开回信" : "沿用首章交班")}${mark.save.finale || mark.save.weave ? "" : " · 油 " + fuel(restored) + " 格"}</small>`;
+  return `<p>${locationLabel(restored)} · ${date}</p><small>${last?.label ?? (mark.save.year ? "复航第一年" : mark.save.weave ? "刚摊开材料" : mark.save.finale ? "刚拆开回信" : "沿用首章交班")}${mark.save.year || mark.save.finale || mark.save.weave ? "" : " · 油 " + fuel(restored) + " 格"}</small>`;
 }
 
 export function slotList(book: Library, run: Campaign) {
@@ -132,7 +164,14 @@ export function slotList(book: Library, run: Campaign) {
 
 export function routeList(stops: ReturnType<typeof timeline>) {
   if (!stops.length) return "<p>做出选择后，这里会出现可回溯的决定点。</p>";
-  const titles = ["停航交班", "灯号之外", "复航公约", "母亲的回信", "第十三响"];
+  const titles = [
+    "停航交班",
+    "灯号之外",
+    "复航公约",
+    "母亲的回信",
+    "第十三响",
+    "复航第一年",
+  ];
   return (
     `<p class="archive-tip">选择要重新决定的一步。之后取得的物品、承诺和用掉的油会一起回退。</p>` +
     titles
@@ -145,7 +184,7 @@ export function routeList(stops: ReturnType<typeof timeline>) {
           )
           .join("");
         return rows
-          ? `<details class="route-section" ${i === stops.at(-1)!.chapter - 1 ? "open" : ""}><summary>${i === 4 ? "最后一页" : i === 3 ? "隐藏终章" : "第" + "一二三"[i] + "章"} · ${title}</summary>${rows}</details>`
+          ? `<details class="route-section" ${i === stops.at(-1)!.chapter - 1 ? "open" : ""}><summary>${i === 5 ? "后日谈" : i === 4 ? "最后一页" : i === 3 ? "隐藏终章" : "第" + "一二三"[i] + "章"} · ${title}</summary>${rows}</details>`
           : "";
       })
       .join("")
@@ -210,6 +249,7 @@ export function gallery(records: RecordId[], book: Library, active = false) {
   );
   return (
     `<p class="archive-tip">全剧结局 ${unlocked.length} / ${ids.length} · 首章交班 ${handoffs.length} / ${Object.keys(plans).length}</p>` +
+    yearEntry(records) +
     dossier(records, active) +
     reply(records) +
     evidenceBoard(records, book, false) +
@@ -217,8 +257,10 @@ export function gallery(records: RecordId[], book: Library, active = false) {
       .map((id, i) => {
         const seen = records.includes(id);
         const scene = finalScenes[id];
+        const year = book.routes[id]?.year;
         return `<details class="route-section"><summary>${seen ? "✓ " + scene.title : "未发现 · 线索 " + (i + 1)}</summary>
  <p>${seen ? scene.text : hints[id]}</p>
+ ${seen && year ? correspondence(year, id) : ""}
  ${
    seen
      ? unlockedLeads([id])
