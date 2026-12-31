@@ -39,6 +39,17 @@ module.exports = async ({ p, url, click }) => {
   await board.nth(112).click();
   await candidates.nth(4).waitFor();
   assert.equal(await board.nth(112).getAttribute("data-candidate"), null);
+  // 已落子时切换强度先确认；取消后下拉框与局面都应保持原样
+  await strength.selectOption("normal");
+  await p.waitForSelector("dialog[open]");
+  assert.equal(await strength.inputValue(), "local");
+  await p
+    .locator("dialog[open]")
+    .getByRole("button", { name: "取消", exact: true })
+    .click();
+  await p.waitForSelector("dialog[open]", { state: "detached" });
+  assert.equal(await strength.inputValue(), "local");
+  assert.equal(await board.nth(112).locator(".black").count(), 1);
   await click("#pause");
   assert.equal(await candidates.count(), 0);
   await click("dialog .choices button:first-child");

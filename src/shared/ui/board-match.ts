@@ -77,9 +77,11 @@ export function match<T extends Settings>(
           cancel();
           location.assign("?coach=1&mode=" + encodeURIComponent(next));
         };
-        if (started())
+        if (started()) {
+          // 取消确认时下拉框回到当前强度，避免显示与实际模式不一致
+          strength.value = mode;
           ui.confirmSwitch("更换陪练强度？", "将重新开始本次练习。", apply);
-        else apply();
+        } else apply();
       };
     } else {
       modeBar(id, mode, ui.board, cancel);
