@@ -7,6 +7,7 @@ type Query = {
   strength?: string;
   mode?: string;
   fast?: boolean;
+  second?: boolean;
   review?: true;
 };
 
@@ -16,7 +17,13 @@ self.onmessage = ({ data }: MessageEvent<Query>) => {
     self.postMessage(reviewOdds(moves, restricted));
     return;
   }
-  const plan = coachPlan(moves, restricted, data.mode ?? "", !!data.fast);
+  const plan = coachPlan(
+    moves,
+    restricted,
+    data.mode ?? "",
+    !!data.fast,
+    !!data.second,
+  );
   const ranked = plan.candidates;
   const odds = currentOdds(moves, restricted, ranked);
   const top = plan.adapted ? ranked[0] : undefined;
