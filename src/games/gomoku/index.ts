@@ -5,6 +5,11 @@ import { page } from "../../shared/ui/game";
 import { thinkingControl } from "../../shared/ui/thinking";
 import { $, key, read, tone, write } from "../../shared/ui/base";
 import { match, review, type Settings } from "../../shared/ui/board-match";
+import type { Request } from "./ai.worker";
+import type { GomokuReason } from "./analysis";
+import type { CoachQuery } from "./coach.worker";
+import { parallelSearch } from "./parallel";
+import { reviewCoach } from "./review-coach";
 import {
   cells,
   choose,
@@ -14,10 +19,6 @@ import {
   puzzles,
   undo,
 } from "./rules";
-import { reviewCoach } from "./review-coach";
-import type { Request } from "./ai.worker";
-import { parallelSearch } from "./parallel";
-import type { GomokuReason } from "./analysis";
 import "../../shared/ui/coach.css";
 import "./style.css";
 const id = "gomoku";
@@ -25,6 +26,7 @@ const { mode, local, settings, saved, puzzle, coach, mount, answer } = match<
   Settings & { moves: number[] }
 >(id, puzzles, true);
 const computer = computerTurn();
+const recommendation = coach && mode === "dan6" ? computerTurn() : undefined;
 const scores = key(id, "results", mode);
 let results = coach
   ? { win: 0, loss: 0, draw: 0 }
@@ -48,7 +50,7 @@ mount(ui, cancel, () => moves.length > 0);
 const limit =
   !puzzle && mode === "dan6"
     ? thinkingControl(() => {
-        computer.cancel();
+        cancel();
         schedule();
       })
     : undefined;
@@ -82,7 +84,12 @@ function openReview(back?: () => void) {
     }),
     back,
   );
-  if (coach) reviewCoach(moves, !!settings.restricted);
+  if (!puzzle)
+    reviewCoach(
+      moves,
+      !!settings.restricted,
+      local ? undefined : !!settings.second,
+    );
 }
 const dots = Array.from({ length: 225 }, (_, i) => {
   const b = document.createElement("button");
@@ -107,17 +114,7 @@ const coachTimeout: Record<string, number> = {
   dan6: 3800,
 };
 const analysis = coach
-  ? coachPanel<
-      {
-        moves: number[];
-        restricted: boolean;
-        strength: string;
-        mode: string;
-        second: boolean;
-        fast?: boolean;
-      },
-      GomokuReason
-    >(
+  ? coachPanel<CoachQuery, GomokuReason>(
       ui.board,
       () =>
         new Worker(new URL("./coach.worker.ts", import.meta.url), {
@@ -140,6 +137,7 @@ const analysis = coach
 
 function cancel() {
   computer.cancel();
+  recommendation?.cancel();
   analysis?.clear(finished ? "本局结束。" : undefined);
 }
 function reset() {
@@ -193,47 +191,57 @@ function paint(won: number[] = []) {
         : `<span class="${n % 2 ? "white" : "black"} ${n === moves.length - 1 ? "last" : ""} ${won.includes(i) ? "won" : ""}">${numbers ? n + 1 : ""}</span>`;
   });
 }
+function startMove({ moves, mode, second, restricted }: Request) {
+  if (!moves.length) return 112;
+  if (!mode.startsWith("dan")) return choose(moves, mode, second, restricted);
+  const create = () =>
+    new Worker(new URL("./ai.worker.ts", import.meta.url), { type: "module" });
+  const budgetMs = limit?.engineMs();
+  const request = { moves, mode, second, restricted, budgetMs };
+  const lanes = Math.min(4, navigator.hardwareConcurrency - 1);
+  if (budgetMs !== undefined && lanes > 1)
+    return parallelSearch(create, request, lanes, budgetMs);
+  const ai = create();
+  ai.postMessage(request);
+  return ai;
+}
+function showAnalysis(query: CoachQuery) {
+  const timeoutMs = coachTimeout[mode];
+  analysis?.analyze(
+    query,
+    timeoutMs && !query.fast
+      ? { timeoutMs, fallback: { ...query, fast: true } }
+      : undefined,
+  );
+}
 function schedule() {
   if (finished || ui.blocked()) return;
+  const request = {
+    moves,
+    mode,
+    second: !!settings.second,
+    restricted: !!settings.restricted,
+  };
   if (!thinking()) {
-    const query = {
-      moves,
-      restricted: !!settings.restricted,
-      strength: modeName(id, mode),
-      mode,
-      second: !!settings.second,
-    };
-    const timeoutMs = coachTimeout[mode];
-    analysis?.analyze(
-      query,
-      timeoutMs ? { timeoutMs, fallback: { ...query, fast: true } } : undefined,
-    );
+    if (!analysis) return;
+    const query = { ...request, strength: modeName(id, mode) };
+    if (recommendation && moves.length) {
+      analysis.clear("正在使用六段引擎分析当前局面…");
+      recommendation.schedule(
+        () => startMove(request),
+        (expertAt) =>
+          showAnalysis(
+            expertAt < 0 ? { ...query, fast: true } : { ...query, expertAt },
+          ),
+        () => -1,
+        limit?.turnMs(),
+      );
+    } else showAnalysis(query);
     return;
   }
   analysis?.clear("电脑思考中…");
   computer.schedule(
-    () => {
-      if (!moves.length) return 112;
-      if (!mode.startsWith("dan"))
-        return choose(moves, mode, settings.second, settings.restricted);
-      const create = () =>
-        new Worker(new URL("./ai.worker.ts", import.meta.url), {
-          type: "module",
-        });
-      const request: Request = {
-        moves,
-        mode,
-        second: !!settings.second,
-        restricted: !!settings.restricted,
-        budgetMs: limit?.engineMs(),
-      };
-      const lanes = Math.min(4, navigator.hardwareConcurrency - 1);
-      if (limit && lanes > 1)
-        return parallelSearch(create, request, lanes, limit.engineMs());
-      const ai = create();
-      ai.postMessage(request);
-      return ai;
-    },
+    () => startMove(request),
     (at) => put(at, true),
     () => choose(moves, "normal", settings.second, settings.restricted),
     limit?.turnMs(),
@@ -262,7 +270,7 @@ function put(p: number, byComputer: boolean) {
       return;
     }
   }
-  analysis?.clear();
+  cancel();
   ui.start();
   moves = [...moves, p];
   const won = line(cells(moves), p);

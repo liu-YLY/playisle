@@ -116,3 +116,121 @@
     width: min(100%, 600px, max(350px, calc(100dvh - 423px)));
   }
 }
+
+.gomoku .reviewChoices {
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: start;
+  font-size: 14px;
+}
+.gomoku .reviewChoices h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.gomoku .reviewChoices [role="status"],
+.gomoku .reviewPlayed {
+  margin: 4px 0;
+}
+.gomoku .reviewChoices ol {
+  margin: 6px 0;
+  padding-inline-start: 1.5rem;
+}
+.gomoku .reviewChoices li > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  align-items: center;
+  padding: 5px 0;
+}
+.gomoku .reviewChoices li + li {
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.gomoku .reviewChoices li button {
+  grid-row: span 2;
+  width: max-content;
+  min-height: 36px;
+  padding: 2px 8px;
+}
+.gomoku .reviewChoices li strong {
+  font-size: 13px;
+}
+.gomoku .reviewOwnMoves:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 6px;
+}
+.gomoku .reviewOwnMoves button {
+  min-height: 36px;
+  padding: 2px 8px;
+  font-size: 13px;
+}
+.gomoku .reviewOddsNote {
+  font-size: 13px;
+}
+.gomoku .reviewGrid [data-review-choice]::after,
+.gomoku .reviewGrid [data-review-played]::after {
+  content: attr(data-review-choice);
+  position: absolute;
+  inset: 7%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #29213d;
+  color: white;
+  font: 700 clamp(9px, 2.5vw, 13px) / 1 system-ui;
+}
+.gomoku .reviewGrid [data-review-played]:not([data-review-choice])::after {
+  content: "实";
+  background: #8a2e23;
+}
+.gomoku .reviewGrid [data-review-played]::after {
+  outline: 2px solid #a83429;
+}
+.gomoku .reviewGrid [data-review-selected]::after {
+  outline: 2px solid #2868d0;
+  outline-offset: 2px;
+}
+@media (max-width: 500px) {
+  .gomoku .reviewChoices li button,
+  .gomoku .reviewOwnMoves button {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 760px) {
+  .game.gomoku dialog:has(.reviewChoices) {
+    width: min(94vw, 840px);
+  }
+  .gomoku dialog:has(.reviewChoices) #promptBody {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: repeat(4, auto);
+    column-gap: 16px;
+    align-items: start;
+  }
+  .gomoku dialog:has(.reviewChoices) .reviewGrid {
+    grid-area: 1 / 1;
+    width: 100%;
+    margin-block-end: 6px;
+  }
+  .gomoku dialog:has(.reviewChoices) .reviewCaption {
+    grid-area: 2 / 1;
+  }
+  .gomoku dialog:has(.reviewChoices) #ply {
+    grid-area: 3 / 1;
+  }
+  .gomoku dialog:has(.reviewChoices) .reviewKeys {
+    grid-area: 4 / 1;
+  }
+  .gomoku .reviewChoices {
+    grid-area: 1 / 2 / span 4;
+    margin: 0;
+  }
+  .gomoku .reviewCoach {
+    grid-area: 5 / 1 / auto / span 2;
+    margin-block-start: 12px;
+  }
+}

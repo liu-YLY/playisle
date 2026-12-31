@@ -65,6 +65,9 @@ module.exports = async ({ p, url, click, snap, text, resume }) => {
   await resume();
   assert.equal(await p.getAttribute("#restricted", "aria-pressed"), "true");
   await click("#review");
+  assert.match(await text(".reviewCaption"), /^7 \/ 8/);
+  await click(".reviewKeys button:last-child");
+  assert.match(await text(".reviewCaption"), /^8 \/ 8/);
   await click(".reviewKeys button:nth-child(2)");
   assert.match(await text(".reviewCaption"), /^7 \/ 8/);
   await dismiss();

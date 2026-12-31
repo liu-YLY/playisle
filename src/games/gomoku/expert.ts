@@ -1,3 +1,4 @@
+import { createZobristKeys } from "./expert-keys.ts";
 import {
   blackAllowed,
   expertPosition,
@@ -45,27 +46,10 @@ type ExpertOptions = {
   report?: (iteration: ExpertIteration) => void;
   stats?: (stats: ExpertStats) => void;
 };
-// Zobrist 双 32 位哈希：每个（点, 颜色）一组随机数，固定种子 xorshift32 保证可复现
 const boardArea = side * side;
-const zobrist1 = new Uint32Array(boardArea * 2);
-const zobrist2 = new Uint32Array(boardArea * 2);
+const { zobrist1, zobrist2 } = createZobristKeys(boardArea * 2);
 const sideKey1 = 0x85ebca6b;
 const sideKey2 = 0xc2b2ae35;
-{
-  let seed = 0x9e3779b9;
-  const next = () => {
-    seed ^= seed << 13;
-    seed |= 0;
-    seed ^= seed >>> 17;
-    seed ^= seed << 5;
-    seed |= 0;
-    return seed >>> 0;
-  };
-  for (let i = 0; i < zobrist1.length; i++) {
-    zobrist1[i] = next();
-    zobrist2[i] = next();
-  }
-}
 // 置换表：定长数组，替代原先每步新建的 Map<bigint, Entry>（4 万条上限）
 // 2^18 槽约 5.2MB / Worker，与旧 Map 上限同量级，三路并行也不会明显增加手机内存压力
 const TT_BITS = 18;
@@ -354,7 +338,8 @@ export function expertMove(
       }
       alpha = Math.max(alpha, best);
     }
-    if (ttFlag[tti] !== 0 && ttKey1[tti] !== key1) ttCollisions++;
+    if (ttFlag[tti] !== 0 && (ttKey1[tti] !== key1 || ttKey2[tti] !== key2))
+      ttCollisions++;
     ttKey1[tti] = key1;
     ttKey2[tti] = key2;
     ttDepth[tti] = depth;
