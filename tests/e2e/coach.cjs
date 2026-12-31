@@ -114,6 +114,46 @@ module.exports = async ({ p, url, click }) => {
   );
   assert.deepEqual(await data(), before);
 
+  await p.goto(url + "play/gomoku/?coach=1&mode=first");
+  await p.locator("#board [data-candidate]").nth(4).waitFor();
+  await p.locator("#board button").nth(112).click();
+  await p.waitForSelector("#board .white");
+  await p.waitForFunction(() =>
+    document
+      .querySelector(".coachPanel")
+      ?.innerText.includes("按当前陪练强度（一级）引擎推荐"),
+  );
+  assert.match(
+    await p.locator(".coachPanel [role=status]").textContent(),
+    /第一推荐按当前陪练强度引擎计算/,
+  );
+
+  // 模拟高强度推荐 worker 无响应：超时后回退三级策略推荐
+  await p.evaluate(() => sessionStorage.setItem("test-hang-coach", "1"));
+  await p.addInitScript(() => {
+    if (sessionStorage.getItem("test-hang-coach") !== "1") return;
+    sessionStorage.removeItem("test-hang-coach");
+    const Real = window.Worker;
+    let hung = false;
+    window.Worker = function (url, options) {
+      if (!hung && String(url).includes("coach.worker")) {
+        hung = true;
+        return { postMessage() {}, terminate() {} };
+      }
+      return new Real(url, options);
+    };
+  });
+  await p.goto(url + "play/gomoku/?coach=1&mode=dan4");
+  await p.waitForFunction(() =>
+    document
+      .querySelector(".coachPanel [role=status]")
+      ?.textContent?.includes("高强度推荐超时，已按三级策略给出第一推荐"),
+  );
+  assert.match(
+    await p.locator(".coachPanel ol").innerText(),
+    /参考胜率|局势分/,
+  );
+
   for (const [id, expected, at] of [
     ["connect-four", 5, 3],
     ["reversi", 4, 19],

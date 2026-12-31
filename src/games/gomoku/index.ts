@@ -96,9 +96,25 @@ const dots = Array.from({ length: 225 }, (_, i) => {
   return b;
 });
 
+const coachTimeout: Record<string, number> = {
+  hard: 1500,
+  first: 1500,
+  dan1: 1500,
+  dan2: 1500,
+  dan3: 2200,
+  dan4: 2200,
+  dan5: 3000,
+  dan6: 3000,
+};
 const analysis = coach
   ? coachPanel<
-      { moves: number[]; restricted: boolean; strength: string },
+      {
+        moves: number[];
+        restricted: boolean;
+        strength: string;
+        mode: string;
+        fast?: boolean;
+      },
       GomokuReason
     >(
       ui.board,
@@ -179,11 +195,17 @@ function paint(won: number[] = []) {
 function schedule() {
   if (finished || ui.blocked()) return;
   if (!thinking()) {
-    analysis?.analyze({
+    const query = {
       moves,
       restricted: !!settings.restricted,
       strength: modeName(id, mode),
-    });
+      mode,
+    };
+    const timeoutMs = coachTimeout[mode];
+    analysis?.analyze(
+      query,
+      timeoutMs ? { timeoutMs, fallback: { ...query, fast: true } } : undefined,
+    );
     return;
   }
   analysis?.clear("电脑思考中…");

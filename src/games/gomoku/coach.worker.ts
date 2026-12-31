@@ -1,10 +1,12 @@
-import { coachCandidates } from "./analysis";
+import { coachPlan } from "./analysis";
 import { currentOdds, estimate, reviewOdds } from "./odds";
 
 type Query = {
   moves: number[];
   restricted: boolean;
   strength?: string;
+  mode?: string;
+  fast?: boolean;
   review?: true;
 };
 
@@ -14,18 +16,36 @@ self.onmessage = ({ data }: MessageEvent<Query>) => {
     self.postMessage(reviewOdds(moves, restricted));
     return;
   }
-  const ranked = coachCandidates(moves, restricted);
+  const plan = coachPlan(moves, restricted, data.mode ?? "", !!data.fast);
+  const ranked = plan.candidates;
   const odds = currentOdds(moves, restricted, ranked);
-  const candidates = ranked.map((candidate) => ({
-    ...candidate,
-    estimatedWin: estimate(candidate, moves, restricted)?.win,
-  }));
+  const top = plan.adapted ? ranked[0] : undefined;
+  const candidates = ranked.map((candidate) => {
+    const adaptedTop = candidate === top;
+    return {
+      ...candidate,
+      estimatedWin: adaptedTop
+        ? undefined
+        : estimate(candidate, moves, restricted)?.win,
+      ...(adaptedTop
+        ? {
+            note: "按当前陪练强度（" + (data.strength ?? "") + "）引擎推荐",
+          }
+        : {}),
+    };
+  });
   const strengthNote =
     data.strength && data.strength !== "双人"
       ? "当前陪练强度：" + data.strength + "。"
       : "";
+  const planNote = data.fast
+    ? "高强度推荐超时，已按三级策略给出第一推荐。"
+    : plan.adapted
+      ? "第一推荐按当前陪练强度引擎计算；其余候选与参考胜率按双方三级策略估计。"
+      : "";
   const note =
     strengthNote +
+    planNote +
     (odds
       ? "双方按三级策略续走。" +
         (moves.length % 2 ? "白" : "黑") +
