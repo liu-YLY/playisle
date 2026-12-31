@@ -1,6 +1,6 @@
 # 来源与致谢
 
-[budingu.com 的 Trap Pony](https://budingu.com/play/trap-pony/) 是项目最初的围堵玩法灵感。十七款游戏的规则都由小玩岛独立实现。[大厅和游戏插画](../public/)均为原创 SVG，提示音由浏览器实时合成。项目没有使用该站或参考仓库的图片、字体、音频及打包文件。
+[budingu.com 的 Trap Pony](https://budingu.com/play/trap-pony/) 是项目最初的围堵玩法灵感。各款游戏的规则都由小玩岛独立实现。[大厅和游戏插画](../public/)均为原创 SVG，提示音由浏览器实时合成。项目没有使用该站或参考仓库的图片、字体、音频及打包文件。
 
 | 游戏 | 参考仓库与作者 | 借鉴的玩法或算法 | 上游许可 |
 | --- | --- | --- | --- |
@@ -23,6 +23,10 @@
 | 数独 | [memostudycode/sudoku-game](https://github.com/memostudycode/sudoku-game/tree/6205001485f7487c49ae15e7ca33fa292b25bf1a) · memostudycode | 唯一解验证与候选数笔记 | [MIT](https://github.com/memostudycode/sudoku-game/blob/6205001485f7487c49ae15e7ca33fa292b25bf1a/LICENSE) |
 
 Ganlv 在原项目中说明，围猫玩法和原版猫咪图片来自 [GameDesign 的 Chat Noir](https://www.gamedesign.jp/)。2048 原作者在 [README](https://github.com/gabrielecirulli/2048/tree/478b6ec346e3787f589e4af751378d06ded4cbbc#readme) 中介绍了 1024、Saming 的 2048 与 Threes 的影响。
+
+## 文字冒险
+
+《三日停航》的世界、文本、规则和插画由小玩岛原创。设计调研参考了 [80 Days](https://www.inklestudios.com/80days/) 的行程取舍、[Roadwarden](https://moralanxietystudio.com/presskit/roadwarden) 的探索与对话，以及 [Citizen Sleeper](https://store.steampowered.com/app/1578650/Citizen_Sleeper/) 的时间分配。
 
 ## 棋类搜索
 

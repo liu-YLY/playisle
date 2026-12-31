@@ -29,9 +29,11 @@ export function page(
   const game = gameDetails(id);
   const { title, art } = game;
   const metric = metricFor(game, options.mode);
+  const story = metric === "chapters";
   const value = (n: number) => (metric === "time" ? formatTime(n) : String(n));
   const labels = {
     levels: [game.metric === "points" ? "得分" : "步数", "已通关"],
+    chapters: ["本局进度", "已完成章节"],
     pairs: ["尝试", "最少次数"],
     wins: [
       "本局手数",
@@ -83,7 +85,7 @@ export function page(
     "beforeend",
     `<div class="game ${art}">
  <section class="intro"><h1>${title}</h1><div class="stats"><div>${labels[0]}<strong id="score">0</strong></div><div>${options.bestLabel ?? labels[1]}<strong id="best">${best ? value(best) : "—"}</strong></div></div></section>
- <section id="board" aria-label="${title}棋盘" aria-describedby="tip"></section>
+ <section id="board" aria-label="${story ? "当前故事场景" : title + "棋盘"}" aria-describedby="tip"></section>
  <p id="tip" role="status">${tip}</p>
  <div class="controls"><button id="pause" ${pauseLabel}>暂停</button><button id="restart">新开一局</button><button id="help">规则</button><button id="full">全屏</button></div>
  <dialog aria-labelledby="promptTitle" aria-describedby="promptBody">
@@ -260,7 +262,7 @@ export function page(
       }
       ask(
         "继续上次的游戏？",
-        "已保留上次的棋盘和成绩。",
+        story ? "已保留上次的故事进度和线索。" : "已保留上次的棋盘和成绩。",
         {
           继续游戏: proceed,
           新开一局: () => confirmRestart(() => resume(started)),
@@ -276,7 +278,10 @@ export function page(
         record &&
         result > 0 &&
         (!best ||
-          (metric === "levels" || metric === "points" || metric === "wins"
+          (metric === "levels" ||
+          story ||
+          metric === "points" ||
+          metric === "wins"
             ? result > best
             : result < best))
       ) {
@@ -284,7 +289,8 @@ export function page(
         if (
           write(storageKey("best"), best) &&
           metric !== "wins" &&
-          metric !== "levels"
+          metric !== "levels" &&
+          !story
         )
           improved = true;
       }

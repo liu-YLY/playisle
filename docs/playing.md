@@ -17,6 +17,7 @@
 | [四子棋](https://liu-yly.github.io/playisle/play/connect-four/) | 红先黄后，可与电脑或身边的朋友对弈。横、竖、斜任一方向连成四颗就赢。 | 点击一列或按数字键 1–7。 |
 | [彩虹泡泡](https://liu-yly.github.io/playisle/play/bubbles/) | 消除相连的同色泡泡，清空即胜。每六发下降一行。 | 拖动瞄准，松开发射。左右键调角度，空格发射。 |
 | [推箱子](https://liu-yly.github.io/playisle/play/sokoban/) | 把所有木箱推上星标。共 30 关，每次只能推一箱。 | 滑动、点箭头、方向键或 WASD 移动，Z 撤销。 |
+| [三日停航](https://liu-yly.github.io/playisle/play/three-days-ashore/) | 三章文字冒险。先决定停航期间如何交班，再应对暴雨接驳，最后为群岛拟定复航公约。首章留下的人脉、证据和借据会改变后两章。 | 点选行动推进，值班簿保留线索与结局。章末点「继续」；退出后可从大厅回到章末或进行中的决定。只有旧结局记录时，可沿用已归档的交班决定从第二章开始。 |
 | [黑白棋](https://liu-yly.github.io/playisle/play/reversi/) | 夹住一条直线上的对方棋子并翻转，终局棋多者胜。 | 点可落点下棋，打开「局势」查看角点和行动力。 |
 | [五子棋](https://liu-yly.github.io/playisle/play/gomoku/) | 黑先白后，横竖斜连成至少五子。支持十二档人机和同屏双人。 | 点交叉点落子，可开启黑方禁手。 |
 | [缤纷三消](https://liu-yly.github.io/playisle/play/match3/) | 交换相邻宝石，横竖连成至少三个即可消除。 | 点选两颗或滑动交换，支持 30 步冲分和 15 关目标闯关。 |

@@ -1,0 +1,102 @@
+export const watches = [
+  "第一日 · 上午",
+  "第一日 · 傍晚",
+  "第二日 · 上午",
+  "第二日 · 傍晚",
+  "第三日 · 上午",
+  "第三日 · 傍晚",
+];
+
+export const outings = {
+  dispatch: { place: "渡运站", label: "调出停航记录", fuel: 0 },
+  clinic: { place: "岬角诊所", label: "给诊所送油", fuel: 2 },
+  wharf: { place: "退水码头", label: "核对昨夜的卸货单", fuel: 0 },
+  tower: { place: "旧灯塔", label: "登塔查看信号装置", fuel: 0 },
+  pilot: { place: "退水码头", label: "请老船工指出入港旧线", fuel: 0 },
+  survey: { place: "外侧航道", label: "趁落潮实测浮标", fuel: 1 },
+  repair: { place: "旧灯塔", label: "把备用灯接回旧线路", fuel: 0 },
+  shelter: { place: "岬角诊所", label: "和医师拟定转运名单", fuel: 0 },
+  audit: { place: "渡运站", label: "请调度员当面对时", fuel: 0 },
+  shore: { place: "外岛码头", label: "让外岛的接应船签字", fuel: 1 },
+  reserve: { place: "退水码头", label: "向渔船借一格应急油", fuel: 0 },
+  wait: { place: "渡运站", label: "留守，等下一个值班时段", fuel: 0 },
+} as const;
+export type Outing = keyof typeof outings;
+
+export const plans = {
+  relay: "发出接力灯号，先恢复岛间互助",
+  passage: "沿实测航线恢复急件渡运",
+  inquiry: "封存两份记录，发出联合调查通知",
+  medical: "保留停航令，先为诊所开专班",
+  hold: "延长停航，把风险和缺口逐项公布",
+} as const;
+export type Plan = keyof typeof plans;
+type Run = { history: Outing[]; fuel: number };
+
+export function outingLock(run: Run, id: Outing): string {
+  const done = (outing: Outing) => run.history.includes(outing);
+  if (done(id) && id !== "wait") return "本次停航期间已经办过";
+  if (run.fuel < outings[id].fuel) return "余油不足";
+  switch (id) {
+    case "pilot":
+      return done("wharf") ? "" : "先弄清昨夜是哪个班组卸了货";
+    case "survey":
+      if (run.history.length < 2) return "最快要等第二天上午的低潮";
+      return done("pilot") || done("tower") ? "" : "需要一条可核对的参照线";
+    case "repair":
+      return done("wharf") && done("tower")
+        ? ""
+        : "要从码头找来备用灯，并查清灯塔的线路";
+    case "shelter":
+      return done("clinic") || done("dispatch")
+        ? ""
+        : "先约到医师，或查到她留在站里的求援单";
+    case "audit":
+      return done("dispatch") && (done("wharf") || done("survey"))
+        ? ""
+        : "需要停航记录和一份来自现场的凭据";
+    case "shore":
+      return done("survey") || done("repair")
+        ? ""
+        : "先确认航道，或让对岸认出我们的灯号";
+    case "reserve":
+      return done("clinic") || done("pilot") ? "" : "得先有人肯为渡运站作保";
+    default:
+      return "";
+  }
+}
+
+export function replay(history: unknown): Run | null {
+  if (!Array.isArray(history) || history.length > watches.length) return null;
+  const run: Run = { history: [], fuel: 3 };
+  for (const id of history) {
+    if (typeof id !== "string" || !Object.hasOwn(outings, id)) return null;
+    const outing = id as Outing;
+    if (outingLock(run, outing)) return null;
+    run.history.push(outing);
+    run.fuel += (outing === "reserve" ? 1 : 0) - outings[outing].fuel;
+  }
+  return run;
+}
+
+export function planLock(run: Run, id: Plan): string {
+  const done = (outing: Outing) => run.history.includes(outing);
+  switch (id) {
+    case "relay":
+      return done("repair") && done("shore")
+        ? ""
+        : "灯塔要能传信，对岸也要有船接应";
+    case "passage":
+      return done("survey") && run.fuel > 0
+        ? ""
+        : "需要实测航道与至少 1 格余油";
+    case "inquiry":
+      return done("audit") ? "" : "需要把原始记录和现场证据当面对上";
+    case "medical":
+      return done("shelter") && run.fuel > 0
+        ? ""
+        : "需要转运名单与至少 1 格余油";
+    default:
+      return "";
+  }
+}

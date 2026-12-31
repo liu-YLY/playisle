@@ -24,6 +24,7 @@ const screenshotGames = [
   "nonogram",
   "reversi",
   "sudoku",
+  "three-days-ashore",
 ];
 const variants = [
   "breakout/?mode=stages",

@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 module.exports = async function ({ p, click, text, snap, url, resume, save }) {
   await p.goto(url);
-  await click(".wall .apricot a");
+  await click('.wall a[href$="/play/sokoban/"]');
   await p.waitForSelector(".pad button");
   await snap("sokoban");
   await click('[aria-label="左"]');
