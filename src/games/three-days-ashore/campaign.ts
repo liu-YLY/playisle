@@ -1,4 +1,6 @@
 import {
+  isLead,
+  type Lead,
   type Outing,
   outingLock,
   outings,
@@ -26,6 +28,9 @@ export const stormMoves = {
   sound: { place: "北汊", label: "跟丁师傅举旗试航", fuel: 1 },
   shareLog: { place: "退水码头", label: "把潮册送上船，商定回声", fuel: 0 },
   shareFlag: { place: "旧灯塔", label: "把黄旗留在塔上，约定接力", fuel: 0 },
+  locker: { place: "岬角学校", label: "用九号牌打开体育室的柜子", fuel: 0 },
+  mooring: { place: "外侧航道", label: "沿第二个绳结潜查旧锚", fuel: 1 },
+  press: { place: "渡运站", label: "用蓝联拓出被压平的方框", fuel: 0 },
   standby: { place: "渡运站", label: "继续值守，等下一班雨情", fuel: 0 },
 } as const;
 export type StormMove = keyof typeof stormMoves;
@@ -50,6 +55,9 @@ export const councilMoves = {
   boatVoice: { place: "丁师傅", label: "请丁师傅说明海上回声" },
   repay: { place: "借油的船主", label: "补还油款（不占议事轮次）" },
   vote: { place: "议事桌", label: "请代表签署限载和暂停条件" },
+  nightShift: { place: "程栖", label: "请程栖交出夜班钥匙" },
+  apprentice: { place: "丁师傅", label: "请师徒分别画出下锚点" },
+  receipt: { place: "周姐", label: "让周姐当众拆开空船票袋" },
   listen: { place: "议事桌", label: "把这轮时间留给旁听席" },
 } as const;
 export type CouncilMove = keyof typeof councilMoves;
@@ -65,9 +73,64 @@ export const accords = {
   crossing: "开通北汊领航班",
   duet: "由守塔人和领航员共同发令",
   deferred: "暂缓签章，先保留现有互助安排",
+  respite: "为陪护者留一间轮休室",
+  tandem: "改由师徒分船复测，双签后移标",
+  returnPost: "把空船改成有回执的岛际邮班",
 } as const;
 export type Accord = keyof typeof accords;
 export type RecordId = Plan | Accord;
+
+export const cases = {
+  cot: {
+    sources: ["essential", "mutual", "deferred"],
+    visit: "shelter",
+    event: "locker",
+    voice: "nightShift",
+    ally: "doctor",
+    ending: "respite",
+    hint: "先查停航记录或给诊所送油，再拟定转运名单。暴雨时去学校。",
+  },
+  knot: {
+    sources: ["measured", "watch", "crossing", "duet"],
+    visit: "survey",
+    event: "mooring",
+    voice: "apprentice",
+    ally: "chart",
+    ending: "tandem",
+    hint: "先登塔或请船工指路，落潮时实测浮标。防汛时留一格油。",
+  },
+  carbon: {
+    sources: ["accountable", "beacon", "restitution"],
+    visit: "dispatch",
+    event: "press",
+    voice: "receipt",
+    ally: "openLedger",
+    ending: "returnPost",
+    hint: "调出停航记录，暴雨时先收齐两岸签收页，再回渡运站。",
+  },
+} as const satisfies Record<
+  Lead,
+  {
+    sources: Accord[];
+    visit: Outing;
+    event: StormMove;
+    voice: CouncilMove;
+    ally: CouncilMove;
+    ending: Accord;
+    hint: string;
+  }
+>;
+
+export function unlockedLeads(records: RecordId[]) {
+  return (Object.keys(cases) as Lead[]).filter((id) =>
+    cases[id].sources.some((source) => records.includes(source)),
+  );
+}
+
+export function investigation(save: Save) {
+  const lead = save.history[0];
+  return isLead(lead) ? cases[lead] : undefined;
+}
 
 export type Save = {
   history: Outing[];
@@ -120,6 +183,16 @@ function stormLock(run: Campaign, id: StormMove) {
   if (storm?.includes(id) && id !== "standby") return "本章已办";
   if (fuel(run) < stormMoves[id].fuel) return "应急油不足";
   switch (id) {
+    case "locker":
+    case "mooring":
+    case "press": {
+      const file = investigation(run.save);
+      if (file?.event !== id) return "缺少调查线索";
+      if (!history.includes(file.visit)) return file.hint;
+      return id === "press" && !storm?.includes("crosscheck")
+        ? "先收齐两岸签收页"
+        : "";
+    }
     case "signal":
       return plan === "relay" || history.includes("repair")
         ? ""
@@ -215,6 +288,12 @@ function councilLock(save: Save, id: CouncilMove) {
   const { council, history, plan, response, storm } = save;
   if (council?.includes(id) && id !== "listen") return "本章已办";
   switch (id) {
+    case "nightShift":
+      return storm?.includes("locker") ? "" : "先打开九号柜";
+    case "apprentice":
+      return storm?.includes("mooring") ? "" : "先潜查旧锚";
+    case "receipt":
+      return storm?.includes("press") ? "" : "先拓出蓝联";
     case "captains":
       return plan === "relay" ||
         response === "chain" ||
@@ -268,6 +347,7 @@ function councilLock(save: Save, id: CouncilMove) {
     case "vote":
       return council?.some(
         (move) =>
+          move === "receipt" ||
           move === "shoreVoice" ||
           move === "boatVoice" ||
           move === "captains" ||
@@ -285,6 +365,16 @@ function councilLock(save: Save, id: CouncilMove) {
 function accordLock(save: Save, id: Accord) {
   const spoke = (move: CouncilMove) => save.council?.includes(move);
   switch (id) {
+    case "respite":
+    case "tandem":
+    case "returnPost": {
+      const file = investigation(save);
+      if (!file || file.ending !== id) return "缺少调查线索";
+      if (id === "tandem" && owesOil(save)) return "先还清借油";
+      return spoke(file.voice) && spoke(file.ally) && spoke("vote")
+        ? ""
+        : "需要当事人、佐证和签字";
+    }
     case "watch":
       return save.storm?.includes("flats") &&
         spoke("shoreVoice") &&
@@ -341,15 +431,25 @@ type Choice = {
   reason?: string;
 };
 
-export function choices(run: Campaign): Choice[] {
+export function choices(run: Campaign, records: RecordId[] = []): Choice[] {
+  const file = investigation(run.save);
   const { save } = run;
   switch (phase(run)) {
     case "outings":
-      return (Object.keys(outings) as Outing[]).map((id) => ({
-        id,
-        ...outings[id],
-        reason: outingLock({ history: save.history, fuel: run.firstFuel }, id),
-      }));
+      return (Object.keys(outings) as Outing[])
+        .filter(
+          (id) =>
+            !isLead(id) ||
+            (!save.history.length && unlockedLeads(records).includes(id)),
+        )
+        .map((id) => ({
+          id,
+          ...outings[id],
+          reason: outingLock(
+            { history: save.history, fuel: run.firstFuel },
+            id,
+          ),
+        }));
     case "firstPlan":
       return (Object.keys(plans) as Plan[]).map((id) => ({
         id,
@@ -367,11 +467,17 @@ export function choices(run: Campaign): Choice[] {
         },
       ];
     case "storm":
-      return (Object.keys(stormMoves) as StormMove[]).map((id) => ({
-        id,
-        ...stormMoves[id],
-        reason: stormLock(run, id),
-      }));
+      return (Object.keys(stormMoves) as StormMove[])
+        .filter(
+          (id) =>
+            !Object.values(cases).some((item) => item.event === id) ||
+            file?.event === id,
+        )
+        .map((id) => ({
+          id,
+          ...stormMoves[id],
+          reason: stormLock(run, id),
+        }));
     case "response":
       return (Object.keys(responses) as Response[]).map((id) => ({
         id,
@@ -388,25 +494,41 @@ export function choices(run: Campaign): Choice[] {
         },
       ];
     case "council":
-      return (Object.keys(councilMoves) as CouncilMove[]).map((id) => ({
-        id,
-        ...councilMoves[id],
-        reason: councilLock(save, id),
-      }));
+      return (Object.keys(councilMoves) as CouncilMove[])
+        .filter(
+          (id) =>
+            !Object.values(cases).some((item) => item.voice === id) ||
+            file?.voice === id,
+        )
+        .map((id) => ({
+          id,
+          ...councilMoves[id],
+          reason: councilLock(save, id),
+        }));
     case "accord":
-      return (Object.keys(accords) as Accord[]).map((id) => ({
-        id,
-        label: accords[id],
-        place: "最后表决",
-        reason: accordLock(save, id),
-      }));
+      return (Object.keys(accords) as Accord[])
+        .filter(
+          (id) =>
+            !Object.values(cases).some((item) => item.ending === id) ||
+            file?.ending === id,
+        )
+        .map((id) => ({
+          id,
+          label: accords[id],
+          place: "最后表决",
+          reason: accordLock(save, id),
+        }));
     case "ending":
       return [];
   }
 }
 
-export function advance(run: Campaign, id: string): Campaign | null {
-  const option = choices(run).find((choice) => choice.id === id);
+export function advance(
+  run: Campaign,
+  id: string,
+  records: RecordId[] = [],
+): Campaign | null {
+  const option = choices(run, records).find((choice) => choice.id === id);
   if (!option || option.reason) return null;
   const { save } = run;
   switch (phase(run)) {

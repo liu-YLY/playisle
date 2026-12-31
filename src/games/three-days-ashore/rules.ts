@@ -7,7 +7,18 @@ export const watches = [
   "第三日 · 傍晚",
 ];
 
+export const investigations = {
+  cot: { place: "岬角诊所", label: "程栖 · 借来的第九张床", fuel: 0 },
+  knot: { place: "退水码头", label: "丁师傅 · 水下的第二个结", fuel: 0 },
+  carbon: { place: "渡运站", label: "周姐 · 没有抬头的蓝联", fuel: 0 },
+} as const;
+export type Lead = keyof typeof investigations;
+export function isLead(id: string): id is Lead {
+  return Object.hasOwn(investigations, id);
+}
+
 export const outings = {
+  ...investigations,
   dispatch: { place: "渡运站", label: "调出停航记录", fuel: 0 },
   clinic: { place: "岬角诊所", label: "给诊所送油", fuel: 2 },
   wharf: { place: "退水码头", label: "核对昨夜的卸货单", fuel: 0 },
@@ -40,6 +51,7 @@ export type Plan = keyof typeof plans;
 type Run = { history: Outing[]; fuel: number };
 
 export function outingLock(run: Run, id: Outing): string {
+  if (isLead(id) && run.history.length) return "只能在第一天上午接手调查";
   const done = (outing: Outing) => run.history.includes(outing);
   if (done(id) && id !== "wait") return "本次停航期间已经办过";
   if (run.fuel < outings[id].fuel) return "余油不足";

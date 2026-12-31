@@ -4,6 +4,7 @@ import {
   type Campaign,
   choices,
   fromArchive,
+  investigation,
   opening,
   phase,
   type Save,
@@ -26,6 +27,7 @@ export function emptyLibrary(): Library {
 export function timeline(save: Save, ending?: Accord) {
   const archived = !save.history.length && save.plan;
   let run = archived ? fromArchive(archived) : opening([])!;
+  const sources = investigation(save)?.sources ?? [];
   const steps: string[] = [...save.history];
   if (!archived && save.plan) steps.push(save.plan);
   if (!archived && save.storm) steps.push("startStorm");
@@ -37,9 +39,11 @@ export function timeline(save: Save, ending?: Accord) {
   for (const step of steps) {
     const before = run;
     const stage = phase(before);
-    run = advance(before, step)!;
+    run = advance(before, step, [...sources])!;
     if (stage === "firstClose" || stage === "secondClose") continue;
-    const choice = choices(before).find((item) => item.id === step)!;
+    const choice = choices(before, [...sources]).find(
+      (item) => item.id === step,
+    )!;
     stops.push({
       chapter: before.save.council ? 3 : before.save.storm ? 2 : 1,
       label: choice.label,
