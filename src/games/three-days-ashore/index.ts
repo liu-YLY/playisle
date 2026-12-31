@@ -21,6 +21,7 @@ import {
   roundsUsed,
   startLetter,
   startWeave,
+  startYear,
   stormMoves,
   stormTurns,
   unlockedLeads,
@@ -42,15 +43,18 @@ import {
   stormOpening,
 } from "./later";
 import {
+  correspondence,
   dossier,
   evidenceBoard,
   gallery,
   library,
   locationLabel,
   reply,
+  roster,
   routeList,
   slotList,
   storeLibrary,
+  yearEntry,
 } from "./archive";
 import {
   collected,
@@ -58,6 +62,7 @@ import {
   type Library,
   rememberProofs,
   timeline,
+  yearMemory,
 } from "./checkpoints";
 import { letterEntry, letterScene, memoryNotes } from "./finale";
 import { atlas, contacts, hornNote, possessions } from "./island";
@@ -77,6 +82,7 @@ import {
   reconstruction,
   weaveScene,
 } from "./weave";
+import { afterScene, districts, yearLog } from "./after";
 import "./style.css";
 
 const id = "three-days-ashore";
@@ -88,7 +94,7 @@ let pendingRun: Campaign | undefined;
 const ui = page(
   id,
   "",
-  "第一章每次行动推进一个值班时段。第二章有三次防汛行动，防汛开始时补给一格油。第三章有三轮议事，补还油款不占轮次。达成全剧结局后，在开局或结局页展开二周目调查。图鉴会保留取到的证物，两件可互证，集齐三件后可在开局或结局页合查。读完两种夜渡结局后的回信，可进入隐藏终章。新开启终章会带入最新证物和关系，旧路线保留当时的线索。收齐五个终章结局，展开最后一页，两两比对材料并判断第十三响。前面签下的安排、认识的人和欠下的承诺会影响后续选择。海图可查看地点和回访路线，人物与行囊可直接发起行动。查看不花时间，执行会推进当前轮次。离开后从大厅继续。",
+  "第一章每次行动推进一个值班时段。第二章有三次防汛行动，防汛开始时补给一格油。第三章有三轮议事，补还油款不占轮次。达成全剧结局后，在开局或结局页展开二周目调查。图鉴会保留取到的证物，两件可互证，集齐三件后可在开局或结局页合查。读完两种夜渡结局后的回信，可进入隐藏终章。新开启终章会带入最新证物和关系，旧路线保留当时的线索。收齐五个终章结局，展开最后一页，两两比对材料并判断第十三响。「等两扇窗都亮」之后，可从图鉴开启后日谈。改建两处、派驻一支班组，再决定冬船去向。前面签下的安排、认识的人和欠下的承诺会影响后续选择。海图可查看地点和回访路线，人物与行囊可直接发起行动。查看不花时间，执行会推进当前轮次。离开后从大厅继续。",
   () => {
     run = pendingRun ?? opening([])!;
     pendingRun = undefined;
@@ -192,7 +198,8 @@ function switchRoute(next: Campaign, label: string) {
 
 function archiveAction(target: HTMLButtonElement) {
   const data = target.dataset;
-  if (data.weave !== undefined) openWeave();
+  if (data.year !== undefined) openYear();
+  else if (data.weave !== undefined) openWeave();
   else if (data.letter !== undefined) openLetter();
   else if (data.archive) showArchive(data.archive);
   else if (data.route) showArchive("rewind", data.route as Accord);
@@ -256,11 +263,50 @@ function guideAction(choice: ReturnType<typeof choices>[number]) {
 function showGuide(view: string, selected?: string) {
   const hint =
     scene(run).current +
-    (run.save.weave || run.save.finale || run.save.council
+    (run.save.year || run.save.weave || run.save.finale || run.save.council
       ? ""
       : " · 油 " + fuel(run) + " 格");
   let body: string;
-  if (run.save.weave) {
+  if (run.save.year) {
+    const year = run.save.year;
+    if (view === "map")
+      body =
+        districts(year)
+          .map(
+            (site) =>
+              `<section class="guide-item"><h3>${site.place} · ${site.person}</h3><p>${site.status}</p>${choices(
+                run,
+              )
+                .filter((item) =>
+                  [
+                    site.id,
+                    "staff-" + site.id,
+                    "lamp-" + site.id,
+                    site.ending,
+                  ].includes(item.id),
+                )
+                .map(guideAction)
+                .join("")}</section>`,
+          )
+          .join("") +
+        choices(run)
+          .filter((item) =>
+            ["chainLights", "reserveBoat", "islandLoop"].includes(item.id),
+          )
+          .map(guideAction)
+          .join("");
+    else if (view === "people")
+      body = `<section class="route-section">${roster(year)}</section>`;
+    else
+      body =
+        `<section class="guide-item"><h3>港务拨给的物资</h3><p>木料余 ${Math.max(0, 2 - year.steps.length)} 船 · 新班组${year.steps.length >= 3 ? "已派驻" : "待派驻"} · 冬灯${year.steps.length >= 4 ? "已交接" : "待分配"}</p></section>` +
+        yearLog(year)
+          .map(
+            (note) =>
+              `<section class="guide-item"><h3>${note.title}</h3><p>${note.text}</p></section>`,
+          )
+          .join("");
+  } else if (run.save.weave) {
     if (view === "map")
       body =
         journal(run)
@@ -373,6 +419,8 @@ function scene(run: Campaign) {
   const stormMove = storm?.at(-1);
   const councilMove = council?.at(-1);
   switch (phase(run)) {
+    case "year":
+      return afterScene(save.year!);
     case "weave":
       return weaveScene(save.weave!);
     case "finale":
@@ -430,11 +478,13 @@ function scene(run: Campaign) {
       };
     case "ending":
       return {
-        current: save.weave
-          ? "最终隐藏结局"
-          : save.finale
-            ? "隐藏终章 · 尾声"
-            : "全剧结束",
+        current: save.year
+          ? "后日谈 · 岁末"
+          : save.weave
+            ? "最终隐藏结局"
+            : save.finale
+              ? "隐藏终章 · 尾声"
+              : "全剧结束",
         ...finalScenes[accord!],
         note: finalAfterword(save),
       };
@@ -442,6 +492,7 @@ function scene(run: Campaign) {
 }
 
 function journal({ save }: Campaign) {
+  if (save.year) return yearLog(save.year);
   if (save.weave) return reconstruction(save.weave);
   if (save.finale) {
     const { memory, steps } = save.finale;
@@ -696,7 +747,7 @@ function render(focus = false) {
   const detailsOpen =
     reference.querySelector<HTMLDetailsElement>(".story-log")?.open;
   const balance =
-    save.weave || save.finale || save.council
+    save.year || save.weave || save.finale || save.council
       ? ""
       : `<span>${save.storm ? "应急油" : "余油"} <strong>${fuel(run)}</strong> 格</span>`;
   ui.board.innerHTML = `
@@ -706,6 +757,8 @@ function render(focus = false) {
       <p class="story-text">${content.text}</p>
       ${content.note ? `<p class="story-transition">${content.note}</p>` : ""}
     </div>
+    ${save.year ? (accord ? correspondence(save.year, accord) : `<details class="route-section roster"><summary>复航名册 · ${districts(save.year).filter((site) => site.ready).length} 处有人值守</summary>${roster(save.year)}</details>`) : ""}
+    ${!hasProgress(save) || accord ? yearEntry(records) : ""}
     ${!hasProgress(save) || (accord && !save.weave) ? dossier(records) : ""}
     ${save.weave && !accord ? '<p role="status" class="weave-feedback"></p>' : ""}
     ${save.weave && notes.length ? `<details class="route-section findings"><summary>${accord ? "重读当夜经过" : "已核实的证词"} · ${notes.length} / 4</summary>${notes.map((note) => `<h3>${note.title}</h3><p>${note.text}</p>`).join("")}</details>` : ""}
@@ -749,6 +802,12 @@ function record(ending: RecordId) {
   if (!records.includes(ending)) write(recordKey, [...records, ending]);
 }
 
+function openYear() {
+  const legacy = yearMemory(read<RecordId[]>(recordKey, []), library());
+  if (legacy)
+    switchRoute(startYear(legacy), "带上最新的故人和旧约，开始复航第一年");
+}
+
 function openWeave() {
   if (completeSet(read<RecordId[]>(recordKey, [])))
     switchRoute(startWeave(), "摊开五份终章材料");
@@ -760,6 +819,7 @@ function openLetter() {
 
 function decide(event: MouseEvent) {
   if (ui.blocked()) return;
+  if ((event.target as Element).closest("[data-year]")) return openYear();
   if ((event.target as Element).closest("[data-weave]")) return openWeave();
   if ((event.target as Element).closest("[data-letter]")) return openLetter();
   const link = (event.target as Element).closest<HTMLButtonElement>(
