@@ -15,12 +15,14 @@ export function validDateSeed(seed: number) {
   );
   return dailySeed(date.toISOString().slice(0, 10)) === seed;
 }
-export const dailyGames = allGames
+export const dailyCompletionSlots = allGames
   .filter((game) => game.daily !== undefined)
-  .map(({ id }) => id);
+  .flatMap(({ id, dailyModes = ["daily"] }) =>
+    dailyModes.map((mode) => ({ id, mode })),
+  );
 type Completion = { seed: number; seconds: number; assisted: boolean };
-export function completion(id: Game, seed: number) {
-  const last = read<Completion | null>(key(id, "completion", "daily"), null);
+export function completion(id: Game, seed: number, mode = "daily") {
+  const last = read<Completion | null>(key(id, "completion", mode), null);
   return last?.seed === seed ? last : null;
 }
 export function completeDaily(
@@ -28,15 +30,16 @@ export function completeDaily(
   seed: number,
   seconds: number,
   assisted = false,
+  mode = "daily",
 ) {
   if (seed !== dailySeed(dateKey(new Date()))) return;
-  const old = completion(id, seed);
+  const old = completion(id, seed, mode);
   if (
     !old ||
     (old.assisted && !assisted) ||
     (old.assisted === assisted && seconds < old.seconds)
   )
-    write(key(id, "completion", "daily"), { seed, seconds, assisted });
+    write(key(id, "completion", mode), { seed, seconds, assisted });
 }
 export function refreshAtMidnight() {
   const now = new Date();

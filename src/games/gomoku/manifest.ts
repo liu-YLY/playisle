@@ -1,5 +1,8 @@
 import type { GameManifest } from "../../platform/game-manifest.ts";
 
+export const dailyModes = ["daily", "daily-hard"] as const;
+export type DailyMode = (typeof dailyModes)[number];
+
 export const manifest = {
   order: 90,
   id: "gomoku",
@@ -9,6 +12,7 @@ export const manifest = {
   color: "peach",
   metric: "wins",
   daily: "bonus",
+  dailyModes,
   bonusLabel: "五子棋关卡",
   modeLabel: "陪练段级",
   modes: {

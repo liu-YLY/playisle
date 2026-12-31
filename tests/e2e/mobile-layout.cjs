@@ -30,6 +30,7 @@ const variants = [
   "breakout/?mode=stages&train=1",
   "flight/?train=1",
   "gomoku/?mode=daily",
+  "gomoku/?mode=daily-hard",
   "gomoku/?mode=local",
   "linkup/?mode=medium",
   "linkup/?mode=daily",

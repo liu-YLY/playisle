@@ -1,7 +1,15 @@
+import { hardPuzzles } from "./hard-puzzles.ts";
+import type { DailyMode } from "./manifest.ts";
 import { side } from "./rules.ts";
 
+export type DailyPuzzle = {
+  moves: number[];
+  solution: number[];
+  defense?: true;
+};
+
 // Original positions. Each solution alternates attacks and blocks.
-const puzzles = [
+const normalPuzzles: DailyPuzzle[] = [
   {
     moves: [
       96, 114, 188, 110, 173, 170, 172, 138, 154, 140, 125, 142, 130, 146, 141,
@@ -112,12 +120,13 @@ const puzzles = [
   },
 ];
 
-export function dailyPuzzle(date: string) {
+export function dailyPuzzle(date: string, mode: DailyMode = "daily") {
+  const puzzles = mode === "daily-hard" ? hardPuzzles : normalPuzzles;
   const day = Date.parse(date) / 86400000;
   const cycle = puzzles.length * 8;
   const index = ((day % cycle) + cycle) % cycle;
   const variant = Math.floor(index / puzzles.length);
-  const { moves, solution } = puzzles[index % puzzles.length];
+  const puzzle = puzzles[index % puzzles.length];
 
   function transform(at: number) {
     let x = at % side;
@@ -127,5 +136,9 @@ export function dailyPuzzle(date: string) {
     if (variant & 4) y = side - 1 - y;
     return y * side + x;
   }
-  return { moves: moves.map(transform), solution: solution.map(transform) };
+  return {
+    ...puzzle,
+    moves: puzzle.moves.map(transform),
+    solution: puzzle.solution.map(transform),
+  };
 }

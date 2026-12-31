@@ -102,6 +102,12 @@
 .gomoku .gameActions {
   margin: 19px auto 0;
 }
+.gomoku .dailyModes {
+  margin: 0;
+}
+.gomoku .dailyModes [aria-current="page"] {
+  background: var(--yellow);
+}
 .gameActions button:disabled {
   opacity: 0.5;
 }

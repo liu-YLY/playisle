@@ -87,16 +87,21 @@ test("count only active segments and assign time to local calendar days", () => 
   assert.equal(totals(s), 3500);
 });
 
-test("Gomoku daily completion is backed up separately from formal games", () => {
-  const key = "gomoku:daily:completion";
-  const result = { seed: 20270201, seconds: 5, assisted: true };
+test("Gomoku daily difficulty records are separate in the same backup", () => {
+  const normal = "gomoku:daily:completion";
+  const hard = "gomoku:daily-hard:completion";
+  const normalResult = { seed: 20270201, seconds: 5, assisted: true };
+  const hardResult = { seed: 20270201, seconds: 31, assisted: false };
   const storage = store({
     ...legacy,
-    ["arcade:v1:" + key]: JSON.stringify(result),
+    ["arcade:v1:" + normal]: JSON.stringify(normalResult),
+    ["arcade:v1:" + hard]: JSON.stringify(hardResult),
   });
   const exported = snapshot(storage);
-  assert.deepEqual(parseBackup(JSON.stringify(exported)).data[key], result);
-  exported.data[key].seed = 20270230;
+  const data = parseBackup(JSON.stringify(exported)).data;
+  assert.deepEqual(data[normal], normalResult);
+  assert.deepEqual(data[hard], hardResult);
+  exported.data[hard].seed = 20270230;
   assert.throws(() => parseBackup(JSON.stringify(exported)), /损坏/);
 });
 
