@@ -1,3 +1,7 @@
+import {
+  atlas,
+  possessions,
+} from "../../src/games/three-days-ashore/island.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -266,6 +270,126 @@ test("Council repayment preserves all three hearing turns across a save", () => 
     replayCampaign({
       ...ready.save,
       council: ["captains", "caretaker", "vote", "listen"],
+    }),
+    null,
+  );
+});
+
+test("The same cargo clue leads to mutually exclusive witnesses and two agreements", () => {
+  const clue = play(opening([]), "wharf", "parcel", "dispatch");
+  const privateRun = play(clue, "promise");
+  assert.equal(advance(privateRun, "report"), null);
+  const sealed = play(clue, "report");
+  assert.equal(advance(sealed, "promise"), null);
+  const cases = [
+    [
+      privateRun,
+      ["tower", "repair", "hold"],
+      "radio",
+      "keeper",
+      "clerk",
+      ["captains", "vote", "beacon"],
+    ],
+    [
+      sealed,
+      ["audit", "wait", "inquiry"],
+      "crosscheck",
+      "clerk",
+      "keeper",
+      ["openLedger", "caretaker", "restitution"],
+    ],
+  ];
+  for (const [start, rest, first, witness, other, last] of cases) {
+    const next = play(start, ...rest, "startStorm");
+    assert.equal(advance(next, "ferry"), null);
+    const located = play(next, first, first === "radio" ? "signal" : "trace");
+    const storm = play(replayCampaign(located.save), "ferry");
+    assert.equal(fuel(storm), fuel(located) - 1);
+    const council = play(storm, "refuge", "startCouncil");
+    assert.equal(advance(council, other), null);
+    const heard = play(council, witness);
+    assert.equal(play(replayCampaign(heard.save), ...last).accord, last.at(-1));
+    const missed = play(
+      located,
+      "standby",
+      "refuge",
+      "startCouncil",
+      witness,
+      ...last.slice(0, 2),
+    );
+    assert.equal(advance(missed, last.at(-1)), null);
+  }
+});
+
+test("One reed opens one site. Trading the field evidence changes the second witness and ending", () => {
+  const base = play(opening([]), "wharf", "pilot", "tower", "bellhouse");
+  assert.ok(possessions(base.save).some(([name]) => name === "铜簧"));
+  for (const [give, other, site, probe, trade, witness, partner, ending] of [
+    [
+      "landHorn",
+      "bowHorn",
+      "听潮滩",
+      "flats",
+      "shareLog",
+      "shoreVoice",
+      "boatVoice",
+      "watch",
+    ],
+    [
+      "bowHorn",
+      "landHorn",
+      "北汊",
+      "sound",
+      "shareFlag",
+      "boatVoice",
+      "shoreVoice",
+      "crossing",
+    ],
+  ]) {
+    const gifted = play(base, give);
+    assert.equal(advance(gifted, other), null);
+    assert.ok(atlas(gifted).some((loc) => loc.place === site));
+    const storm = play(gifted, "wait", "hold", "startStorm");
+    assert.equal(advance(storm, trade), null);
+    const tested = play(storm, probe);
+    assert.equal(fuel(storm) - fuel(tested), probe === "sound" ? 1 : 0);
+    const alone = play(tested, "standby", "standby", "refuge", "startCouncil");
+    assert.equal(advance(alone, partner), null);
+    assert.equal(play(alone, witness, "vote", "listen", ending).accord, ending);
+    const reunited = play(tested, trade);
+    assert.equal(advance(reunited, trade), null);
+    const saved = replayCampaign(reunited.save);
+    assert.deepEqual(saved, reunited);
+    const both = play(
+      saved,
+      "standby",
+      "refuge",
+      "startCouncil",
+      partner,
+      witness,
+      "vote",
+    );
+    assert.equal(play(both, "duet").accord, "duet");
+  }
+});
+
+test("A forged transfer or free sailing cannot be replayed", () => {
+  const history = [
+    "wharf",
+    "pilot",
+    "bellhouse",
+    "bowHorn",
+    "clinic",
+    "shelter",
+  ];
+  const storm = play(opening(history), "medical", "startStorm", "lift");
+  assert.equal(fuel(storm), 0);
+  assert.equal(advance(storm, "sound"), null);
+  assert.equal(replayCampaign({ ...storm.save, storm: ["shareFlag"] }), null);
+  assert.equal(
+    replayCampaign({
+      ...storm.save,
+      history: [...history.slice(0, 4), "landHorn", "tower"],
     }),
     null,
   );

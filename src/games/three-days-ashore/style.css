@@ -142,3 +142,141 @@
     font-size: 14px;
   }
 }
+
+.cargo-note {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--story-soft);
+  background: var(--story-choice);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.cargo-note strong {
+  margin-right: 6px;
+}
+.three-days-ashore #board[hidden] {
+  display: none;
+}
+.three-days-ashore .intro {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.guide-tabs {
+  display: flex;
+  gap: 4px;
+}
+.guide-tabs button,
+.guide-head button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 5px 9px;
+  font-size: 14px;
+  box-shadow: none;
+}
+.guide-tabs button[aria-expanded="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.guide {
+  background: var(--story-paper);
+  color: var(--story-ink);
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+}
+.guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--story-soft);
+  margin-bottom: 10px;
+}
+.guide-head button {
+  flex-shrink: 0;
+  color: var(--fg);
+}
+.guide-item {
+  padding: 12px 0;
+  border-top: 1px solid var(--story-rule);
+  line-height: 1.6;
+  font-size: 15px;
+}
+.guide-item h3 {
+  margin: 0 0 4px;
+}
+.guide-item button {
+  margin-top: 8px;
+  width: 100%;
+}
+.guide-lock {
+  margin-top: 8px;
+  color: var(--story-soft);
+  font-size: 13px;
+}
+.island-chart {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  position: relative;
+  padding: 22px 4px 8px;
+  margin-bottom: 10px;
+  background:
+    radial-gradient(
+      ellipse 36% 57% at 30% 46%,
+      #c8dfb8 0 94%,
+      #efe4be 95% 99%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 14% 22% at 84% 75%,
+      #cedfb7 0 94%,
+      #efe4be 95% 99%,
+      transparent 100%
+    ),
+    repeating-radial-gradient(
+      ellipse at 100% 0,
+      #bce1ea 0 15px,
+      #ccebf0 16px 17px
+    );
+  border-radius: 12px;
+}
+.island-chart button {
+  padding: 6px 1px;
+  min-height: 52px;
+  box-shadow: none;
+  border: 1px solid var(--story-rule);
+  background: var(--story-paper);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.island-chart button[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.island-chart small {
+  display: block;
+  font-weight: 500;
+  font-size: 11px;
+}
+@media (max-height: 600px) {
+  .guide-tabs button {
+    min-height: 36px;
+  }
+}
+.island-chart > span {
+  position: absolute;
+  top: 3px;
+  right: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #174b57;
+}
+.island-chart button {
+  box-shadow: 1px 2px 0 #18363744;
+}
+.guide-tabs {
+  flex-shrink: 0;
+}

@@ -72,4 +72,41 @@ module.exports = async ({ p, click, text, url }) => {
     ),
     3,
   );
+
+  await p.goto(url + "play/three-days-ashore/");
+  await click('[data-guide="map"]');
+  assert.equal(await p.locator('[data-site="北岬钟房"]').count(), 0);
+  await click('[data-site="旧灯塔"]');
+  assert.equal(await save(), null);
+  await click('[data-use="tower"]');
+  await click('[data-guide="map"]');
+  await click('[data-site="北岬钟房"]');
+  await click('[data-use="bellhouse"]');
+  await click('[data-guide="bag"]');
+  await click('[data-use="landHorn"]');
+  await fromLobby();
+  await click('[data-guide="bag"]');
+  assert.match(await text(".guide"), /已铆在旧灯塔/);
+  await click("[data-back]");
+  for (const step of ["wait", "wait", "wait", "hold", "startStorm", "flats"])
+    await act(step);
+  await click('[data-guide="people"]');
+  await click('[data-use="shareLog"]');
+  await p.reload();
+  await resume();
+  await click('[data-guide="people"]');
+  assert.match(await text(".guide"), /愿意和沈姨同班/);
+  await click("[data-back]");
+  for (const step of [
+    "standby",
+    "refuge",
+    "startCouncil",
+    "boatVoice",
+    "shoreVoice",
+    "vote",
+    "duet",
+  ])
+    await act(step);
+  assert.equal(await title(), "一长一短，两人同班");
+  assert.deepEqual(await records(), ["relay", "mutual", "hold", "duet"]);
 };

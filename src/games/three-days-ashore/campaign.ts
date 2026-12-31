@@ -19,6 +19,13 @@ export const stormMoves = {
   shelterCheck: { place: "岬角学校", label: "请程栖清点接待条件", fuel: 0 },
   crosscheck: { place: "渡运站", label: "收齐两岸的交接记录", fuel: 0 },
   settleOil: { place: "退水码头", label: "归还上次借来的应急油", fuel: 1 },
+  radio: { place: "盐埠红门", label: "用铜钥匙开启电台", fuel: 0 },
+  trace: { place: "封存货栈", label: "核对乙七的六份船资", fuel: 0 },
+  ferry: { place: "盐埠石阶", label: "让小艇折返接六名修网人", fuel: 1 },
+  flats: { place: "听潮滩", label: "和沈姨逐户试响，填写潮册", fuel: 0 },
+  sound: { place: "北汊", label: "跟丁师傅举旗试航", fuel: 1 },
+  shareLog: { place: "退水码头", label: "把潮册送上船，商定回声", fuel: 0 },
+  shareFlag: { place: "旧灯塔", label: "把黄旗留在塔上，约定接力", fuel: 0 },
   standby: { place: "渡运站", label: "继续值守，等下一班雨情", fuel: 0 },
 } as const;
 export type StormMove = keyof typeof stormMoves;
@@ -37,6 +44,10 @@ export const councilMoves = {
   doctor: { place: "许医师", label: "请医师核对转运顺序" },
   openLedger: { place: "渡运站", label: "公开两岸签收记录" },
   caretaker: { place: "程栖", label: "请学校交代实际接待人数" },
+  keeper: { place: "修船棚", label: "请阿禾隔帘作证，隐去姓名" },
+  clerk: { place: "封存货栈", label: "请收费员交出撤站后的账页" },
+  shoreVoice: { place: "沈姨", label: "请沈姨说明岸上预警" },
+  boatVoice: { place: "丁师傅", label: "请丁师傅说明海上回声" },
   repay: { place: "借油的船主", label: "补还油款（不占议事轮次）" },
   vote: { place: "议事桌", label: "请代表签署限载和暂停条件" },
   listen: { place: "议事桌", label: "把这轮时间留给旁听席" },
@@ -48,6 +59,11 @@ export const accords = {
   measured: "建立有试航记录的有限复航制度",
   accountable: "公开停航记录，恢复联合复核",
   essential: "保留常备医疗航班和岸上床位",
+  beacon: "给盐埠设常驻呼号，守住证人的秘密",
+  restitution: "退还违规船资，把盐埠列回班表",
+  watch: "把听潮滩预警写进轮值表",
+  crossing: "开通北汊领航班",
+  duet: "由守塔人和领航员共同发令",
   deferred: "暂缓签章，先保留现有互助安排",
 } as const;
 export type Accord = keyof typeof accords;
@@ -144,6 +160,29 @@ function stormLock(run: Campaign, id: StormMove) {
         storm?.includes("oldRoad")
         ? ""
         : "需要调查通知，或到学校拿齐两边的签收页";
+    case "radio":
+      if (!history.includes("promise")) return "需要阿禾交给你的铜钥匙";
+      return storm?.includes("oldRoad") ||
+        history.includes("repair") ||
+        plan === "inquiry" ||
+        plan === "hold"
+        ? ""
+        : "先从旧堤靠近红门，或凭灯塔定位";
+    case "trace":
+      if (!history.includes("report")) return "需要首章公开的乙七封条";
+      return storm?.includes("crosscheck") ? "" : "先收齐两岸签收页";
+    case "ferry":
+      return storm?.some((move) => move === "radio" || move === "trace")
+        ? ""
+        : "先从电台或船资记录确认六人的位置";
+    case "flats":
+      return history.includes("landHorn") ? "" : "沈姨需要铜簧装好岸上雾号";
+    case "sound":
+      return history.includes("bowHorn") ? "" : "丁师傅需要铜簧装好船头雾号";
+    case "shareLog":
+      return storm?.includes("flats") ? "" : "先在听潮滩记下实测时刻";
+    case "shareFlag":
+      return storm?.includes("sound") ? "" : "先在北汊验证旗语";
     case "settleOil":
       return history.includes("reserve") ? "" : "本次没有要归还的旧借油";
     default:
@@ -164,7 +203,7 @@ function responseLock(save: Save, id: Response) {
   }
 }
 
-function owesOil(save: Save) {
+export function owesOil(save: Save) {
   return (
     save.history.includes("reserve") &&
     !save.storm?.includes("settleOil") &&
@@ -180,6 +219,7 @@ function councilLock(save: Save, id: CouncilMove) {
       return plan === "relay" ||
         response === "chain" ||
         history.includes("shore") ||
+        storm?.includes("ferry") ||
         storm?.includes("signal")
         ? ""
         : "需要已经建立联系的接应船";
@@ -211,11 +251,25 @@ function councilLock(save: Save, id: CouncilMove) {
         storm?.includes("shelterCheck")
         ? ""
         : "需要走过接待点，或者第二章采用就地安置";
+    case "keeper":
+      return storm?.includes("radio") ? "" : "需保守秘密并接通盐埠电台";
+    case "clerk":
+      return storm?.includes("trace") ? "" : "需追查乙七的收款记录";
+    case "shoreVoice":
+      return storm?.includes("flats") || storm?.includes("shareFlag")
+        ? ""
+        : "需要沈姨亲历滩头试响，或收到船方的黄旗";
+    case "boatVoice":
+      return storm?.includes("sound") || storm?.includes("shareLog")
+        ? ""
+        : "需要丁师傅亲自试航，或收到岸上的潮册";
     case "repay":
       return owesOil(save) ? "" : "眼下没有未偿的借油";
     case "vote":
       return council?.some(
         (move) =>
+          move === "shoreVoice" ||
+          move === "boatVoice" ||
           move === "captains" ||
           move === "chart" ||
           move === "doctor" ||
@@ -231,6 +285,34 @@ function councilLock(save: Save, id: CouncilMove) {
 function accordLock(save: Save, id: Accord) {
   const spoke = (move: CouncilMove) => save.council?.includes(move);
   switch (id) {
+    case "watch":
+      return save.storm?.includes("flats") &&
+        spoke("shoreVoice") &&
+        spoke("vote")
+        ? ""
+        : "需要滩头试响、沈姨的证词和执行签字";
+    case "crossing":
+      if (owesOil(save)) return "先还清借油，船主才肯轮值";
+      return save.storm?.includes("sound") &&
+        spoke("boatVoice") &&
+        spoke("vote")
+        ? ""
+        : "需要北汊试航、丁师傅的证词和执行签字";
+    case "duet":
+      if (owesOil(save)) return "先还清借油，船主才肯轮值";
+      return spoke("shoreVoice") && spoke("boatVoice") && spoke("vote")
+        ? ""
+        : "转交潮册或黄旗，请双方到场并签字";
+    case "beacon":
+      if (!save.storm?.includes("ferry")) return "还缺接回六人的航行记录";
+      return spoke("keeper") && spoke("captains") && spoke("vote")
+        ? ""
+        : "需匿名证词、接应船代表和签字";
+    case "restitution":
+      if (!save.storm?.includes("ferry")) return "要先接回六位缴费人";
+      return spoke("clerk") && spoke("openLedger") && spoke("caretaker")
+        ? ""
+        : "需收费员账页、签收原件和接待人数";
     case "mutual":
       if (owesOil(save)) return "旧借据还没结清，船主拒绝再担保";
       return spoke("captains") && spoke("caretaker") && spoke("vote")
