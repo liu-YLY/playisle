@@ -12,6 +12,7 @@ $("main").insertAdjacentHTML(
   "beforeend",
   `<article><h1>关于小玩岛</h1><p>${version} · ${catalog.length} 款单机小游戏。进度和成绩保存在当前浏览器。清除网站数据前，请先到<a href="${root}stats/">我的战绩</a>导出备份。</p>
 <h2>玩法与算法参考</h2>
+<p>《末版之前》和《回声井》是原创中文冒险，玩法分别参考 <a href="https://github.com/inkle/the-intercept">The Intercept</a> 的对话选择和 <a href="https://github.com/the-infocom-files/zork1">Zork I</a> 的地点与物品互动。</p>
 <p>《三日停航》是小玩岛原创文字冒险。设计调研参考了 <a href="https://www.inklestudios.com/80days/">80 Days</a>、<a href="https://moralanxietystudio.com/presskit/roadwarden">Roadwarden</a> 和 <a href="https://store.steampowered.com/app/1578650/Citizen_Sleeper/">Citizen Sleeper</a>。</p>
 <p>缤纷三消参考 <a href="https://github.com/remarkablegames/match3/tree/a8db5eab23b1a99fe505ba3bc1b57aabfc65ce56">remarkablegames/match3</a> 的交换、消除去重、重力与有效步检测。<a href="https://github.com/remarkablegames/match3/blob/a8db5eab23b1a99fe505ba3bc1b57aabfc65ce56/LICENSE">MIT 声明</a></p>
 <p>建站灵感来自 <a href="https://budingu.com/play/trap-pony/">Trap Pony</a> 的围堵玩法。</p><p>围住小猫参考 <a href="https://github.com/ganlvtech/phaser-catch-the-cat/tree/75b67f97a405dd5b0fc8a48d8f647efb72f070a3">ganlvtech/phaser-catch-the-cat</a> 中的六邻格、出口距离与路线数。2048 参考 <a href="https://github.com/gabrielecirulli/2048/tree/478b6ec346e3787f589e4af751378d06ded4cbbc">gabrielecirulli/2048</a> 中的移动、合并与计分规则。本版重新编写游戏逻辑，使用小玩岛原创插画。</p>

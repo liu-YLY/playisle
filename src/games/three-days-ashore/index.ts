@@ -12,6 +12,7 @@ import {
   phase,
   type RecordId,
   replayCampaign,
+  roundsUsed,
   stormTurns,
 } from "./campaign";
 import {
@@ -40,7 +41,7 @@ let run = (saved && replayCampaign(saved)) ?? opening([])!;
 const ui = page(
   id,
   "",
-  "第一章每次行动推进一个值班时段。第二章有三次防汛行动，第三章有三轮议事。前面签下的安排、认识的人和欠下的承诺会影响后续选择。随时翻看值班簿，离开后从大厅继续。",
+  "第一章每次行动推进一个值班时段。第二章有三次防汛行动，防汛开始时补给一格油。第三章有三轮议事，补还油款不占轮次。前面签下的安排、认识的人和欠下的承诺会影响后续选择。随时翻看值班簿，离开后从大厅继续。",
   () => {
     run = opening([])!;
     render(true);
@@ -89,6 +90,11 @@ function scene(run: Campaign) {
       return {
         current: `第二章 · 防汛 ${storm!.length + 1} / ${stormTurns}`,
         ...(stormMove ? stormEntries[stormMove] : stormOpening(save)),
+        note: stormMove
+          ? ""
+          : history.length
+            ? "防汛补给已到，余油增加一格。"
+            : "沿用交班记录，领取两格应急油。",
       };
     case "response":
       return {
@@ -101,14 +107,14 @@ function scene(run: Campaign) {
       return { current: "第二章结束", ...stormClose(save) };
     case "council":
       return {
-        current: `第三章 · 议事 ${council!.length + 1} / ${councilTurns}`,
+        current: `第三章 · 议事 ${roundsUsed(council!) + 1} / ${councilTurns}`,
         ...(councilMove ? councilEntries[councilMove] : councilOpening(save)),
       };
     case "accord":
       return {
         current: "第三章 · 最后表决",
         title: "给下一次停航留下规则",
-        text: "到了封存表决材料的时刻。只签已经有人愿意执行的条款；还有争议的事项可以暂缓。",
+        text: "表决材料即将封存。只签有人愿意执行的条款，有争议的事项可以暂缓。",
         note: councilMove ? councilEntries[councilMove].text : "",
       };
     case "ending":
@@ -146,7 +152,7 @@ function archiveOptions(records: RecordId[]) {
   const firstPlans = records.filter(isPlan);
   return firstPlans.length
     ? `<details class="story-archive-start"><summary>沿用已记录的第一章交班</summary>
-      <p>直接从第二章开始，只沿用已归档的交班决定。旧记录里没有保存当时的六次行动、余油或未还借据。</p>
+      <p>直接从第二章开始，只沿用已归档的交班决定。从两格应急油起步，不继承六次行动、余油和借据。</p>
       <div class="story-actions">${firstPlans.map((plan) => button("archive-" + plan, "从第二章开始", endings[plan].title)).join("")}</div>
     </details>`
     : "";

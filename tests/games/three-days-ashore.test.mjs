@@ -9,6 +9,7 @@ import {
   advance,
   choices,
   fromArchive,
+  fuel,
   opening,
   replayCampaign,
 } from "../../src/games/three-days-ashore/campaign.ts";
@@ -213,4 +214,59 @@ test("Backups resume cross-chapter choices and reject forged or premature transi
   data[records] = ["medical"];
   assert.deepEqual(load(), data);
   assert.deepEqual(replayCampaign(data[runKey]).save.history, []);
+});
+
+test("A dispatched boat consumes fuel at handoff and the storm grant arrives once", () => {
+  const openingRun = opening(passageHistory);
+  const sent = play(openingRun, "passage");
+  assert.equal(fuel(sent), openingRun.firstFuel - 1);
+  const storm = play(sent, "startStorm");
+  assert.equal(fuel(storm), openingRun.firstFuel);
+  assert.equal(fuel(replayCampaign(storm.save)), fuel(storm));
+  assert.equal(fuel(fromArchive("medical")), 2);
+});
+
+test("Medical contact survives a different storm handoff", () => {
+  const history = ["dispatch", "shelter", "wait", "wait", "wait", "wait"];
+  const council = play(
+    opening(history),
+    "hold",
+    "startStorm",
+    "lift",
+    "standby",
+    "standby",
+    "refuge",
+    "startCouncil",
+  );
+  assert.ok(runOptions(council).includes("doctor"));
+  assert.equal(
+    play(council, "doctor", "caretaker", "vote", "essential").accord,
+    "essential",
+  );
+});
+
+test("Council repayment preserves all three hearing turns across a save", () => {
+  const history = ["wharf", "tower", "repair", "shore", "pilot", "reserve"];
+  const start = play(
+    opening(history),
+    "relay",
+    "startStorm",
+    "signal",
+    "shelterCheck",
+    "standby",
+    "chain",
+    "startCouncil",
+  );
+  const paid = play(start, "captains", "caretaker", "repay");
+  assert.ok(!runOptions(paid).includes("repay"));
+  const ready = play(replayCampaign(paid.save), "vote");
+  assert.deepEqual(replayCampaign(ready.save), ready);
+  assert.equal(play(ready, "mutual").accord, "mutual");
+  assert.equal(
+    replayCampaign({
+      ...ready.save,
+      council: ["captains", "caretaker", "vote", "listen"],
+    }),
+    null,
+  );
 });

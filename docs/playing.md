@@ -17,6 +17,8 @@
 | [四子棋](https://liu-yly.github.io/playisle/play/connect-four/) | 红先黄后，可与电脑或身边的朋友对弈。横、竖、斜任一方向连成四颗就赢。 | 点击一列或按数字键 1–7。 |
 | [彩虹泡泡](https://liu-yly.github.io/playisle/play/bubbles/) | 消除相连的同色泡泡，清空即胜。每六发下降一行。 | 拖动瞄准，松开发射。左右键调角度，空格发射。 |
 | [推箱子](https://liu-yly.github.io/playisle/play/sokoban/) | 把所有木箱推上星标。共 30 关，每次只能推一箱。 | 滑动、点箭头、方向键或 WASD 移动，Z 撤销。 |
+| [末版之前](https://liu-yly.github.io/playisle/play/last-edition/) | 在报纸封版前找出救济名单消失的原因。 | 保护线人或公开征证会改变证据来源。手记按时间倒序记录发现。 |
+| [回声井](https://liu-yly.github.io/playisle/play/echo-well/) | 准备工具、探索地下水城、选择水位和返程任务。 | 不同入口通向不同地点，留心物品用途和退水条件。 |
 | [三日停航](https://liu-yly.github.io/playisle/play/three-days-ashore/) | 三章文字冒险。先决定停航期间如何交班，再应对暴雨接驳，最后为群岛拟定复航公约。首章留下的人脉、证据和借据会改变后两章。 | 点选行动推进，值班簿保留线索与结局。章末点「继续」；退出后可从大厅回到章末或进行中的决定。只有旧结局记录时，可沿用已归档的交班决定从第二章开始。 |
 | [黑白棋](https://liu-yly.github.io/playisle/play/reversi/) | 夹住一条直线上的对方棋子并翻转，终局棋多者胜。 | 点可落点下棋，打开「局势」查看角点和行动力。 |
 | [五子棋](https://liu-yly.github.io/playisle/play/gomoku/) | 黑先白后，横竖斜连成至少五子。支持十二档人机和同屏双人。 | 点交叉点落子，可开启黑方禁手。 |
@@ -24,6 +26,10 @@
 | [海岛连连看](https://liu-yly.github.io/playisle/play/linkup/) | 连接相同图案，最多两次直角转弯，可从外围绕行。 | 点选两块消除，再点同一块取消。死局自动重排。 |
 | [数织](https://liu-yly.github.io/playisle/play/nonogram/) | 按行列数字涂出像素画，相邻色块至少隔一格。 | 选择填色、打叉或擦除后滑动，可整笔撤销，放大后用「移动」查看棋盘。 |
 | [数独](https://liu-yly.github.io/playisle/play/sudoku/) | 每行、每列、每个九宫格填入 1 到 9。七档练习和每日一题分别存档。 | 选格后点数字，可切换笔记、撤销或检查。 |
+
+### 三日停航的燃油与议事
+
+首章签发急件或医疗专班时消耗一格油。进入防汛时补给一格，直接从归档进入第二章则以两格应急油起步。借过油可以在防汛时还油，也可以在第三章表决前补还油款。补款不占三轮议事机会。请在最后一轮结束前结清借据，否则船方不会为接力公约担保。
 
 ### 经典游戏的其他玩法
 

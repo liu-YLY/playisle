@@ -26,6 +26,8 @@ Ganlv 在原项目中说明，围猫玩法和原版猫咪图片来自 [GameDesig
 
 ## 文字冒险
 
+《末版之前》参考 [The Intercept](https://github.com/inkle/the-intercept) 的对话选择，《回声井》参考 [Zork I](https://github.com/the-infocom-files/zork1) 的地点和物品互动。两款游戏的故事、人物、谜题、插画与代码均为小玩岛原创。
+
 《三日停航》的世界、文本、规则和插画由小玩岛原创。设计调研参考了 [80 Days](https://www.inklestudios.com/80days/) 的行程取舍、[Roadwarden](https://moralanxietystudio.com/presskit/roadwarden) 的探索与对话，以及 [Citizen Sleeper](https://store.steampowered.com/app/1578650/Citizen_Sleeper/) 的时间分配。
 
 ## 棋类搜索

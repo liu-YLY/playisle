@@ -34,10 +34,10 @@ export type Response = keyof typeof responses;
 export const councilMoves = {
   captains: { place: "周姐", label: "请接应船推一名代表" },
   chart: { place: "丁师傅", label: "请船工把实测海图挂到会上" },
-  doctor: { place: "许医师", label: "请医师拿出两次转运名单" },
+  doctor: { place: "许医师", label: "请医师核对转运顺序" },
   openLedger: { place: "渡运站", label: "公开两岸签收记录" },
   caretaker: { place: "程栖", label: "请学校交代实际接待人数" },
-  repay: { place: "借油的船主", label: "补还油款，先结清旧借据" },
+  repay: { place: "借油的船主", label: "补还油款（不占议事轮次）" },
   vote: { place: "议事桌", label: "请代表签署限载和暂停条件" },
   listen: { place: "议事桌", label: "把这轮时间留给旁听席" },
 } as const;
@@ -76,6 +76,10 @@ type Phase =
 export const stormTurns = 3;
 export const councilTurns = 3;
 
+export function roundsUsed(council: CouncilMove[]) {
+  return council.length - Number(council.includes("repay"));
+}
+
 export function phase({ save, accord }: Campaign): Phase {
   if (accord) return "ending";
   if (!save.plan)
@@ -84,13 +88,14 @@ export function phase({ save, accord }: Campaign): Phase {
   if (!save.response)
     return save.storm.length < stormTurns ? "storm" : "response";
   if (!save.council) return "secondClose";
-  return save.council.length < councilTurns ? "council" : "accord";
+  return roundsUsed(save.council) < councilTurns ? "council" : "accord";
 }
 
 export function fuel({ save, firstFuel }: Campaign) {
-  if (!save.storm) return firstFuel;
   const departure = save.plan === "passage" || save.plan === "medical";
-  const stock = save.history.length ? firstFuel + 1 - Number(departure) : 2;
+  const remaining = firstFuel - Number(departure);
+  if (!save.storm) return remaining;
+  const stock = save.history.length ? remaining + 1 : 2;
   return save.storm.reduce((left, move) => left - stormMoves[move].fuel, stock);
 }
 
@@ -108,7 +113,7 @@ function stormLock(run: Campaign, id: StormMove) {
         (history.includes("survey") && history.includes("pilot")) ||
         storm?.includes("pilotMeet")
         ? ""
-        : "需要有实测记录的航线和愿意带航的船工";
+        : "先请丁师傅补画航线，或凭首章实测记录和船工的潮图带航";
     case "lift":
       return plan === "medical" ||
         history.includes("shelter") ||
@@ -183,14 +188,16 @@ function councilLock(save: Save, id: CouncilMove) {
         history.includes("survey") ||
         storm?.includes("channel")
         ? ""
-        : "需要上一章确实测过的航道";
+        : "需要首章实测记录或防汛时的带航记录";
     case "doctor":
       return plan === "medical" ||
         response === "ward" ||
         history.includes("clinic") ||
+        history.includes("shelter") ||
+        storm?.includes("lift") ||
         storm?.includes("triage")
         ? ""
-        : "需要诊所实际参与过交班或转运";
+        : "先联系诊所、核对名单或完成转运";
     case "openLedger":
       return plan === "inquiry" ||
         history.includes("audit") ||
@@ -266,6 +273,7 @@ export function choices(run: Campaign): Choice[] {
         id,
         label: plans[id],
         place: "签发安排",
+        fuel: id === "medical" || id === "passage" ? 1 : 0,
         reason: planLock({ history: save.history, fuel: run.firstFuel }, id),
       }));
     case "firstClose":
@@ -393,7 +401,10 @@ export function replayCampaign(
     if (!run) return null;
   }
   if (value.council !== undefined) {
-    if (!Array.isArray(value.council) || value.council.length > councilTurns)
+    if (
+      !Array.isArray(value.council) ||
+      value.council.length > councilTurns + 1
+    )
       return null;
     run = advance(run, "startCouncil");
     for (const id of value.council) {

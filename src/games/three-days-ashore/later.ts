@@ -28,7 +28,7 @@ const approaches: Record<Plan, Scene> = {
   },
   hold: {
     title: "程栖照着你贴的告示来了",
-    text: "停航说明上有你承诺的复核时刻，学校的程栖就在那时敲门。她提出走旧堤，把等船的居民分到两间教室。眼下还没有人肯领船出港。",
+    text: "停航说明上有你承诺的复核时刻，学校的程栖就在那时敲门。她提出走旧堤，把等船的居民分到两间教室。新的出船安排还要等你确认。",
   },
 };
 
@@ -77,7 +77,7 @@ export const stormEntries: Record<StormMove, Scene> = {
   },
   channel: {
     title: "轻载船从旧石桩外返回",
-    text: "丁师傅按实测线带了一趟。船从雨里返回时，所有人都看见了潮标的位置。你记下这一格油换来的时间与载重条件。",
+    text: "丁师傅带船沿内线走了一趟，沿途实测水深。船从雨里返回时，所有人都看见了潮标的位置。你记下这一格油换来的时间与载重条件。",
   },
   lift: {
     title: "名单排到第三张腕牌",
@@ -151,7 +151,7 @@ export const councilEntries: Record<CouncilMove, Scene> = {
 export const finalScenes: Record<Accord, Scene> = {
   mutual: {
     title: "灯塔外的共同签名",
-    text: "两班轮值分给两岸，船方和接待点各留一份签名。下一次大雾来时，沈姨只按公约回灯，接不到确认就留船。这一回没人需要等私人承诺。",
+    text: "两班轮值分给两岸，船方和接待点各留一份签名。下一次大雾来时，两岸先互报人数，接不到确认就留船。这一回没人需要等私人承诺。",
   },
   measured: {
     title: "只在画清的水上复航",
@@ -159,7 +159,7 @@ export const finalScenes: Record<Accord, Scene> = {
   },
   accountable: {
     title: "两份原件放进了公示窗",
-    text: "停航签字、现场收货和中止时刻按同一张表公开。原件以后轮流由两岸保管。议事桌先把自家上一次的失误标出来，再恢复联合复核。",
+    text: "交接凭据和现场复核的结果按同一张表公开。原件以后轮流由两岸保管。议事桌先把自家上一次的失误标出来，再恢复联合复核。",
   },
   essential: {
     title: "床位和船位写在同一张表上",
@@ -185,7 +185,7 @@ export function councilOpening(save: Save): Scene {
     relay: "周姐挨个把上次签字的接应人叫到了门口。",
     passage: "上一章的实测图可以和这次的记录摊在一起。",
     inquiry: "调度员把第一次调查的原件也带到了这里。",
-    medical: "许医师把第一次专班的排序和后来那趟放在一起。",
+    medical: "许医师把第一次专班的排序也送到了会场。",
     hold: "程栖仍留着你在第一次停航时贴的复核告示。",
   };
   return { ...scene, text: scene.text + firstRecall[save.plan!] };
@@ -198,6 +198,6 @@ export function finalAfterword(save: Save) {
       : "那张借据还夹在值班簿里。下一次议事先要把油款结清。";
   }
   if (save.history.includes("clinic"))
-    return "许医师把最早那张补给单压在册底。就是它，让诊所撑到了第一趟转运。";
+    return "许医师把最早那张补给单压在册底。那晚，冷柜里的药总算保住了。";
   return "";
 }
