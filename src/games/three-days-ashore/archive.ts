@@ -5,6 +5,7 @@ import {
   type Campaign,
   connections,
   fuel,
+  hasProgress,
   phase,
   type RecordId,
   replayCampaign,
@@ -37,6 +38,11 @@ export function storeLibrary(value: Library) {
 }
 
 const hints: Record<Accord, string> = {
+  forwarding: "终章 · 用一小时走完那十五分钟，再看看旧信该寄往哪里。",
+  homecoming: "终章 · 问完以后，给母亲留一顿饭的时间。",
+  keepsake: "终章 · 盐埠的呼号能找到当年抱你过海的人。",
+  correction: "终章 · 沿着退费记录核对那张免票。",
+  relayBook: "终章 · 请三位证人带上各自保管的那一角。",
   byName: "合查 · 谁能决定那张纸上该留下谁的名字？",
   byHour: "合查 · 留下时刻，给不愿署名的人一个席位。",
   respite: "二周目 · 找到九号床的去向，让医师和看守人交班。",
@@ -57,6 +63,15 @@ const hints: Record<Accord, string> = {
 export function locationLabel(run: Campaign) {
   const { save } = run;
   switch (phase(run)) {
+    case "finale":
+      return (
+        "隐藏终章 · " +
+        (save.finale!.steps.length < 3
+          ? "走访第 " + (save.finale!.steps.length + 1) + " 处"
+          : save.finale!.steps.length === 3
+            ? "核实"
+            : "回信前")
+      );
     case "outings":
       return "第一章 · " + watches[save.history.length];
     case "firstPlan":
@@ -88,11 +103,11 @@ function summary(mark: Bookmark) {
     minute: "2-digit",
     hour12: false,
   });
-  return `<p>${locationLabel(restored)} · ${date}</p><small>${last?.label ?? "沿用首章交班"} · 油 ${fuel(restored)} 格</small>`;
+  return `<p>${locationLabel(restored)} · ${date}</p><small>${last?.label ?? (mark.save.finale ? "刚拆开回信" : "沿用首章交班")}${mark.save.finale ? "" : " · 油 " + fuel(restored) + " 格"}</small>`;
 }
 
 export function slotList(book: Library, run: Campaign) {
-  const playable = run.save.history.length || run.save.plan;
+  const playable = hasProgress(run.save);
   const cards = book.slots.map(
     (
       slot,
@@ -102,13 +117,13 @@ export function slotList(book: Library, run: Campaign) {
  ${playable ? `<button data-save="${i}">${slot ? "覆盖" : "保存到此处"}</button>` : ""}
  ${slot ? `<button data-clear="${i}">清空</button>` : ""}</div></section>`,
   );
-  return `<p class="archive-tip">${run.accord ? "已通关，保存时记录最后表决前的进度。" : playable ? "当前自动续玩 · " + locationLabel(run) : "行动后可手动保存。大厅继续游戏会打开最近的自动进度。"}</p>${cards.join("")}
+  return `<p class="archive-tip">${run.accord ? "已通关，保存时记录最后决定前的进度。" : playable ? "当前自动续玩 · " + locationLabel(run) : "行动后可手动保存。大厅继续游戏会打开最近的自动进度。"}</p>${cards.join("")}
  ${book.previous ? `<section class="guide-item"><h3>上次切换前</h3>${summary(book.previous)}<button data-load="previous">恢复这条路线</button></section>` : ""}`;
 }
 
 export function routeList(stops: ReturnType<typeof timeline>) {
   if (!stops.length) return "<p>做出选择后，这里会出现可回溯的决定点。</p>";
-  const titles = ["停航交班", "灯号之外", "复航公约"];
+  const titles = ["停航交班", "灯号之外", "复航公约", "母亲的回信"];
   return (
     `<p class="archive-tip">选择要重新决定的一步。之后取得的物品、承诺和用掉的油会一起回退。</p>` +
     titles
@@ -121,7 +136,7 @@ export function routeList(stops: ReturnType<typeof timeline>) {
           )
           .join("");
         return rows
-          ? `<details class="route-section" ${i === stops.at(-1)!.chapter - 1 ? "open" : ""}><summary>第${"一二三"[i]}章 · ${title}</summary>${rows}</details>`
+          ? `<details class="route-section" ${i === stops.at(-1)!.chapter - 1 ? "open" : ""}><summary>${i === 3 ? "隐藏终章" : "第" + "一二三"[i] + "章"} · ${title}</summary>${rows}</details>`
           : "";
       })
       .join("")
@@ -135,7 +150,7 @@ export function reply(records: RecordId[]) {
  <p>我把两张纸都摊在桌上。一张能领到钱，一张能让我安安静静地回家。我想了半宿，最后还是在布条上补完了那一针。</p>
  <p>你小时候睡得浅，我下了夜班，进门总得先把鞋脱在楼下。有天雨太大，鞋让水冲走了一只。第二天，床底下多了双干拖鞋，鞋尖朝外。</p>
  <p>你总在查谁替谁值过班。也替我问问程栖，那双鞋穿几码？</p>
- <small>信封里夹着一截线，末尾打了两个结。</small></details>`;
+ <small>信封里夹着一截线，末尾打了两个结。</small><button data-letter>进入隐藏终章 · 鞋尖朝外</button></details>`;
 }
 
 export function evidenceBoard(

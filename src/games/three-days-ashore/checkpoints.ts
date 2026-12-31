@@ -11,8 +11,10 @@ import {
   phase,
   type RecordId,
   type Save,
+  startLetter,
 } from "./campaign.ts";
 
+import { type Memory, type Witness, witnesses } from "./finale.ts";
 import { isLead, type Lead } from "./rules.ts";
 
 export const slotCount = 3;
@@ -20,6 +22,7 @@ export type Bookmark = { save: Save; time: number };
 export type Library = {
   slots: (Bookmark | null)[];
   previous?: Bookmark;
+  bonds?: Partial<Record<Witness, Save>>;
   proofs?: Partial<Record<Lead, Save>>;
   routes: Partial<Record<Accord, Save>>;
 };
@@ -34,6 +37,21 @@ export function collected(records: RecordId[], proofs: Library["proofs"]) {
   );
 }
 
+export function letterMemory(
+  records: RecordId[],
+  book: Pick<Library, "proofs" | "bonds">,
+) {
+  if (!records.includes("byName") || !records.includes("byHour")) return null;
+  const memory: Memory[] = collected(records, book.proofs);
+  for (const file of Object.values(cases)) {
+    if (records.includes(file.ending) || book.bonds?.[file.voice])
+      memory.push(file.voice);
+  }
+  if (records.includes("beacon")) memory.push("beacon");
+  if (records.includes("restitution")) memory.push("restitution");
+  return memory;
+}
+
 // Keep the actual route that first established each fact, even if the player
 // rewinds or overwrites the slot where it was found.
 export function rememberProofs(book: Library, current: Save) {
@@ -45,6 +63,13 @@ export function rememberProofs(book: Library, current: Save) {
     ...book.slots.map((slot) => slot?.save),
   ]) {
     if (!save) continue;
+    for (const voice of witnesses) {
+      if (save.council?.includes(voice) && !book.bonds?.[voice]) {
+        book.bonds ??= {};
+        book.bonds[voice] = save;
+        changed = true;
+      }
+    }
     const id = save.history[0];
     if (
       !isLead(id) ||
@@ -62,6 +87,17 @@ export function rememberProofs(book: Library, current: Save) {
 // Build prefixes through the same transitions as live play. A legacy handoff
 // has no first chapter history, so its earliest stop is the storm opening.
 export function timeline(save: Save, ending?: Accord) {
+  if (save.finale) {
+    let run = startLetter(save.finale.memory);
+    const actions: string[] = [...save.finale.steps];
+    if (ending) actions.push(ending);
+    return actions.map((id) => {
+      const before = run;
+      const label = choices(before).find((item) => item.id === id)!.label;
+      run = advance(before, id)!;
+      return { chapter: 4, label, before };
+    });
+  }
   const archived = !save.history.length && save.plan;
   let run = archived ? fromArchive(archived) : opening([])!;
   const joint = !!connection(save);
