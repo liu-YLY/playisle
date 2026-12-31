@@ -624,11 +624,8 @@ nav button {
     grid-template-columns: 1fr 1fr;
   }
   .dailyPanel h2,
-  .dailyPanel a.extra {
+  .dailyPanel a.extra:last-child:not(.extra + .extra) {
     grid-column: span 2;
-  }
-  .dailyPanel a.extra {
-    justify-content: center;
   }
 }
 .dailyPanel .completed {

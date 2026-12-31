@@ -61,8 +61,8 @@ function dailyPanel(progress: Slot[]) {
   const challenges = catalog
     .filter((game) => typeof game.daily === "number")
     .sort((a, b) => Number(a.daily) - Number(b.daily));
-  const bonus = catalog.find((game) => game.daily === "bonus");
-  if (!challenges.length && !bonus) return "";
+  const bonus = catalog.filter((game) => game.daily === "bonus");
+  if (!challenges.length && !bonus.length) return "";
   function item(game: (typeof catalog)[number], extra = false) {
     const { id, title, art, bonusLabel } = game;
     const done = completion(id, seed);
@@ -80,7 +80,7 @@ function dailyPanel(progress: Slot[]) {
   const progressLabel = challenges.length
     ? `<small>${count}/${challenges.length}</small>`
     : "";
-  return `<section class="dailyPanel" aria-label="今日挑战"><h2>今日挑战 ${progressLabel}</h2>${challenges.map((game) => item(game)).join("")}${bonus ? item(bonus, true) : ""}</section>`;
+  return `<section class="dailyPanel" aria-label="今日挑战"><h2>今日挑战 ${progressLabel}</h2>${challenges.map((game) => item(game)).join("")}${bonus.map((game) => item(game, true)).join("")}</section>`;
 }
 function render() {
   header();

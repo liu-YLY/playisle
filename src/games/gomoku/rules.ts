@@ -1,4 +1,7 @@
 export const side = 15;
+export const coordinate = (at: number) =>
+  String.fromCharCode(65 + (at % side)) + (1 + Math.floor(at / side));
+
 const axes = [
   [1, 0],
   [0, 1],

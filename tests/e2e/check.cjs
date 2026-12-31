@@ -388,6 +388,14 @@ const assert = require("node:assert/strict");
       await require("./coach.cjs")({ p, url, click });
       if (!mobile)
         await require("./strong-boards.cjs")({ p, click, text, url, resume });
+      await require("./gomoku-daily.cjs")({
+        p,
+        click,
+        text,
+        snap,
+        url,
+        resume,
+      });
       console.log("passed", width);
       await context.close();
     }
