@@ -1,6 +1,7 @@
 import {
   type Campaign,
   choices,
+  investigation,
   owesOil,
   phase,
   stormMoves,
@@ -15,6 +16,26 @@ export function possessions({
   council = [],
 }: Campaign["save"]) {
   const items: Entry[] = [];
+  const file = investigation({ history });
+  if (file) {
+    const found = storm.includes(file.event);
+    const proof = {
+      locker: ["九号木牌", "换班布条"],
+      mooring: ["双结缆绳", "旧锚铭牌"],
+      press: ["无名蓝联", "退件拓印"],
+    }[file.event];
+    items.push([
+      proof[Number(found)],
+      found
+        ? council.includes(file.voice)
+          ? "证物已经交到议事桌。"
+          : "带到议事桌，请当事人说明。"
+        : file.hint,
+      file.visit,
+      file.event,
+      file.voice,
+    ]);
+  }
   if (history.includes("wharf"))
     items.push([
       "备用港灯",
@@ -93,6 +114,23 @@ export function possessions({
 export function contacts(save: Campaign["save"]) {
   const { history, storm = [], council = [], plan } = save;
   const people: Entry[] = [];
+  const file = investigation(save);
+  if (file) {
+    const names = {
+      locker: "程栖的夜班",
+      mooring: "丁师傅的徒弟",
+      press: "周姐的邮袋",
+    };
+    people.push([
+      names[file.event],
+      council.includes(file.voice)
+        ? "已出席说明。"
+        : storm.includes(file.event)
+          ? "证物在手，你可以请当事人出面，也可以替对方保密。"
+          : file.hint,
+      file.voice,
+    ]);
+  }
   if (
     history.includes("tower") ||
     history.includes("bowHorn") ||

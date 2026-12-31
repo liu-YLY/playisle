@@ -30,6 +30,7 @@ module.exports = async ({ p, click, text, url }) => {
 
   const manage = (tab) => click('.archive-nav [data-archive="' + tab + '"]');
   const confirm = () => click('dialog button:text-is("切换")');
+  assert.equal(await p.locator("[data-lead]").count(), 0);
   await act("wharf");
   await manage("slots");
   await click('[data-save="0"]');
@@ -152,4 +153,40 @@ module.exports = async ({ p, click, text, url }) => {
   await confirm();
   assert.equal(await title(), "给下一次停航留下规则");
   assert.equal(await rounds(), completed + 1);
+
+  await act("watch");
+  await click(".investigations summary");
+  assert.equal(await p.locator("[data-lead]").count(), 2);
+  await click('[data-lead="cot"]');
+  await confirm();
+  assert.equal(await title(), "程栖的口述 · 收床");
+  for (const step of [
+    "dispatch",
+    "shelter",
+    "wait",
+    "wait",
+    "wait",
+    "hold",
+    "startStorm",
+  ])
+    await act(step);
+  await click('[data-guide="bag"]');
+  await click('[data-use="locker"]');
+  assert.equal(await title(), "九号柜里有一双拖鞋");
+  await fromLobby();
+  for (const step of ["standby", "standby", "refuge", "startCouncil"])
+    await act(step);
+  await click('[data-guide="people"]');
+  await click('[data-use="nightShift"]');
+  for (const step of ["doctor", "vote", "respite"]) await act(step);
+  assert.equal(await title(), "第九张床今晚空着");
+  await manage("gallery");
+  await click('.route-section summary:text-matches("第九张床")');
+  await click('[data-route="respite"]');
+  await click('.route-section[open] [data-rewind]:text-matches("夜班钥匙")');
+  await confirm();
+  for (const step of ["doctor", "caretaker", "vote", "essential"])
+    await act(step);
+  assert.match(await text(".cargo-note"), /拖鞋/);
+  assert.ok((await records()).includes("respite"));
 };

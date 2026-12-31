@@ -488,3 +488,98 @@ test("Checkpoint backups verify slot and ending histories, including archive-onl
   book.slots[2] = { save: { history: ["landHorn"] }, time: 3 };
   assert.throws(load, /损坏/);
 });
+
+test("Collected endings open distinct first shifts, with evidence and testimony tied to this run", () => {
+  for (const [source, lead, visits, storm, voice, ally, ending] of [
+    [
+      "essential",
+      "cot",
+      ["dispatch", "shelter"],
+      ["locker"],
+      "nightShift",
+      "doctor",
+      "respite",
+    ],
+    [
+      "crossing",
+      "knot",
+      ["tower", "survey"],
+      ["mooring"],
+      "apprentice",
+      "chart",
+      "tandem",
+    ],
+    [
+      "beacon",
+      "carbon",
+      ["dispatch"],
+      ["oldRoad", "crosscheck", "press"],
+      "receipt",
+      "openLedger",
+      "returnPost",
+    ],
+  ]) {
+    const start = opening([]);
+    assert.equal(advance(start, lead, ["hold"]), null);
+    const first = advance(start, lead, [source]);
+    assert.ok(first);
+    assert.equal(advance(first, lead, [source]), null);
+    const rain = play(
+      first,
+      ...visits,
+      ...Array(5 - visits.length).fill("wait"),
+      "hold",
+      "startStorm",
+    );
+    const missed = play(
+      rain,
+      "standby",
+      "standby",
+      "standby",
+      "refuge",
+      "startCouncil",
+    );
+    assert.equal(advance(missed, voice), null);
+    if (lead === "carbon") assert.equal(advance(rain, "press"), null);
+    const proof = play(
+      rain,
+      ...storm,
+      ...Array(3 - storm.length).fill("standby"),
+      "refuge",
+      "startCouncil",
+    );
+    const finish = play(
+      replayCampaign(proof.save),
+      voice,
+      ally,
+      "vote",
+      ending,
+    );
+    assert.equal(finish.accord, ending);
+    const stops = timeline(finish.save, ending);
+    assert.deepEqual(stops[0].before, start);
+    const fork = stops.find((s) => s.before.save.council?.length === 0).before;
+    const quiet = play(fork, "listen", "listen", "listen");
+    assert.equal(advance(quiet, ending), null);
+    assert.equal(advance(quiet, "deferred").accord, "deferred");
+    const book = emptyLibrary();
+    book.routes[ending] = finish.save;
+    book.slots[0] = { time: 1, save: proof.save };
+    const data = {
+      "three-days-ashore:classic:checkpoints": book,
+      "three-days-ashore:classic:records": [source, "hold", ending],
+    };
+    const restore = () =>
+      parseBackup(
+        JSON.stringify({
+          format: "playisle",
+          version: 1,
+          createdAt: "2026-12-31T00:00:00Z",
+          data,
+        }),
+      );
+    assert.deepEqual(restore().data, data);
+    data["three-days-ashore:classic:records"].shift();
+    assert.throws(restore, /损坏/);
+  }
+});

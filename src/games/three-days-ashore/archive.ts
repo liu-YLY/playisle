@@ -7,6 +7,7 @@ import {
   phase,
   type RecordId,
   replayCampaign,
+  unlockedLeads,
 } from "./campaign";
 import { endings } from "./chapter";
 import {
@@ -16,7 +17,7 @@ import {
   timeline,
 } from "./checkpoints";
 import { finalScenes } from "./later";
-import { type Plan, plans, watches } from "./rules";
+import { investigations, type Plan, plans, watches } from "./rules";
 
 const libraryKey = key("three-days-ashore", "checkpoints");
 export function library() {
@@ -27,6 +28,9 @@ export function storeLibrary(value: Library) {
 }
 
 const hints: Record<Accord, string> = {
+  respite: "二周目 · 找到九号床的去向，让医师和看守人交班。",
+  tandem: "二周目 · 两个绳结之间，需要一张能签字的海图。",
+  returnPost: "二周目 · 只有两岸都能查到的编号，才能代替姓名。",
   mutual: "让船方和岸上接待点一起承诺，别忘了旧借据。",
   measured: "保留一张实测海图，议事时确认限载条件。",
   accountable: "追查两岸的交接记录，再找现场的人核实。",
@@ -127,6 +131,16 @@ export function gallery(records: RecordId[], book: Library) {
         const scene = finalScenes[id];
         return `<details class="route-section"><summary>${seen ? "✓ " + scene.title : "未发现 · 线索 " + (i + 1)}</summary>
  <p>${seen ? scene.text : hints[id]}</p>
+ ${
+   seen
+     ? unlockedLeads([id])
+         .map(
+           (lead) =>
+             `<small>二周目已解锁 · ${investigations[lead].label}。回到首次行动或重新开局即可调查。</small>`,
+         )
+         .join("")
+     : ""
+ }
  ${seen ? (book.routes[id] ? `<button data-route="${id}">回溯最近一次达成路线</button>` : "<small>旧记录仅保留结局，再次达成后可回溯。</small>") : ""}</details>`;
       })
       .join("") +

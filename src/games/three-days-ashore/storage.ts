@@ -4,7 +4,13 @@ import {
   type GameStorage,
   record,
 } from "../../platform/storage/validation.ts";
-import { accords, advance, replayCampaign } from "./campaign.ts";
+import {
+  accords,
+  advance,
+  investigation,
+  replayCampaign,
+  unlockedLeads,
+} from "./campaign.ts";
 import { slotCount } from "./checkpoints.ts";
 import { plans } from "./rules.ts";
 
@@ -12,8 +18,13 @@ const recordKey = "three-days-ashore:classic:records";
 function validRun(value: Data, data: Data) {
   const run = replayCampaign(value);
   if (!run) return false;
-  if (run.save.history.length) return true;
   const archived = data[recordKey];
+  if (investigation(run.save))
+    return (
+      Array.isArray(archived) &&
+      unlockedLeads(archived).some((id) => id === run.save.history[0])
+    );
+  if (run.save.history.length) return true;
   return Boolean(
     run.save.plan &&
     Array.isArray(archived) &&

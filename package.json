@@ -1,6 +1,6 @@
 {
   "name": "playisle",
-  "version": "1.9.0-c",
+  "version": "1.9.0-d",
   "private": true,
   "type": "module",
   "scripts": {

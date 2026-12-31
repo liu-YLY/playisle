@@ -6,15 +6,20 @@ import {
   advance,
   type Campaign,
   choices,
+  councilMoves,
   councilTurns,
   fromArchive,
   fuel,
+  investigation,
   opening,
+  owesOil,
   phase,
   type RecordId,
   replayCampaign,
   roundsUsed,
+  stormMoves,
   stormTurns,
+  unlockedLeads,
 } from "./campaign";
 import {
   endings,
@@ -42,7 +47,7 @@ import {
 } from "./archive";
 import { type Library, timeline } from "./checkpoints";
 import { atlas, contacts, hornNote, possessions } from "./island";
-import { type Plan, plans, watches } from "./rules";
+import { investigations, isLead, type Plan, plans, watches } from "./rules";
 import "./style.css";
 
 const id = "three-days-ashore";
@@ -54,7 +59,7 @@ let pendingRun: Campaign | undefined;
 const ui = page(
   id,
   "",
-  "第一章每次行动推进一个值班时段。第二章有三次防汛行动，防汛开始时补给一格油。第三章有三轮议事，补还油款不占轮次。前面签下的安排、认识的人和欠下的承诺会影响后续选择。海图可查看地点和回访路线，人物与行囊可直接发起行动。查看不花时间，执行会推进当前轮次。离开后从大厅继续。",
+  "第一章每次行动推进一个值班时段。第二章有三次防汛行动，防汛开始时补给一格油。第三章有三轮议事，补还油款不占轮次。达成全剧结局后，在开局或结局页展开二周目调查。前面签下的安排、认识的人和欠下的承诺会影响后续选择。海图可查看地点和回访路线，人物与行囊可直接发起行动。查看不花时间，执行会推进当前轮次。离开后从大厅继续。",
   () => {
     run = pendingRun ?? opening([])!;
     pendingRun = undefined;
@@ -128,6 +133,7 @@ function changeBook(update: (book: Library) => void, message: string) {
 }
 
 function switchRoute(next: Campaign, label: string) {
+  if (guide.hidden) displayedBook = library();
   const previous = run.save;
   const active = Boolean(previous.history.length || previous.plan);
   const apply = () => {
@@ -408,6 +414,66 @@ const cargoActions = new Set([
   "restitution",
 ]);
 
+function caseNote(run: Campaign) {
+  const { save, accord } = run;
+  const file = investigation(save);
+  if (!file) return "";
+  const found = save.storm?.includes(file.event);
+  const spoke = save.council?.includes(file.voice);
+  if (accord) {
+    if (accord === file.ending) return "";
+    if (!found) return "风季过去，最初那条线索仍夹在值班簿里。";
+    if (spoke)
+      return "证词留在了会议记录里。新安排没能写进公约，下一班还得重新提案。";
+    return {
+      locker:
+        "你没有把布条摆上桌。程栖又值了一夜，天亮时她的拖鞋还放在柜门口。",
+      mooring: "你把铭牌还给了丁师傅。徒弟等到散会，默默把那张旧罚单叠好。",
+      press:
+        "你把拓印浸进了茶水。没人知道收信人是谁，下一袋信也只能等周姐自己买票。",
+    }[file.event];
+  }
+  if (!found) {
+    if (!save.history.includes(file.visit))
+      return save.history.length === watches.length
+        ? "回溯到第一章，留出调查时间。" + file.hint
+        : file.hint;
+    if (!save.storm) return file.hint;
+
+    if (file.event === "press" && !save.storm.includes("crosscheck")) {
+      const needRoad =
+        !save.history.includes("audit") &&
+        save.plan !== "inquiry" &&
+        !save.storm.includes("oldRoad");
+      if (needRoad && save.plan !== "hold")
+        return "回溯到第一章签发前，选择延长停航，才能从第一轮走旧堤取证。";
+      if (stormTurns - save.storm.length < (needRoad ? 3 : 2))
+        return "回溯到第二章开头，给签收页和蓝联留出轮次。";
+      return needRoad
+        ? "先打开旧堤道，再收齐签收页，最后拓印蓝联。"
+        : "先收齐两岸签收页，下一轮再拓印蓝联。";
+    }
+    if (save.storm.length === stormTurns)
+      return "回溯到第二章防汛时，留出取证的轮次。";
+    if (file.event === "mooring" && !fuel(run))
+      return "回溯到第二章用油前，给潜查旧锚留一格油。";
+    return "防汛期间，" + stormMoves[file.event].label + "。";
+  }
+  const steps: (keyof typeof councilMoves)[] = [
+    file.voice,
+    file.ally,
+    "vote" as const,
+  ].filter((id) => !save.council?.includes(id));
+  if (steps.length > councilTurns - roundsUsed(save.council ?? []))
+    return "议事时间不够了。可回溯到本章第一次发言。";
+  if (file.ending === "tandem" && owesOil(save)) {
+    if (!steps.length) return "回溯到最后一次发言前，先补还油款，再表决。";
+    steps.unshift("repay");
+  }
+  if (!steps.length) return "证词与签字已齐，可以在最后表决中提出新安排。";
+  return steps.map((id) => councilMoves[id].label).join(" · ");
+}
+
 function render(focus = false) {
   const records = read<RecordId[]>(recordKey, []);
   const notes = journal(run);
@@ -425,6 +491,12 @@ function render(focus = false) {
           : [];
   closeGuide();
   const priority: string[] = [];
+  const file = investigation(save);
+  const note = caseNote(run);
+  const leads =
+    (!save.history.length && !save.plan) || accord
+      ? unlockedLeads(records)
+      : [];
   for (const choice of choices(run)) {
     const cargoAction = cargoActions.has(choice.id);
     const hornAction = hornActions.has(choice.id);
@@ -432,6 +504,9 @@ function render(focus = false) {
     if (cargoAction && !save.history.includes("parcel")) continue;
     if (!choice.reason) {
       const followUp =
+        choice.id === file?.event ||
+        choice.id === file?.voice ||
+        choice.id === file?.ending ||
         hornAction ||
         choice.id === "bellhouse" ||
         cargoAction ||
@@ -477,6 +552,8 @@ function render(focus = false) {
       <p class="story-text">${content.text}</p>
       ${content.note ? `<p class="story-transition">${content.note}</p>` : ""}
     </div>
+    ${leads.length ? `<details class="route-section investigations"><summary>二周目调查 · 已解锁 ${leads.length} / 3</summary><p>选一条口述开始新路线，占用第一天上午。</p>${leads.map((id) => `<button data-lead="${id}">${investigations[id].label}</button>`).join("")}</details>` : ""}
+    ${note ? `<p class="cargo-note"><strong>调查 · ${investigations[save.history[0] as keyof typeof investigations].label}</strong> ${note}</p>` : ""}
     ${horn ? `<p class="cargo-note"><strong>北岬雾号</strong> ${horn}</p>` : ""}
     ${cargo ? `<p class="cargo-note"><strong>盐埠旧票</strong> ${cargo}</p>` : ""}
     ${visible.length ? `<div class="story-actions" aria-label="下一步行动">${visible.join("")}</div>` : ""}`;
@@ -501,7 +578,17 @@ function record(ending: RecordId) {
 }
 
 function decide(event: MouseEvent) {
-  if (ui.blocked() || run.accord) return;
+  if (ui.blocked()) return;
+  const lead = (event.target as Element).closest<HTMLButtonElement>(
+    "[data-lead]",
+  )?.dataset.lead;
+  if (lead && isLead(lead)) {
+    const next = advance(opening([])!, lead, read<RecordId[]>(recordKey, []));
+    if (next)
+      switchRoute(next, "开始调查「" + investigations[lead].label + "」");
+    return;
+  }
+  if (run.accord) return;
   const decision = (event.target as Element).closest<HTMLButtonElement>(
     "button[data-decision]",
   )?.dataset.decision;
