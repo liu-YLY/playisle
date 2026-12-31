@@ -7,18 +7,26 @@ import {
 import {
   accords,
   advance,
+  cases,
+  connection,
   investigation,
   replayCampaign,
   unlockedLeads,
 } from "./campaign.ts";
-import { slotCount } from "./checkpoints.ts";
-import { plans } from "./rules.ts";
+import { collected, slotCount } from "./checkpoints.ts";
+import { isLead, plans } from "./rules.ts";
 
 const recordKey = "three-days-ashore:classic:records";
 function validRun(value: Data, data: Data) {
   const run = replayCampaign(value);
   if (!run) return false;
   const archived = data[recordKey];
+  if (connection(run.save)) {
+    const book = data["three-days-ashore:classic:checkpoints"];
+    const proofs =
+      record(book) && record(book.proofs) ? book.proofs : undefined;
+    return Array.isArray(archived) && collected(archived, proofs).length === 3;
+  }
   if (investigation(run.save))
     return (
       Array.isArray(archived) &&
@@ -42,6 +50,21 @@ export const storage: GameStorage = {
       !record(value.routes)
     )
       return false;
+    if (value.proofs !== undefined) {
+      if (!record(value.proofs)) return false;
+      for (const [id, save] of Object.entries(value.proofs)) {
+        if (
+          !isLead(id) ||
+          !record(save) ||
+          !Array.isArray(save.history) ||
+          save.history[0] !== id ||
+          !validRun(save, data) ||
+          !Array.isArray(save.storm) ||
+          !save.storm.includes(cases[id].event)
+        )
+          return false;
+      }
+    }
     function validBookmark(slot: unknown) {
       return (
         record(slot) &&

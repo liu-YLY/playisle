@@ -1,6 +1,7 @@
 import {
   type Campaign,
   choices,
+  connection,
   investigation,
   owesOil,
   phase,
@@ -16,6 +17,21 @@ export function possessions({
   council = [],
 }: Campaign["save"]) {
   const items: Entry[] = [];
+  const path = connection({ history });
+  if (path)
+    items.push([
+      "换班布条 · 旧锚铭牌 · 退件拓印",
+      storm.includes("manifest")
+        ? "换班簿已复原，议事时决定姓名的去留。"
+        : storm.includes(path.event)
+          ? "残页已找到，去渡运站复原换班簿。"
+          : path.hint,
+      path.visit,
+      path.event,
+      "manifest",
+      "consent",
+      "redact",
+    ]);
   const file = investigation({ history });
   if (file) {
     const found = storm.includes(file.event);

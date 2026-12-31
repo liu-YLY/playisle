@@ -18,7 +18,9 @@ import {
   replayCampaign,
 } from "../../src/games/three-days-ashore/campaign.ts";
 import {
+  collected,
   emptyLibrary,
+  rememberProofs,
   timeline,
 } from "../../src/games/three-days-ashore/checkpoints.ts";
 import { parseBackup } from "../../src/platform/storage/backup.ts";
@@ -581,5 +583,89 @@ test("Collected endings open distinct first shifts, with evidence and testimony 
     assert.deepEqual(restore().data, data);
     data["three-days-ashore:classic:records"].shift();
     assert.throws(restore, /损坏/);
+  }
+});
+
+test("Recovered evidence survives deletion of its old slot and must match a replayable investigation", () => {
+  const book = emptyLibrary();
+  const proof = play(
+    opening(["cot", "dispatch", "shelter", "wait", "wait", "wait"]),
+    "hold",
+    "startStorm",
+    "locker",
+  ).save;
+  const records = ["essential", "watch", "tandem", "accountable", "returnPost"];
+  book.slots[0] = { save: proof, time: 1 };
+  assert.equal(rememberProofs(book, opening([]).save), true);
+  book.slots[0] = null;
+  assert.deepEqual(collected(records, book.proofs), ["cot", "knot", "carbon"]);
+  const data = {
+    "three-days-ashore:classic:records": records,
+    "three-days-ashore:classic:checkpoints": book,
+    "three-days-ashore:classic:run": { history: ["rivet"] },
+  };
+  const restore = () =>
+    parseBackup(
+      JSON.stringify({
+        format: "playisle",
+        version: 1,
+        createdAt: "2026-12-31T00:00:00Z",
+        data,
+      }),
+    );
+  assert.deepEqual(restore().data, data);
+  book.proofs.cot = { ...proof, storm: [] };
+  assert.throws(restore, /损坏/);
+  delete book.proofs;
+  assert.throws(restore, /损坏/);
+});
+
+test("Each pair leads to its own fragment and two incompatible decisions about the names", () => {
+  for (const [id, visits, event] of [
+    ["stitch", ["dispatch", "shelter"], "mattress"],
+    ["rivet", ["wharf", "pilot"], "cleat"],
+    ["docket", ["dispatch", "wharf", "audit"], "spool"],
+  ]) {
+    const start = opening([]);
+    assert.equal(advance(start, id), null);
+    const run = advance(start, id, [], true);
+    const rain = play(
+      run,
+      ...visits,
+      ...Array(5 - visits.length).fill("wait"),
+      "hold",
+      "startStorm",
+    );
+    assert.equal(advance(rain, "manifest"), null);
+    const missed = play(
+      rain,
+      event,
+      "standby",
+      "standby",
+      "refuge",
+      "startCouncil",
+    );
+    assert.equal(advance(missed, "consent"), null);
+    const council = play(
+      rain,
+      event,
+      "manifest",
+      "standby",
+      "refuge",
+      "startCouncil",
+    );
+    const signed = play(council, "consent");
+    assert.equal(advance(signed, "redact"), null);
+    const done = play(signed, "openLedger", "caretaker", "byName");
+    const stops = timeline(done.save, done.accord);
+    assert.deepEqual(stops[0].before, start);
+    const fork = stops.find(
+      (stop) => stop.before.save.council?.length === 0,
+    ).before;
+    assert.deepEqual(fork, council);
+    assert.equal(
+      play(fork, "redact", "caretaker", "vote", "byHour").accord,
+      "byHour",
+    );
   }
 });
