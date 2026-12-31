@@ -191,7 +191,10 @@ test("coach plan keeps forbidden black recommendations legal", () => {
   assert.ok(!forbidden(cells(moves), plan.candidates[0].p));
 });
 
-test("coach plan raises the engine for white at higher sparring levels", () => {
+test("coach plan raises the engine for white at higher sparring levels", (t) => {
+  // Give both calls the same search budget regardless of host load.
+  let ticks = 0;
+  t.mock.method(performance, "now", () => ++ticks * 0.5);
   const moves = [
     112, 97, 96, 128, 111, 113, 81, 126, 110, 109, 66, 51, 68, 82, 83,
   ];
@@ -203,11 +206,13 @@ test("coach plan raises the engine for white at higher sparring levels", () => {
     ["dan3", 4],
     ["dan4", 5],
     ["dan5", 5],
-    ["dan6", 6],
   ];
   for (const [mode, tier] of cases) {
+    ticks = 0;
     const plan = coachPlan(moves, false, mode, false, true);
     assert.equal(plan.adapted, true);
+    assert.equal(plan.engineMode, `dan${tier}`);
+    ticks = 0;
     assert.equal(
       plan.candidates[0].p,
       expertMove(moves, false, { tier }),
@@ -217,4 +222,18 @@ test("coach plan raises the engine for white at higher sparring levels", () => {
   }
   const normal = coachPlan(moves, false, "normal", false, true);
   assert.equal(normal.adapted, false);
+});
+
+test("six-dan coach puts the search result first for either playing side", () => {
+  const moves = [112, 97, 96, 128, 111, 113, 81, 126, 110, 109, 66, 51, 68, 82];
+  for (const second of [false, true]) {
+    const path = second ? [...moves, 83] : moves;
+    const plan = coachPlan(path, false, "dan6", false, second, 0);
+    assert.equal(plan.engineMode, "dan6");
+    assert.equal(plan.candidates[0].p, 0);
+    assert.equal(new Set(plan.candidates.map(({ p }) => p)).size, 5);
+  }
+  const fallback = coachPlan(moves, false, "dan6", true);
+  assert.equal(fallback.fallback, true);
+  assert.deepEqual(fallback.candidates, coachCandidates(moves));
 });

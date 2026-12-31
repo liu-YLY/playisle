@@ -66,6 +66,45 @@ module.exports = async ({ p, url, click }) => {
     .locator("dialog")
     .getByRole("button", { name: "复盘", exact: true })
     .click();
+  const review = p.locator("dialog .reviewChoices");
+  const grid = p.locator("dialog .reviewGrid i");
+  const choices = review.locator("li");
+  await choices.nth(4).waitFor();
+  assert.equal(await choices.count(), 5);
+  assert.match(
+    await review.locator("[role=status]").textContent(),
+    /第 9 手前 · 黑方/,
+  );
+  assert.match(
+    await review
+      .getByRole("button", { name: "L8 · 实战" })
+      .locator("..")
+      .textContent(),
+    /落子即成五.*100%/,
+  );
+  assert.equal(await grid.nth(116).getAttribute("data-stone"), "0");
+  assert.equal(await grid.nth(116).getAttribute("data-review-played"), "");
+  await review.getByRole("button", { name: "L8 · 实战" }).click();
+  assert.equal(await grid.nth(116).getAttribute("data-review-selected"), "");
+
+  await p.getByRole("button", { name: "上一步", exact: true }).click();
+  await choices.nth(4).waitFor();
+  assert.match(
+    await review.locator("[role=status]").textContent(),
+    /第 8 手前 · 白方/,
+  );
+  assert.equal(await grid.nth(116).getAttribute("data-review-played"), null);
+  assert.equal(await grid.nth(3).getAttribute("data-review-played"), "");
+
+  await p.getByRole("button", { name: "末手", exact: true }).click();
+  await p.waitForFunction(
+    () =>
+      document.querySelector(".reviewChoices [role=status]")?.textContent ===
+      "当前局面没有下一手候选",
+  );
+  assert.equal(await choices.count(), 0);
+  assert.equal(await grid.nth(116).getAttribute("data-stone"), "1");
+
   const analysis = "dialog .reviewCoach > button";
   const status = p.locator("dialog .reviewCoach [role=status]");
   await p.evaluate(() => {
@@ -114,6 +153,29 @@ module.exports = async ({ p, url, click }) => {
   );
   assert.deepEqual(await data(), before);
 
+  // Review lets the White player step directly between personal turns.
+  await p.goto(url + "play/gomoku/?coach=1&mode=normal&second=1");
+  await board.nth(111).click();
+  await p.waitForFunction(
+    () => document.querySelector("#score").textContent === "3",
+  );
+  await p.locator("#board button:enabled").nth(89).click();
+  await click("#review");
+  await choices.nth(4).waitFor();
+  assert.equal(await p.locator("#ply").inputValue(), "3");
+  assert.match(
+    await review.locator("[role=status]").textContent(),
+    /第 4 手前 · 你执白/,
+  );
+  await review.getByRole("button", { name: "我的上一手" }).click();
+  await choices.nth(4).waitFor();
+  assert.equal(await p.locator("#ply").inputValue(), "1");
+  assert.equal(await grid.nth(111).getAttribute("data-review-played"), "");
+  await review.getByRole("button", { name: "我的下一手" }).click();
+  await choices.nth(4).waitFor();
+  assert.equal(await p.locator("#ply").inputValue(), "3");
+  assert.deepEqual(await data(), before);
+
   await p.goto(url + "play/gomoku/?coach=1&mode=first");
   await p.locator("#board [data-candidate]").nth(4).waitFor();
   await p.locator("#board button").nth(112).click();
@@ -127,6 +189,38 @@ module.exports = async ({ p, url, click }) => {
     await p.locator(".coachPanel [role=status]").textContent(),
     /第一推荐按当前陪练强度引擎计算/,
   );
+
+  await p.goto(url + "play/gomoku/?coach=1&mode=dan6");
+  await click("#restricted");
+  await click("#second");
+  await board.nth(111).click();
+  const confirm = p.locator("dialog[open]");
+  await strength.selectOption("dan5");
+  await confirm.getByRole("button", { name: "取消", exact: true }).click();
+  assert.equal(await strength.inputValue(), "dan6");
+  assert.equal(await p.getAttribute("#second", "aria-pressed"), "true");
+  assert.equal(await p.getAttribute("#restricted", "aria-pressed"), "true");
+  assert.equal(await board.nth(111).locator(".white").count(), 1);
+  await strength.selectOption("dan5");
+  await confirm.getByRole("button", { name: "切换", exact: true }).click();
+  await p.waitForURL((u) => u.searchParams.get("mode") === "dan5");
+  assert.equal(await strength.inputValue(), "dan5");
+  assert.equal(await p.getAttribute("#second", "aria-pressed"), "true");
+  assert.equal(await p.getAttribute("#restricted", "aria-pressed"), "true");
+  await board.nth(112).locator(".black").waitFor();
+  assert.equal(await p.locator("#score").textContent(), "1");
+  assert.equal(await board.nth(111).locator(".white").count(), 0);
+
+  await strength.selectOption("local");
+  await confirm.getByRole("button", { name: "切换", exact: true }).click();
+  await p.waitForURL((u) => u.searchParams.get("mode") === "local");
+  assert.equal(await p.locator("#second").count(), 0);
+  assert.equal(await p.getAttribute("#restricted", "aria-pressed"), "true");
+  await strength.selectOption("dan5");
+  await p.waitForURL((u) => u.searchParams.get("mode") === "dan5");
+  assert.equal(await p.getAttribute("#second", "aria-pressed"), "true");
+  assert.equal(await p.getAttribute("#restricted", "aria-pressed"), "true");
+  assert.deepEqual(await data(), before);
 
   // 模拟高强度推荐 worker 无响应：超时后回退三级策略推荐
   await p.evaluate(() => sessionStorage.setItem("test-hang-coach", "1"));

@@ -31,8 +31,13 @@ export function match<T extends Settings>(
   const saved =
     puzzle || coach ? null : read<T | null>(key(id, "run", mode), null);
   const settings: Settings = {};
-  if (saved?.second && !local) settings.second = true;
-  if (saved?.restricted && id === "gomoku") settings.restricted = true;
+  if (!local && (coach ? params.get("second") === "1" : saved?.second))
+    settings.second = true;
+  if (
+    id === "gomoku" &&
+    (coach ? params.get("restricted") === "1" : saved?.restricted)
+  )
+    settings.restricted = true;
   const labels = id === "connect-four" ? ["红", "黄"] : ["黑", "白"];
   function mount(ui: UI, cancel: () => void, started: () => boolean) {
     const row = document.createElement("div");
@@ -75,7 +80,11 @@ export function match<T extends Settings>(
         const next = strength.value;
         const apply = () => {
           cancel();
-          location.assign("?coach=1&mode=" + encodeURIComponent(next));
+          const query = new URLSearchParams({ coach: "1", mode: next });
+          const second = local ? params.get("second") === "1" : settings.second;
+          if (second) query.set("second", "1");
+          if (settings.restricted) query.set("restricted", "1");
+          location.assign("?" + query);
         };
         if (started()) {
           // 取消确认时下拉框回到当前强度，避免显示与实际模式不一致
@@ -213,7 +222,7 @@ export function review(ui: UI, frames: Frame[], back?: () => void, base = 0) {
           input.valueAsNumber + 1,
           frames.length - 1,
         ][i];
-        draw();
+        input.dispatchEvent(new Event("input"));
       }),
   );
   draw();

@@ -1,6 +1,17 @@
 import type { ReviewPoint } from "./odds";
+import { reviewChoices } from "./review-choices";
 
-export function reviewCoach(moves: number[], restricted: boolean) {
+export function reviewCoach(
+  moves: number[],
+  restricted: boolean,
+  second?: boolean,
+) {
+  const createWorker = () =>
+    new Worker(new URL("./coach.worker.ts", import.meta.url), {
+      type: "module",
+    });
+  const dialog = document.querySelector("dialog")!;
+  reviewChoices(dialog, createWorker, moves, restricted, second);
   const wrap = document.createElement("section");
   wrap.className = "reviewCoach";
   wrap.innerHTML =
@@ -9,8 +20,7 @@ export function reviewCoach(moves: number[], restricted: boolean) {
   const status = wrap.querySelector("p")!;
   const canvas = wrap.querySelector("canvas")!;
   const summary = wrap.querySelector("ul")!;
-  const dialog = document.querySelector("dialog")!;
-  dialog.querySelector(".reviewCaption")!.after(wrap);
+  dialog.querySelector(".reviewChoices")!.after(wrap);
   action.onclick = () => {
     action.disabled = true;
     status.textContent = "正在分析复盘…";
@@ -96,9 +106,7 @@ export function reviewCoach(moves: number[], restricted: boolean) {
       { signal },
     );
     try {
-      worker = new Worker(new URL("./coach.worker.ts", import.meta.url), {
-        type: "module",
-      });
+      worker = createWorker();
       worker.onerror = fail;
       worker.onmessage = show;
       worker.postMessage({ moves, restricted, review: true });

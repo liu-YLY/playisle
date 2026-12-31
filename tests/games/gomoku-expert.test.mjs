@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createZobristKeys } from "../../src/games/gomoku/expert-keys.ts";
 import {
   blackAllowed,
   expertPosition,
@@ -10,6 +11,7 @@ import {
   cells,
   forbidden,
   line,
+  side,
   validMoves,
 } from "../../src/games/gomoku/rules.ts";
 
@@ -172,4 +174,28 @@ test("expert stats report transposition probes, hits and always-replace stores",
       ttCollisions: 0,
     });
   }
+});
+
+test("Zobrist keys distinguish two boards that previously shared a cached score", () => {
+  // These boards occurred with White to move in the sixth-dan search.
+  const current = [
+    [55, 83, 94, 97, 98, 99, 100, 109, 110, 111, 112, 126, 141],
+    [69, 78, 81, 84, 85, 96, 108, 113, 125, 127, 128, 140],
+  ];
+  const cached = [
+    [94, 97, 98, 99, 112, 126, 140, 141, 142],
+    [78, 81, 84, 85, 100, 113, 127, 128],
+  ];
+  const { zobrist1, zobrist2 } = createZobristKeys(side * side * 2);
+  const key = (stones, values) =>
+    stones.reduce(
+      (hash, points, color) =>
+        points.reduce((value, at) => value ^ values[at * 2 + color], hash),
+      0,
+    ) >>> 0;
+  // The White-to-move salt is the same for both boards.
+  assert.notDeepEqual(
+    [key(current, zobrist1), key(current, zobrist2)],
+    [key(cached, zobrist1), key(cached, zobrist2)],
+  );
 });

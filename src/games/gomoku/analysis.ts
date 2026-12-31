@@ -182,16 +182,14 @@ export function coachCandidates(moves: number[], restricted = false) {
   return [top, ...ranked.filter(({ p }) => p !== top.p)].slice(0, 5);
 }
 
-// 陪练强度高于三级时，第一推荐改用该强度引擎：
-// 执黑（先手）：二级/一级/初段/二段用同强度 choose；三段/四段用四段引擎；五段/六段用五段引擎。
-// 执白（后手）：对手多一个先手优势，改用更高一档段位引擎（二~四段对手用四段、五~六段用五段、六段用六段）。
+// 三段至五段复用深搜引擎，执白时二级至四段的推荐会提升引擎强度。
+// 六段使用对局引擎返回的落点，沿用对局的思考上限和并行搜索。
 const strengthTiers: Record<string, 4 | 5> = {
   dan3: 4,
   dan4: 4,
   dan5: 5,
-  dan6: 5,
 };
-const whiteTiers: Record<string, 4 | 5 | 6> = {
+const whiteTiers: Record<string, 4 | 5> = {
   hard: 4,
   first: 4,
   dan1: 4,
@@ -199,7 +197,6 @@ const whiteTiers: Record<string, 4 | 5 | 6> = {
   dan3: 4,
   dan4: 5,
   dan5: 5,
-  dan6: 6,
 };
 const strengthModes = new Set([
   "hard",
@@ -211,45 +208,36 @@ const strengthModes = new Set([
   "dan5",
   "dan6",
 ]);
-export function strengthCandidate(
-  moves: number[],
-  restricted: boolean,
-  mode: string,
-  ranked: GomokuCandidate[],
-  second = false,
-) {
-  if (!moves.length || !strengthModes.has(mode)) return;
-  let at: number;
-  if (second) {
-    at = expertMove(moves, restricted, { tier: whiteTiers[mode] });
-  } else {
-    const tier = strengthTiers[mode];
-    at = tier
-      ? expertMove(moves, restricted, { tier })
-      : choose(moves, mode, moves.length % 2 === 0, restricted);
-  }
-  if (at < 0 || moves.includes(at)) return;
-  return ranked.find(({ p }) => p === at) ?? analyzeMove(moves, restricted, at);
-}
 export function coachPlan(
   moves: number[],
   restricted = false,
   mode = "",
   fast = false,
   second = false,
+  expertAt?: number,
 ) {
   const base = coachCandidates(moves, restricted);
-  if (!fast && strengthModes.has(mode)) {
-    const strong = strengthCandidate(moves, restricted, mode, base, second);
-    if (strong)
-      return {
-        candidates: [strong, ...base.filter(({ p }) => p !== strong.p)].slice(
-          0,
-          5,
-        ),
-        adapted: true,
-        fallback: false,
-      };
-  }
-  return { candidates: base, adapted: false, fallback: fast };
+  const standard = {
+    candidates: base,
+    adapted: false,
+    fallback: fast,
+    engineMode: undefined,
+  };
+  if (fast || !moves.length || !strengthModes.has(mode)) return standard;
+  const tier = (second ? whiteTiers : strengthTiers)[mode];
+  let at = expertAt;
+  if (mode !== "dan6")
+    at = tier
+      ? expertMove(moves, restricted, { tier })
+      : choose(moves, mode, moves.length % 2 === 0, restricted);
+  if (at === undefined) return standard;
+  const strong =
+    base.find(({ p }) => p === at) ?? analyzeMove(moves, restricted, at);
+  if (!strong) return standard;
+  return {
+    candidates: [strong, ...base.filter(({ p }) => p !== strong.p)].slice(0, 5),
+    adapted: true,
+    fallback: false,
+    engineMode: tier ? `dan${tier}` : mode,
+  };
 }

@@ -1,20 +1,29 @@
 import { coachPlan } from "./analysis";
+import { manifest } from "./manifest";
 import { currentOdds, estimate, reviewOdds } from "./odds";
+import { reviewPosition } from "./review-position";
 
-type Query = {
+export type CoachQuery = {
   moves: number[];
   restricted: boolean;
   strength?: string;
   mode?: string;
   fast?: boolean;
   second?: boolean;
+  expertAt?: number;
   review?: true;
+  reviewPosition?: true;
+  actual?: number;
 };
 
-self.onmessage = ({ data }: MessageEvent<Query>) => {
+self.onmessage = ({ data }: MessageEvent<CoachQuery>) => {
   const { moves, restricted } = data;
   if (data.review) {
     self.postMessage(reviewOdds(moves, restricted));
+    return;
+  }
+  if (data.reviewPosition) {
+    self.postMessage(reviewPosition(moves, restricted, data.actual));
     return;
   }
   const plan = coachPlan(
@@ -23,10 +32,18 @@ self.onmessage = ({ data }: MessageEvent<Query>) => {
     data.mode ?? "",
     !!data.fast,
     !!data.second,
+    data.expertAt,
   );
   const ranked = plan.candidates;
   const odds = currentOdds(moves, restricted, ranked);
   const top = plan.adapted ? ranked[0] : undefined;
+  const strongerEngine =
+    plan.engineMode && plan.engineMode !== data.mode
+      ? manifest.modes[plan.engineMode as keyof typeof manifest.modes]
+      : undefined;
+  const engineLabel = strongerEngine
+    ? strongerEngine
+    : "当前陪练强度（" + (data.strength ?? "") + "）";
   const candidates = ranked.map((candidate) => {
     const adaptedTop = candidate === top;
     return {
@@ -36,7 +53,7 @@ self.onmessage = ({ data }: MessageEvent<Query>) => {
         : estimate(candidate, moves, restricted)?.win,
       ...(adaptedTop
         ? {
-            note: "按当前陪练强度（" + (data.strength ?? "") + "）引擎推荐",
+            note: "按" + engineLabel + "引擎推荐",
           }
         : {}),
     };
@@ -45,10 +62,14 @@ self.onmessage = ({ data }: MessageEvent<Query>) => {
     data.strength && data.strength !== "双人"
       ? "当前陪练强度：" + data.strength + "。"
       : "";
-  const planNote = data.fast
-    ? "高强度推荐超时，已按三级策略给出第一推荐。"
+  const planNote = plan.fallback
+    ? data.mode === "dan6"
+      ? "六段引擎未返回推荐，已按三级策略给出第一推荐。"
+      : "高强度推荐超时，已按三级策略给出第一推荐。"
     : plan.adapted
-      ? "第一推荐按当前陪练强度引擎计算；其余候选与参考胜率按双方三级策略估计。"
+      ? "第一推荐按" +
+        (strongerEngine ?? "当前陪练强度") +
+        "引擎计算。其余候选与参考胜率按双方三级策略估计。"
       : "";
   const note =
     strengthNote +
