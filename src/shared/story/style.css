@@ -1,0 +1,90 @@
+.game:is(.last-edition, .echo-well) {
+  width: min(100%, 690px);
+  text-align: left;
+  --accent: #8d3226;
+  --wash: #f8eadc;
+}
+.game.echo-well {
+  --accent: #12605b;
+  --wash: #d9eee6;
+}
+.dark .game:is(.last-edition, .echo-well) {
+  --accent: #ffdc96;
+  --wash: #403855;
+}
+:is(.last-edition, .echo-well) {
+  .stats,
+  #tip {
+    display: none;
+  }
+  #board {
+    background: var(--surface);
+    display: block;
+    touch-action: auto;
+    user-select: text;
+    padding: clamp(14px, 4vw, 30px);
+    border-radius: 18px;
+  }
+  h2 {
+    font:
+      bold clamp(21px, 4vw, 30px)/1.35 "Songti SC",
+      serif;
+    margin: 12px 0 7px;
+  }
+  p {
+    line-height: 1.8;
+    font-size: 16px;
+  }
+  .controls {
+    margin-top: 14px;
+  }
+}
+.folio-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: bold;
+  font-size: 13px;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 8px;
+}
+.forks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 16px;
+}
+.forks button {
+  font-size: 14px;
+  min-height: 48px;
+  text-align: left;
+  color: var(--accent);
+  background: var(--wash);
+  padding: 8px 10px;
+  border: 1px solid currentColor;
+  box-shadow: none;
+  border-radius: 9px;
+}
+.forks button:only-child {
+  grid-column: 1/-1;
+}
+.field-notes {
+  margin-top: 17px;
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 0 14px;
+}
+.field-notes summary {
+  font-weight: bold;
+  cursor: pointer;
+  padding: 13px 0;
+}
+.field-notes section {
+  border-top: 1px solid var(--dots);
+  padding-top: 12px;
+}
+.field-notes div p {
+  font-size: 14px;
+  padding: 6px 0 15px;
+}
