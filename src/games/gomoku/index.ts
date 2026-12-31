@@ -97,14 +97,14 @@ const dots = Array.from({ length: 225 }, (_, i) => {
 });
 
 const coachTimeout: Record<string, number> = {
-  hard: 1500,
-  first: 1500,
-  dan1: 1500,
-  dan2: 1500,
+  hard: 2200,
+  first: 2200,
+  dan1: 2200,
+  dan2: 2200,
   dan3: 2200,
-  dan4: 2200,
-  dan5: 3000,
-  dan6: 3000,
+  dan4: 3200,
+  dan5: 3200,
+  dan6: 3800,
 };
 const analysis = coach
   ? coachPanel<
@@ -113,6 +113,7 @@ const analysis = coach
         restricted: boolean;
         strength: string;
         mode: string;
+        second: boolean;
         fast?: boolean;
       },
       GomokuReason
@@ -200,6 +201,7 @@ function schedule() {
       restricted: !!settings.restricted,
       strength: modeName(id, mode),
       mode,
+      second: !!settings.second,
     };
     const timeoutMs = coachTimeout[mode];
     analysis?.analyze(

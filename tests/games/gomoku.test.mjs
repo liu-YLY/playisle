@@ -190,3 +190,31 @@ test("coach plan keeps forbidden black recommendations legal", () => {
   assert.notEqual(plan.candidates[0].p, 112);
   assert.ok(!forbidden(cells(moves), plan.candidates[0].p));
 });
+
+test("coach plan raises the engine for white at higher sparring levels", () => {
+  const moves = [
+    112, 97, 96, 128, 111, 113, 81, 126, 110, 109, 66, 51, 68, 82, 83,
+  ];
+  const cases = [
+    ["hard", 4],
+    ["first", 4],
+    ["dan1", 4],
+    ["dan2", 4],
+    ["dan3", 4],
+    ["dan4", 5],
+    ["dan5", 5],
+    ["dan6", 6],
+  ];
+  for (const [mode, tier] of cases) {
+    const plan = coachPlan(moves, false, mode, false, true);
+    assert.equal(plan.adapted, true);
+    assert.equal(
+      plan.candidates[0].p,
+      expertMove(moves, false, { tier }),
+      mode,
+    );
+    assert.equal(new Set(plan.candidates.map(({ p }) => p)).size, 5, mode);
+  }
+  const normal = coachPlan(moves, false, "normal", false, true);
+  assert.equal(normal.adapted, false);
+});

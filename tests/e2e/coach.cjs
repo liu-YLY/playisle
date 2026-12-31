@@ -144,10 +144,13 @@ module.exports = async ({ p, url, click }) => {
     };
   });
   await p.goto(url + "play/gomoku/?coach=1&mode=dan4");
-  await p.waitForFunction(() =>
-    document
-      .querySelector(".coachPanel [role=status]")
-      ?.textContent?.includes("高强度推荐超时，已按三级策略给出第一推荐"),
+  await p.waitForFunction(
+    () =>
+      document
+        .querySelector(".coachPanel [role=status]")
+        ?.textContent?.includes("高强度推荐超时，已按三级策略给出第一推荐"),
+    null,
+    { timeout: 8000 },
   );
   assert.match(
     await p.locator(".coachPanel ol").innerText(),
