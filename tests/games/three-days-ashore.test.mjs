@@ -1,3 +1,7 @@
+import {
+  afterTen,
+  farewells,
+} from "../../src/games/three-days-ashore/decade.ts";
 import { futures, handovers } from "../../src/games/three-days-ashore/third.ts";
 import {
   contracts,
@@ -26,6 +30,7 @@ import {
   fuel,
   opening,
   replayCampaign,
+  startDecade,
   startLetter,
   startSecond,
   startThird,
@@ -1170,9 +1175,32 @@ test("Every available path from plain and fully supported first years reaches gr
   const endings = new Set();
   const seen = new Set(),
     inherited = new Set();
+  const decades = new Set(),
+    reached = new Set();
+  function visit(run) {
+    if (run.accord) {
+      reached.add(run.accord);
+      return;
+    }
+    const options = runOptions(run);
+    assert.ok(options.length);
+    for (const id of options) visit(play(run, id));
+  }
   function inherit(run) {
     if (run.accord) {
       inherited.add(run.accord);
+      const { steps, second } = run.save.third;
+      const key = [
+        run.accord,
+        steps[0],
+        steps[1],
+        second.steps[2],
+        second.first.legacy.length,
+      ].join("/");
+      if (!decades.has(key)) {
+        decades.add(key);
+        visit(startDecade(run.save.third, run.accord));
+      }
       return;
     }
     const choices = runOptions(run);
@@ -1214,6 +1242,7 @@ test("Every available path from plain and fully supported first years reaches gr
   );
   assert.deepEqual(endings, new Set(Object.keys(contracts)));
   assert.deepEqual(inherited, new Set(Object.keys(handovers)));
+  assert.deepEqual(reached, new Set(Object.keys(farewells)));
 });
 
 test("The same postal diploma leads to a shared line or a night school depending on the autumn assignment", () => {
@@ -1331,4 +1360,157 @@ test("First-year rooms and winter routes still matter after identical graduation
     );
     assert.equal(choices.includes("direct"), winter === "nightSchool");
   }
+});
+
+test("A remembered agreement, the last stop and the crew debt determine the final reunion", () => {
+  const run = (pledges, teacher = "borrowCrew") => {
+    const first = play(
+      startYear(pledges),
+      "school",
+      "inlet",
+      "staff-school",
+      "chainLights",
+      "islandLoop",
+    );
+    const second = play(
+      startSecond(first.save.year, first.accord),
+      "pier",
+      "deck",
+      teacher,
+      "sail",
+      "roaming",
+    );
+    return play(
+      startThird(second.save.second, second.accord),
+      "yan",
+      "coach",
+      "relay",
+      "circleLine",
+    );
+  };
+  const bonds = ["receipt", "returnPost", "apprentice", "crossing", "duet"];
+  const third = run(bonds);
+  const start = startDecade(third.save.third, third.accord);
+  const late = play(start, "inlet", "pier");
+  assert.deepEqual(runOptions(late), ["homeEarly"]);
+  assert.equal(advance(play(late, "homeEarly"), "shareWatch"), null);
+  assert.ok(
+    runOptions(
+      play(
+        startDecade(run(bonds, "self").save.third, "circleLine"),
+        "inlet",
+        "pier",
+        "homeEarly",
+      ),
+    ).includes("shareWatch"),
+  );
+  const early = play(start, "school", "pier");
+  assert.equal(
+    advance(play(early, "homeEarly", "shareWatch"), "lastKnot"),
+    null,
+  );
+  const end = play(early, "inlet", "shareWatch", "lastKnot");
+  assert.match(afterTen(end.save.decade, end.accord)[1].text, /销账章/);
+  assert.match(
+    afterTen(play(early, "inlet", "supper").save.decade, "familyTable")[1].text,
+    /欠下/,
+  );
+  const supported = run([...bonds, "nightShift", "respite"]);
+  assert.ok(
+    runOptions(
+      play(
+        startDecade(supported.save.third, supported.accord),
+        "inlet",
+        "pier",
+      ),
+    ).includes("school"),
+  );
+  assert.equal(replayCampaign({ ...end.save, third: third.save.third }), null);
+  for (const changes of [
+    { line: "fogLine" },
+    { steps: ["school", "school"] },
+    { steps: ["pier", "inlet", "school", "shareWatch"] },
+    { third: { ...third.save.third, steps: ["yan"] } },
+  ])
+    assert.equal(
+      replayCampaign({
+        history: [],
+        decade: { ...end.save.decade, ...changes },
+      }),
+      null,
+    );
+});
+test("A decade slot keeps its own third year after the same route is earned with another apprentice", () => {
+  const first = play(
+    startYear([]),
+    "school",
+    "inlet",
+    "staff-school",
+    "lamp-school",
+    "nightSchool",
+  );
+  const second = play(
+    startSecond(first.save.year, first.accord),
+    "school",
+    "hall",
+    "resident",
+    "stay",
+    "careClass",
+  );
+  const graduate = startThird(second.save.second, second.accord);
+  const one = play(graduate, "man", "leave", "walk", "footLine");
+  const two = play(graduate, "yan", "coach", "walk", "footLine");
+  const done = play(
+    startDecade(one.save.third, one.accord),
+    "school",
+    "pier",
+    "homeEarly",
+    "shareWatch",
+    "rollCall",
+  );
+  const stop = timeline(done.save, done.accord)[4];
+  assert.equal(stop.chapter, 9);
+  assert.equal(advance(stop.before, "rollCall").accord, "rollCall");
+  assert.equal(
+    advance(
+      play(
+        startDecade(two.save.third, two.accord),
+        "school",
+        "pier",
+        "homeEarly",
+        "shareWatch",
+      ),
+      "rollCall",
+    ),
+    null,
+  );
+  const book = emptyLibrary();
+  book.routes.footLine = two.save;
+  book.routes.rollCall = done.save;
+  book.slots[0] = { time: 1, save: stop.before.save };
+  const records = [
+    ...reopened,
+    "nightSchool",
+    "careClass",
+    "footLine",
+    "rollCall",
+  ];
+  const data = {
+    "three-days-ashore:classic:records": records,
+    "three-days-ashore:classic:checkpoints": book,
+    "three-days-ashore:classic:run": stop.before.save,
+  };
+  const restore = () =>
+    parseBackup(
+      JSON.stringify({
+        format: "playisle",
+        version: 1,
+        createdAt: "2026-12-31T00:00:00Z",
+        data,
+      }),
+    );
+  assert.deepEqual(restore().data, data);
+  delete book.routes.footLine;
+  records.splice(-2, 1, "doorClass");
+  assert.throws(restore, /损坏/);
 });

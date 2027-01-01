@@ -38,9 +38,20 @@ import {
   winters,
   yearEnd,
 } from "./after";
-import { futures, inheritance, shifts, type Third } from "./third";
+import { afterTen, type Decade, hours, portraits } from "./decade";
+import { futures, handovers, inheritance, shifts, type Third } from "./third";
 import { contracts, replies, type Second, terms } from "./second";
 
+export function decadeInbox(book: Library) {
+  const ids = (Object.keys(handovers) as (keyof typeof handovers)[]).filter(
+    (id) => book.routes[id]?.third,
+  );
+  if (!ids.length) return "";
+  return `<details class="route-section decade"><summary>十年后 · 岁月终章</summary>${ids.map((id) => `<button data-decade="${id}">${finalScenes[id].title}<small>${finalScenes[book.routes[id]!.third!.contract].title}</small></button>`).join("")}</details>`;
+}
+export function album(state: Decade, ending?: Accord) {
+  return `<details class="route-section album" ${ending ? "open" : ""}><summary>${ending ? "十年合影" : "故人名册"} · ${finalScenes[state.line].title}</summary><small>${finalScenes[state.third.second.winter].title} · ${finalScenes[state.third.contract].title}</small>${(ending ? afterTen(state, ending) : portraits(state)).map((n) => `<h3>${n.title}</h3><p>${n.text}</p>`).join("")}</details>`;
+}
 export function thirdInbox(book: Library) {
   const ids = (Object.keys(contracts) as (keyof typeof contracts)[]).filter(
     (id) => book.routes[id]?.second,
@@ -49,7 +60,7 @@ export function thirdInbox(book: Library) {
   return `<details class="route-section succession"><summary>复航第三年 · 群岛传承</summary>${ids.map((id) => `<button data-third="${id}">${finalScenes[id].title}<small>${finalScenes[book.routes[id]!.second!.winter].title}</small></button>`).join("")}</details>`;
 }
 export function ledger(state: Third, ending?: Accord) {
-  return `<details class="route-section ledger" ${ending ? "open" : ""}><summary>${ending ? "离任以后" : "交班簿"} · ${finalScenes[state.contract].title}</summary><small>${finalScenes[state.second.winter].title}</small>${(ending ? futures(state, ending) : inheritance(state)).map((n) => `<h3>${n.title}</h3><p>${n.text}</p>`).join("")}</details>`;
+  return `<details class="route-section ledger" ${ending ? "open" : ""}><summary>${ending ? "离任以后" : "交班簿"} · ${finalScenes[state.contract].title}</summary><small>${finalScenes[state.second.winter].title}</small>${(ending ? futures(state, ending) : inheritance(state)).map((n) => `<h3>${n.title}</h3><p>${n.text}</p>`).join("")}${ending ? `<button data-decade="${ending}">岁月终章 · 十年后再回群岛</button>` : ""}</details>`;
 }
 export function inbox(book: Library) {
   const ids = (Object.keys(winters) as Winter[]).filter(
@@ -114,6 +125,13 @@ const hints: Record<Accord, string> = {
   circleLine: "第三年 · 环线实习后，给小砚留齐六个人。",
   fogLine: "第三年 · 安排应急队的小砚试一次岸船对答。",
   twinLine: "第三年 · 两地轮岗过的学徒可以共同署名。",
+  familyTable: "十年后 · 留在灶间，读完信。",
+  rollCall: "十年后 · 回访学校，带上阿满和一间固定教室，请学徒接班。",
+  returnSail: "十年后 · 去北汊，请继承船班的新人接手。",
+  doorBell: "十年后 · 去盐埠取信，再回家吃饭。",
+  leaveBook: "十年后 · 借调未还，替原岗补完一季假。",
+  lastKnot:
+    "十年后 · 至少两地落实旧约，继承环线或两地轮班。把有旧约的一站留到最后，三枚章到手后让学徒接班。",
   doorClass: "第三年 · 从邮袋班或没有教室的地方出发，带上讲义。",
   footLine: "第三年 · 先送人回家，航照可以再等一年。",
   careClass: "第二年 · 回复程栖，请人带教并留下护理班。",
@@ -153,6 +171,8 @@ const hints: Record<Accord, string> = {
 export function locationLabel(run: Campaign) {
   const { save } = run;
   switch (phase(run)) {
+    case "decade":
+      return "岁月终章 · " + hours[save.decade!.steps.length];
     case "third":
       return "复航第三年 · " + shifts[save.third!.steps.length];
     case "second":
@@ -206,7 +226,7 @@ function summary(mark: Bookmark) {
     minute: "2-digit",
     hour12: false,
   });
-  return `<p>${locationLabel(restored)} · ${date}</p><small>${last?.label ?? (mark.save.third ? finalScenes[mark.save.third.contract].title : mark.save.second ? finalScenes[mark.save.second.winter].title : mark.save.year ? "复航第一年" : mark.save.weave ? "刚摊开材料" : mark.save.finale ? "刚拆开回信" : "沿用首章交班")}${mark.save.third || mark.save.second || mark.save.year || mark.save.finale || mark.save.weave ? "" : " · 油 " + fuel(restored) + " 格"}</small>`;
+  return `<p>${locationLabel(restored)} · ${date}</p><small>${last?.label ?? (mark.save.decade ? finalScenes[mark.save.decade.line].title : mark.save.third ? finalScenes[mark.save.third.contract].title : mark.save.second ? finalScenes[mark.save.second.winter].title : mark.save.year ? "复航第一年" : mark.save.weave ? "刚摊开材料" : mark.save.finale ? "刚拆开回信" : "沿用首章交班")}${mark.save.decade || mark.save.third || mark.save.second || mark.save.year || mark.save.finale || mark.save.weave ? "" : " · 油 " + fuel(restored) + " 格"}</small>`;
 }
 
 export function slotList(book: Library, run: Campaign) {
@@ -235,6 +255,7 @@ export function routeList(stops: ReturnType<typeof timeline>) {
     "复航第一年",
     "复航第二年",
     "复航第三年",
+    "岁月终章",
   ];
   return (
     `<p class="archive-tip">选择要重新决定的一步。之后取得的物品、承诺和用掉的油会一起回退。</p>` +
@@ -322,11 +343,13 @@ export function gallery(records: RecordId[], book: Library, active = false) {
         const seen = records.includes(id);
         const scene = finalScenes[id];
         const year = book.routes[id]?.year;
+        const decade = book.routes[id]?.decade;
         const third = book.routes[id]?.third;
         const second = book.routes[id]?.second;
         return `<details class="route-section"><summary>${seen ? "✓ " + scene.title : "未发现 · 线索 " + (i + 1)}</summary>
  <p>${seen ? scene.text : hints[id]}</p>
  ${seen && year ? correspondence(year, id) : ""}
+ ${seen && decade ? album(decade, id) : ""}
  ${seen && third ? ledger(third, id) : ""}
  ${seen && second ? nextLetters(second, id) : ""}
  ${
