@@ -44,6 +44,8 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 
 打砖块的八关挑战独立记录通关数、双层砖状态和道具剩余时间，经典存档仍使用原键。含打砖块新模式数据的备份需在 V1.4-C 或后续兼容版本恢复。
 
+《三日停航》V1.9-L 基线样本见 [story-v2-baseline.json](../tests/fixtures/story-v2-baseline.json)，覆盖仅有交班与结局名、借油后议事途中、合卷只选一份材料、十年后已访两站且含手动档四类旧档。[兼容性用例](../tests/compatibility/story-v2-baseline.test.mjs)固定每份样本的当前位置、可选项、下一步与通关次数，并验证去掉必要前置时拒绝导入且当前数据不变。样本生成与基线结果见 [V2.0-A 基线记录](story-v2-baseline.md)。
+
 ## 游戏页面验收
 
 - 复用现有用例。规则变更优先覆盖主流程、会改变游戏结果的边界和已修复问题。

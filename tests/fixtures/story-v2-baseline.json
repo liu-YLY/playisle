@@ -1,0 +1,1216 @@
+{
+  "baseline": "37420c6",
+  "generatedFrom": "V1.9-L baseline, isolated Chromium session",
+  "samples": {
+    "legacyRecords": {
+      "format": "playisle",
+      "version": 1,
+      "createdAt": "2027-01-01T13:55:00.000Z",
+      "data": {
+        "three-days-ashore:classic:best": 3,
+        "three-days-ashore:classic:records": [
+          "relay",
+          "mutual",
+          "hold",
+          "watch"
+        ],
+        "three-days-ashore:classic:stats": {
+          "rounds": 2,
+          "days": {
+            "2027-01-01": 4345
+          }
+        }
+      }
+    },
+    "councilBorrowedOil": {
+      "format": "playisle",
+      "version": 1,
+      "createdAt": "2027-01-01T13:55:00.000Z",
+      "data": {
+        "three-days-ashore:classic:best": 2,
+        "three-days-ashore:classic:records": [
+          "medical"
+        ],
+        "three-days-ashore:classic:run": {
+          "history": [
+            "clinic",
+            "dispatch",
+            "shelter",
+            "reserve",
+            "wait",
+            "wait"
+          ],
+          "plan": "medical",
+          "storm": [
+            "lift",
+            "shelterCheck",
+            "oldRoad"
+          ],
+          "response": "ward",
+          "council": [
+            "doctor"
+          ]
+        }
+      }
+    },
+    "weaveSingleMaterial": {
+      "format": "playisle",
+      "version": 1,
+      "createdAt": "2027-01-01T13:55:00.000Z",
+      "data": {
+        "three-days-ashore:classic:best": 3,
+        "three-days-ashore:classic:checkpoints": {
+          "slots": [
+            null,
+            null,
+            null
+          ],
+          "routes": {
+            "deferred": {
+              "history": [
+                "wait",
+                "wait",
+                "wait",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "oldRoad",
+                "standby",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "caretaker",
+                "listen",
+                "listen"
+              ]
+            },
+            "watch": {
+              "history": [
+                "tower",
+                "bellhouse",
+                "landHorn",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "flats",
+                "standby",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "shoreVoice",
+                "vote",
+                "listen"
+              ]
+            },
+            "accountable": {
+              "history": [
+                "wharf",
+                "dispatch",
+                "audit",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "inquiry",
+              "storm": [
+                "crosscheck",
+                "oldRoad",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "openLedger",
+                "caretaker",
+                "vote"
+              ]
+            },
+            "respite": {
+              "history": [
+                "cot",
+                "dispatch",
+                "shelter",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "locker",
+                "standby",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "doctor",
+                "nightShift",
+                "vote"
+              ]
+            },
+            "tandem": {
+              "history": [
+                "knot",
+                "tower",
+                "survey",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "mooring",
+                "standby",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "chart",
+                "apprentice",
+                "vote"
+              ]
+            },
+            "returnPost": {
+              "history": [
+                "carbon",
+                "dispatch",
+                "wait",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "oldRoad",
+                "crosscheck",
+                "press"
+              ],
+              "response": "refuge",
+              "council": [
+                "receipt",
+                "openLedger",
+                "vote"
+              ]
+            },
+            "beacon": {
+              "history": [
+                "wharf",
+                "parcel",
+                "dispatch",
+                "promise",
+                "tower",
+                "repair"
+              ],
+              "plan": "hold",
+              "storm": [
+                "radio",
+                "signal",
+                "ferry"
+              ],
+              "response": "refuge",
+              "council": [
+                "keeper",
+                "captains",
+                "vote"
+              ]
+            },
+            "restitution": {
+              "history": [
+                "wharf",
+                "parcel",
+                "dispatch",
+                "report",
+                "audit",
+                "wait"
+              ],
+              "plan": "inquiry",
+              "storm": [
+                "crosscheck",
+                "trace",
+                "ferry"
+              ],
+              "response": "refuge",
+              "council": [
+                "clerk",
+                "openLedger",
+                "caretaker"
+              ]
+            },
+            "byName": {
+              "history": [
+                "stitch",
+                "dispatch",
+                "shelter",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "mattress",
+                "manifest",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "consent",
+                "openLedger",
+                "caretaker"
+              ]
+            },
+            "byHour": {
+              "history": [
+                "docket",
+                "dispatch",
+                "wharf",
+                "audit",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "spool",
+                "manifest",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "caretaker",
+                "redact",
+                "vote"
+              ]
+            },
+            "forwarding": {
+              "history": [],
+              "finale": {
+                "memory": [
+                  "cot",
+                  "knot",
+                  "carbon",
+                  "nightShift",
+                  "apprentice",
+                  "receipt",
+                  "beacon",
+                  "restitution"
+                ],
+                "steps": [
+                  "kitchen",
+                  "landing",
+                  "drawer",
+                  "retrace"
+                ]
+              }
+            },
+            "keepsake": {
+              "history": [],
+              "finale": {
+                "memory": [
+                  "cot",
+                  "knot",
+                  "carbon",
+                  "nightShift",
+                  "apprentice",
+                  "receipt",
+                  "beacon",
+                  "restitution"
+                ],
+                "steps": [
+                  "landing",
+                  "shoes",
+                  "stamps",
+                  "callSign"
+                ]
+              }
+            },
+            "correction": {
+              "history": [],
+              "finale": {
+                "memory": [
+                  "cot",
+                  "knot",
+                  "carbon",
+                  "nightShift",
+                  "apprentice",
+                  "receipt",
+                  "beacon",
+                  "restitution"
+                ],
+                "steps": [
+                  "stamps",
+                  "knots",
+                  "drawer",
+                  "auditSlip"
+                ]
+              }
+            },
+            "relayBook": {
+              "history": [],
+              "finale": {
+                "memory": [
+                  "cot",
+                  "knot",
+                  "carbon",
+                  "nightShift",
+                  "apprentice",
+                  "receipt",
+                  "beacon",
+                  "restitution"
+                ],
+                "steps": [
+                  "knots",
+                  "shoes",
+                  "stamps",
+                  "joinHands"
+                ]
+              }
+            },
+            "homecoming": {
+              "history": [],
+              "finale": {
+                "memory": [
+                  "cot",
+                  "knot",
+                  "carbon",
+                  "nightShift",
+                  "apprentice",
+                  "receipt",
+                  "beacon",
+                  "restitution"
+                ],
+                "steps": [
+                  "drawer",
+                  "kitchen",
+                  "knots",
+                  "privateTalk"
+                ]
+              }
+            }
+          },
+          "proofs": {
+            "cot": {
+              "history": [
+                "cot",
+                "dispatch",
+                "shelter",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "locker"
+              ]
+            },
+            "knot": {
+              "history": [
+                "knot",
+                "tower",
+                "survey",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "mooring"
+              ]
+            },
+            "carbon": {
+              "history": [
+                "carbon",
+                "dispatch",
+                "wait",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "oldRoad",
+                "crosscheck",
+                "press"
+              ]
+            }
+          },
+          "bonds": {
+            "nightShift": {
+              "history": [
+                "cot",
+                "dispatch",
+                "shelter",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "locker",
+                "standby",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "doctor",
+                "nightShift"
+              ]
+            },
+            "apprentice": {
+              "history": [
+                "knot",
+                "tower",
+                "survey",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "mooring",
+                "standby",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "chart",
+                "apprentice"
+              ]
+            },
+            "receipt": {
+              "history": [
+                "carbon",
+                "dispatch",
+                "wait",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "oldRoad",
+                "crosscheck",
+                "press"
+              ],
+              "response": "refuge",
+              "council": [
+                "receipt"
+              ]
+            }
+          }
+        },
+        "three-days-ashore:classic:records": [
+          "hold",
+          "deferred",
+          "watch",
+          "inquiry",
+          "accountable",
+          "respite",
+          "tandem",
+          "returnPost",
+          "beacon",
+          "restitution",
+          "byName",
+          "byHour",
+          "forwarding",
+          "keepsake",
+          "correction",
+          "relayBook",
+          "homecoming"
+        ],
+        "three-days-ashore:classic:run": {
+          "history": [],
+          "weave": [
+            "cloth"
+          ]
+        },
+        "three-days-ashore:classic:stats": {
+          "rounds": 15,
+          "days": {
+            "2027-01-01": 20874
+          }
+        }
+      }
+    },
+    "decadeTwoStopsWithSlot": {
+      "format": "playisle",
+      "version": 1,
+      "createdAt": "2027-01-01T13:55:00.000Z",
+      "data": {
+        "three-days-ashore:classic:best": 3,
+        "three-days-ashore:classic:checkpoints": {
+          "slots": [
+            {
+              "save": {
+                "history": [],
+                "decade": {
+                  "third": {
+                    "second": {
+                      "first": {
+                        "legacy": [
+                          "respite",
+                          "tandem",
+                          "returnPost",
+                          "accountable",
+                          "watch",
+                          "nightShift",
+                          "apprentice",
+                          "receipt"
+                        ],
+                        "steps": [
+                          "pier",
+                          "inlet",
+                          "staff-pier",
+                          "lamp-inlet"
+                        ]
+                      },
+                      "winter": "reserveBoat",
+                      "steps": [
+                        "school",
+                        "loan",
+                        "self",
+                        "pack"
+                      ]
+                    },
+                    "contract": "satchel",
+                    "steps": [
+                      "man",
+                      "coach",
+                      "visit"
+                    ]
+                  },
+                  "line": "doorClass",
+                  "steps": [
+                    "inlet",
+                    "pier"
+                  ]
+                }
+              },
+              "time": 1798811700317
+            },
+            null,
+            null
+          ],
+          "routes": {
+            "deferred": {
+              "history": [
+                "wait",
+                "wait",
+                "wait",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "oldRoad",
+                "standby",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "caretaker",
+                "listen",
+                "listen"
+              ]
+            },
+            "watch": {
+              "history": [
+                "tower",
+                "bellhouse",
+                "landHorn",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "flats",
+                "standby",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "shoreVoice",
+                "vote",
+                "listen"
+              ]
+            },
+            "accountable": {
+              "history": [
+                "wharf",
+                "dispatch",
+                "audit",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "inquiry",
+              "storm": [
+                "crosscheck",
+                "oldRoad",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "openLedger",
+                "caretaker",
+                "vote"
+              ]
+            },
+            "respite": {
+              "history": [
+                "cot",
+                "dispatch",
+                "shelter",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "locker",
+                "standby",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "doctor",
+                "nightShift",
+                "vote"
+              ]
+            },
+            "tandem": {
+              "history": [
+                "knot",
+                "tower",
+                "survey",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "mooring",
+                "standby",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "chart",
+                "apprentice",
+                "vote"
+              ]
+            },
+            "returnPost": {
+              "history": [
+                "carbon",
+                "dispatch",
+                "wait",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "oldRoad",
+                "crosscheck",
+                "press"
+              ],
+              "response": "refuge",
+              "council": [
+                "receipt",
+                "openLedger",
+                "vote"
+              ]
+            },
+            "beacon": {
+              "history": [
+                "wharf",
+                "parcel",
+                "dispatch",
+                "promise",
+                "tower",
+                "repair"
+              ],
+              "plan": "hold",
+              "storm": [
+                "radio",
+                "signal",
+                "ferry"
+              ],
+              "response": "refuge",
+              "council": [
+                "keeper",
+                "captains",
+                "vote"
+              ]
+            },
+            "restitution": {
+              "history": [
+                "wharf",
+                "parcel",
+                "dispatch",
+                "report",
+                "audit",
+                "wait"
+              ],
+              "plan": "inquiry",
+              "storm": [
+                "crosscheck",
+                "trace",
+                "ferry"
+              ],
+              "response": "refuge",
+              "council": [
+                "clerk",
+                "openLedger",
+                "caretaker"
+              ]
+            },
+            "byName": {
+              "history": [
+                "stitch",
+                "dispatch",
+                "shelter",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "mattress",
+                "manifest",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "consent",
+                "openLedger",
+                "caretaker"
+              ]
+            },
+            "byHour": {
+              "history": [
+                "docket",
+                "dispatch",
+                "wharf",
+                "audit",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "spool",
+                "manifest",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "caretaker",
+                "redact",
+                "vote"
+              ]
+            },
+            "forwarding": {
+              "history": [],
+              "finale": {
+                "memory": [
+                  "cot",
+                  "knot",
+                  "carbon",
+                  "nightShift",
+                  "apprentice",
+                  "receipt",
+                  "beacon",
+                  "restitution"
+                ],
+                "steps": [
+                  "kitchen",
+                  "landing",
+                  "drawer",
+                  "retrace"
+                ]
+              }
+            },
+            "keepsake": {
+              "history": [],
+              "finale": {
+                "memory": [
+                  "cot",
+                  "knot",
+                  "carbon",
+                  "nightShift",
+                  "apprentice",
+                  "receipt",
+                  "beacon",
+                  "restitution"
+                ],
+                "steps": [
+                  "landing",
+                  "shoes",
+                  "stamps",
+                  "callSign"
+                ]
+              }
+            },
+            "correction": {
+              "history": [],
+              "finale": {
+                "memory": [
+                  "cot",
+                  "knot",
+                  "carbon",
+                  "nightShift",
+                  "apprentice",
+                  "receipt",
+                  "beacon",
+                  "restitution"
+                ],
+                "steps": [
+                  "stamps",
+                  "knots",
+                  "drawer",
+                  "auditSlip"
+                ]
+              }
+            },
+            "relayBook": {
+              "history": [],
+              "finale": {
+                "memory": [
+                  "cot",
+                  "knot",
+                  "carbon",
+                  "nightShift",
+                  "apprentice",
+                  "receipt",
+                  "beacon",
+                  "restitution"
+                ],
+                "steps": [
+                  "knots",
+                  "shoes",
+                  "stamps",
+                  "joinHands"
+                ]
+              }
+            },
+            "homecoming": {
+              "history": [],
+              "finale": {
+                "memory": [
+                  "cot",
+                  "knot",
+                  "carbon",
+                  "nightShift",
+                  "apprentice",
+                  "receipt",
+                  "beacon",
+                  "restitution"
+                ],
+                "steps": [
+                  "drawer",
+                  "kitchen",
+                  "knots",
+                  "privateTalk"
+                ]
+              }
+            },
+            "bothLights": {
+              "history": [],
+              "weave": [
+                "cloth",
+                "air",
+                "stub",
+                "shift",
+                "shift",
+                "window",
+                "air",
+                "stub",
+                "answer"
+              ]
+            },
+            "reserveBoat": {
+              "history": [],
+              "year": {
+                "legacy": [
+                  "respite",
+                  "tandem",
+                  "returnPost",
+                  "accountable",
+                  "watch",
+                  "nightShift",
+                  "apprentice",
+                  "receipt"
+                ],
+                "steps": [
+                  "pier",
+                  "inlet",
+                  "staff-pier",
+                  "lamp-inlet"
+                ]
+              }
+            },
+            "satchel": {
+              "history": [],
+              "second": {
+                "first": {
+                  "legacy": [
+                    "respite",
+                    "tandem",
+                    "returnPost",
+                    "accountable",
+                    "watch",
+                    "nightShift",
+                    "apprentice",
+                    "receipt"
+                  ],
+                  "steps": [
+                    "pier",
+                    "inlet",
+                    "staff-pier",
+                    "lamp-inlet"
+                  ]
+                },
+                "winter": "reserveBoat",
+                "steps": [
+                  "school",
+                  "loan",
+                  "self",
+                  "pack"
+                ]
+              }
+            },
+            "doorClass": {
+              "history": [],
+              "third": {
+                "second": {
+                  "first": {
+                    "legacy": [
+                      "respite",
+                      "tandem",
+                      "returnPost",
+                      "accountable",
+                      "watch",
+                      "nightShift",
+                      "apprentice",
+                      "receipt"
+                    ],
+                    "steps": [
+                      "pier",
+                      "inlet",
+                      "staff-pier",
+                      "lamp-inlet"
+                    ]
+                  },
+                  "winter": "reserveBoat",
+                  "steps": [
+                    "school",
+                    "loan",
+                    "self",
+                    "pack"
+                  ]
+                },
+                "contract": "satchel",
+                "steps": [
+                  "man",
+                  "coach",
+                  "visit"
+                ]
+              }
+            }
+          },
+          "proofs": {
+            "cot": {
+              "history": [
+                "cot",
+                "dispatch",
+                "shelter",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "locker"
+              ]
+            },
+            "knot": {
+              "history": [
+                "knot",
+                "tower",
+                "survey",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "mooring"
+              ]
+            },
+            "carbon": {
+              "history": [
+                "carbon",
+                "dispatch",
+                "wait",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "oldRoad",
+                "crosscheck",
+                "press"
+              ]
+            }
+          },
+          "bonds": {
+            "nightShift": {
+              "history": [
+                "cot",
+                "dispatch",
+                "shelter",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "locker",
+                "standby",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "doctor",
+                "nightShift"
+              ]
+            },
+            "apprentice": {
+              "history": [
+                "knot",
+                "tower",
+                "survey",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "mooring",
+                "standby",
+                "standby"
+              ],
+              "response": "refuge",
+              "council": [
+                "chart",
+                "apprentice"
+              ]
+            },
+            "receipt": {
+              "history": [
+                "carbon",
+                "dispatch",
+                "wait",
+                "wait",
+                "wait",
+                "wait"
+              ],
+              "plan": "hold",
+              "storm": [
+                "oldRoad",
+                "crosscheck",
+                "press"
+              ],
+              "response": "refuge",
+              "council": [
+                "receipt"
+              ]
+            }
+          }
+        },
+        "three-days-ashore:classic:records": [
+          "hold",
+          "deferred",
+          "watch",
+          "inquiry",
+          "accountable",
+          "respite",
+          "tandem",
+          "returnPost",
+          "beacon",
+          "restitution",
+          "byName",
+          "byHour",
+          "forwarding",
+          "keepsake",
+          "correction",
+          "relayBook",
+          "homecoming",
+          "bothLights",
+          "reserveBoat",
+          "satchel",
+          "doorClass"
+        ],
+        "three-days-ashore:classic:run": {
+          "history": [],
+          "decade": {
+            "third": {
+              "second": {
+                "first": {
+                  "legacy": [
+                    "respite",
+                    "tandem",
+                    "returnPost",
+                    "accountable",
+                    "watch",
+                    "nightShift",
+                    "apprentice",
+                    "receipt"
+                  ],
+                  "steps": [
+                    "pier",
+                    "inlet",
+                    "staff-pier",
+                    "lamp-inlet"
+                  ]
+                },
+                "winter": "reserveBoat",
+                "steps": [
+                  "school",
+                  "loan",
+                  "self",
+                  "pack"
+                ]
+              },
+              "contract": "satchel",
+              "steps": [
+                "man",
+                "coach",
+                "visit"
+              ]
+            },
+            "line": "doorClass",
+            "steps": [
+              "inlet",
+              "pier"
+            ]
+          }
+        },
+        "three-days-ashore:classic:stats": {
+          "rounds": 19,
+          "days": {
+            "2027-01-01": 24120
+          }
+        }
+      }
+    }
+  }
+}
