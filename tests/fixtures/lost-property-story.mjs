@@ -1,5 +1,6 @@
 import {
   advanceDecision,
+  decisionTrail,
   replayDecisions,
 } from "../../src/shared/story/decision.ts";
 
@@ -76,6 +77,10 @@ export function opening() {
 
 export function advance(state, id) {
   return advanceDecision(rules, state, id);
+}
+
+export function trail(steps) {
+  return decisionTrail(rules, startState(), steps);
 }
 
 export function replayCampaign(value) {

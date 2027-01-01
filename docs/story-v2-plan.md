@@ -49,11 +49,13 @@
 
   **完成记录**　分支 `feat/story-v2-engine`。共享纯函数位于 [decision.ts](../src/shared/story/decision.ts)，提供 `advanceDecision` 与 `replayDecisions`；《三日停航》的推进与各章节回放改为调用共享校验，燃油、议事和合卷配对仍留在原游戏。测试目录的原创短篇 [lost-property-story.mjs](../tests/fixtures/lost-property-story.mjs) 复用同一契约，涵盖已用票根锁定、失信司机拒绝担保、已结束或非法序列不可恢复。新用例 [story-choice.test.mjs](../tests/games/story-choice.test.mjs) 6/6 通过，`npm run check` 共 191 个用例全部通过，含 V2.0-A 基线样本与全结局路线。
 
-- [ ] **V2.0-C 接入存档、回溯和多周目**（依赖 B）
+- [x] **V2.0-C 接入存档、回溯和多周目**（依赖 B）
 
   先复用决定点重放与选择前快照，再判断证物、关系和跨周目记录是否也有共同逻辑。每个故事自行解释哪些线索能永久保留。读写继续通过 [local.ts](../src/platform/storage/local.ts)，备份验证对接 [validation.ts](../src/platform/storage/validation.ts) 与 [schema.ts](../src/platform/storage/schema.ts)。新增字段先说明旧档缺失时如何处理。
 
   **完成条件**　旧档载入后完成一局，回溯改选并再次完成。图鉴保留两种结果，查看记录不计局。覆盖其他周目的同名路线后，旧手动档仍保留当时的证词和选项。切换取消、跨标签冲突、备份撤回均不丢进度。
+
+  **完成记录**　分支 `feat/story-v2-archive`。共享层在 [decision.ts](../src/shared/story/decision.ts) 增加选择前快照轨迹 `decisionTrail`，在 [archive.ts](../src/shared/story/archive.ts) 提供书签、空图鉴、记录追加、旧档书签校验和跨标签冲突保护。《三日停航》的时间线改为复用轨迹，手动档、切换备份、结局记录和备份校验接入共享类型与校验函数；证物 `proofs`、人物关系 `bonds` 以及跨周目记忆规则仍由本游戏解释。没有新增存档键或字段，旧档缺少可选 `previous`、`bonds`、`proofs` 时继续沿用原有默认值。测试短篇保存已见结局记录、手动档与回溯轨迹。用例 [story-archive.test.mjs](../tests/games/story-archive.test.mjs) 5/5 通过，覆盖 V2.0-A 旧档完成—回溯—另一结局、双结果记录、查看不计局、手动档独立保留以及跨标签冲突中止；`npm run check` 共 196 个用例全部通过，切换取消与备份撤回沿用既有浏览器、平台用例和桌面故事浏览器回归。短篇尚无正式页面与接入，留给 V2.0-D、V2.0-E。
 
 - [ ] **V2.0-D 复用阅读与交互**（依赖 C）
 

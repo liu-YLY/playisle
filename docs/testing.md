@@ -48,6 +48,8 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 
 共享选择与回放用例 [story-choice.test.mjs](../tests/games/story-choice.test.mjs) 用测试目录中的原创短篇 [lost-property-story.mjs](../tests/fixtures/lost-property-story.mjs) 验证 `src/shared/story/decision.ts` 的锁定、回放和结局约定，并核对《三日停航》同一初态与决定序列得到相同状态、可选行动和结局。
 
+存档、回溯与多周目用例 [story-archive.test.mjs](../tests/games/story-archive.test.mjs) 验证选择前快照、旧档完成—回溯—改选、图鉴保留两种结果且查看不计局、手动档与其他周目路线隔离、书签校验及跨标签冲突保护。
+
 ## 游戏页面验收
 
 - 复用现有用例。规则变更优先覆盖主流程、会改变游戏结果的边界和已修复问题。
