@@ -1,3 +1,4 @@
+import { futures, handovers } from "../../src/games/three-days-ashore/third.ts";
 import {
   contracts,
   replies,
@@ -27,6 +28,7 @@ import {
   replayCampaign,
   startLetter,
   startSecond,
+  startThird,
   startWeave,
   startYear,
 } from "../../src/games/three-days-ashore/campaign.ts";
@@ -1166,11 +1168,33 @@ test("A second-year backup keeps the original letters after another first year r
 
 test("Every available path from plain and fully supported first years reaches graduation", () => {
   const endings = new Set();
+  const seen = new Set(),
+    inherited = new Set();
+  function inherit(run) {
+    if (run.accord) {
+      inherited.add(run.accord);
+      return;
+    }
+    const choices = runOptions(run);
+    assert.ok(choices.length);
+    for (const id of choices) inherit(play(run, id));
+  }
   function walk(run) {
     if (run.accord) {
       if (run.save.year) walk(startSecond(run.save.year, run.accord));
       else {
         endings.add(run.accord);
+        const { winter, steps, first } = run.save.second;
+        const key = [
+          winter,
+          ...steps,
+          first.steps.includes(steps[0]),
+          run.accord,
+        ].join("/");
+        if (!seen.has(key)) {
+          seen.add(key);
+          inherit(startThird(run.save.second, run.accord));
+        }
         assert.equal(replies(run.save.second, run.accord).length, 3);
       }
       return;
@@ -1189,4 +1213,122 @@ test("Every available path from plain and fully supported first years reaches gr
     ),
   );
   assert.deepEqual(endings, new Set(Object.keys(contracts)));
+  assert.deepEqual(inherited, new Set(Object.keys(handovers)));
+});
+
+test("The same postal diploma leads to a shared line or a night school depending on the autumn assignment", () => {
+  const first = play(
+    startYear([]),
+    "school",
+    "inlet",
+    "staff-school",
+    "lamp-school",
+    "nightSchool",
+  );
+  const course = play(
+    startSecond(first.save.year, first.accord),
+    "pier",
+    "loan",
+    "borrowCrew",
+  );
+  const raised = play(course, "raise", "stampClass");
+  const exchanged = play(course, "exchange", "stampClass");
+  const start = (run) => startThird(run.save.second, run.accord);
+  assert.equal(advance(start(raised), "pair"), null);
+  assert.equal(advance(play(start(exchanged), "man", "leave"), "teach"), null);
+  const desk = play(start(raised), "man", "repayShift", "teach", "shoreDesk");
+  const twin = play(start(exchanged), "pair", "leave", "swap", "twinLine");
+  assert.match(futures(desk.save.third, desk.accord)[0].text, /补休单/);
+  const stop = timeline(twin.save, twin.accord)[2];
+  assert.equal(stop.chapter, 8);
+  assert.equal(play(stop.before, "swap", "twinLine").accord, "twinLine");
+  const book = emptyLibrary();
+  book.routes.stampClass = raised.save;
+  book.routes.twinLine = twin.save;
+  book.slots[0] = { time: 1, save: stop.before.save };
+  const data = {
+    "three-days-ashore:classic:records": [
+      ...reopened,
+      "nightSchool",
+      "stampClass",
+      "twinLine",
+    ],
+    "three-days-ashore:classic:checkpoints": book,
+    "three-days-ashore:classic:run": stop.before.save,
+  };
+  const restore = () =>
+    parseBackup(
+      JSON.stringify({
+        format: "playisle",
+        version: 1,
+        createdAt: "2026-12-31T00:00:00Z",
+        data,
+      }),
+    );
+  assert.deepEqual(restore().data, data);
+  const third = stop.before.save.third;
+  for (const changes of [
+    { contract: "roaming" },
+    { second: raised.save.second },
+    { second: course.save.second },
+    { steps: ["pair", "leave", "relay"] },
+  ])
+    assert.equal(
+      replayCampaign({ history: [], third: { ...third, ...changes } }),
+      null,
+    );
+  assert.equal(
+    replayCampaign({ ...stop.before.save, second: raised.save.second }),
+    null,
+  );
+  delete book.routes.stampClass;
+  data["three-days-ashore:classic:records"].splice(-2, 1, "satchel");
+  assert.throws(restore, /损坏/);
+});
+test("First-year rooms and winter routes still matter after identical graduation decisions", () => {
+  const options = (other, winter) => {
+    const first = play(
+      startYear([]),
+      "school",
+      other,
+      "staff-school",
+      "lamp-school",
+      winter,
+    );
+    const school = play(
+      startSecond(first.save.year, winter),
+      "pier",
+      other === "pier" ? "hall" : "loan",
+      "self",
+      "pack",
+      "satchel",
+    );
+    return runOptions(
+      play(startThird(school.save.second, school.accord), "man", "coach"),
+    );
+  };
+  assert.ok(options("pier", "nightSchool").includes("teach"));
+  assert.ok(!options("inlet", "nightSchool").includes("teach"));
+  for (const winter of ["nightSchool", "reserveBoat"]) {
+    const first = play(
+      startYear(["watch"]),
+      "school",
+      "pier",
+      "staff-school",
+      "lamp-school",
+      winter,
+    );
+    const school = play(
+      startSecond(first.save.year, winter),
+      "school",
+      "hall",
+      "resident",
+      "stay",
+      "careClass",
+    );
+    const choices = runOptions(
+      play(startThird(school.save.second, school.accord), "yan", "coach"),
+    );
+    assert.equal(choices.includes("direct"), winter === "nightSchool");
+  }
 });

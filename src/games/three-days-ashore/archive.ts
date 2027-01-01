@@ -38,8 +38,19 @@ import {
   winters,
   yearEnd,
 } from "./after";
-import { replies, type Second, terms } from "./second";
+import { futures, inheritance, shifts, type Third } from "./third";
+import { contracts, replies, type Second, terms } from "./second";
 
+export function thirdInbox(book: Library) {
+  const ids = (Object.keys(contracts) as (keyof typeof contracts)[]).filter(
+    (id) => book.routes[id]?.second,
+  );
+  if (!ids.length) return "";
+  return `<details class="route-section succession"><summary>复航第三年 · 群岛传承</summary>${ids.map((id) => `<button data-third="${id}">${finalScenes[id].title}<small>${finalScenes[book.routes[id]!.second!.winter].title}</small></button>`).join("")}</details>`;
+}
+export function ledger(state: Third, ending?: Accord) {
+  return `<details class="route-section ledger" ${ending ? "open" : ""}><summary>${ending ? "离任以后" : "交班簿"} · ${finalScenes[state.contract].title}</summary><small>${finalScenes[state.second.winter].title}</small>${(ending ? futures(state, ending) : inheritance(state)).map((n) => `<h3>${n.title}</h3><p>${n.text}</p>`).join("")}</details>`;
+}
 export function inbox(book: Library) {
   const ids = (Object.keys(winters) as Winter[]).filter(
     (id) => book.routes[id]?.year,
@@ -59,7 +70,9 @@ export function nextLetters(state: Second, ending: Accord) {
     ending,
   )
     .map((item) => `<h3>${item.title}</h3><p>${item.text}</p>`)
-    .join("")}</details>`;
+    .join(
+      "",
+    )}<button data-third="${ending}">群岛传承 · 进入复航第三年</button></details>`;
 }
 export function yearEntry(records: RecordId[]) {
   return records.includes("bothLights")
@@ -96,6 +109,13 @@ export function storeLibrary(value: Library) {
 }
 
 const hints: Record<Accord, string> = {
+  shoreDesk: "第三年 · 让阿满在改建或自建的教室试班，邮袋班要先补课。",
+  tideLine: "第三年 · 让小砚跟直达船实习，缺课可留师傅补足。",
+  circleLine: "第三年 · 环线实习后，给小砚留齐六个人。",
+  fogLine: "第三年 · 安排应急队的小砚试一次岸船对答。",
+  twinLine: "第三年 · 两地轮岗过的学徒可以共同署名。",
+  doorClass: "第三年 · 从邮袋班或没有教室的地方出发，带上讲义。",
+  footLine: "第三年 · 先送人回家，航照可以再等一年。",
   careClass: "第二年 · 回复程栖，请人带教并留下护理班。",
   chartClass: "第二年 · 沿丁师傅的潮图办学，给学徒留下教室。",
   stampClass: "第二年 · 帮周姐办邮务班，别错过秋季实习。",
@@ -133,6 +153,8 @@ const hints: Record<Accord, string> = {
 export function locationLabel(run: Campaign) {
   const { save } = run;
   switch (phase(run)) {
+    case "third":
+      return "复航第三年 · " + shifts[save.third!.steps.length];
     case "second":
       return "复航第二年 · " + terms[save.second!.steps.length];
     case "year":
@@ -184,7 +206,7 @@ function summary(mark: Bookmark) {
     minute: "2-digit",
     hour12: false,
   });
-  return `<p>${locationLabel(restored)} · ${date}</p><small>${last?.label ?? (mark.save.second ? finalScenes[mark.save.second.winter].title : mark.save.year ? "复航第一年" : mark.save.weave ? "刚摊开材料" : mark.save.finale ? "刚拆开回信" : "沿用首章交班")}${mark.save.second || mark.save.year || mark.save.finale || mark.save.weave ? "" : " · 油 " + fuel(restored) + " 格"}</small>`;
+  return `<p>${locationLabel(restored)} · ${date}</p><small>${last?.label ?? (mark.save.third ? finalScenes[mark.save.third.contract].title : mark.save.second ? finalScenes[mark.save.second.winter].title : mark.save.year ? "复航第一年" : mark.save.weave ? "刚摊开材料" : mark.save.finale ? "刚拆开回信" : "沿用首章交班")}${mark.save.third || mark.save.second || mark.save.year || mark.save.finale || mark.save.weave ? "" : " · 油 " + fuel(restored) + " 格"}</small>`;
 }
 
 export function slotList(book: Library, run: Campaign) {
@@ -212,6 +234,7 @@ export function routeList(stops: ReturnType<typeof timeline>) {
     "第十三响",
     "复航第一年",
     "复航第二年",
+    "复航第三年",
   ];
   return (
     `<p class="archive-tip">选择要重新决定的一步。之后取得的物品、承诺和用掉的油会一起回退。</p>` +
@@ -299,10 +322,12 @@ export function gallery(records: RecordId[], book: Library, active = false) {
         const seen = records.includes(id);
         const scene = finalScenes[id];
         const year = book.routes[id]?.year;
+        const third = book.routes[id]?.third;
         const second = book.routes[id]?.second;
         return `<details class="route-section"><summary>${seen ? "✓ " + scene.title : "未发现 · 线索 " + (i + 1)}</summary>
  <p>${seen ? scene.text : hints[id]}</p>
  ${seen && year ? correspondence(year, id) : ""}
+ ${seen && third ? ledger(third, id) : ""}
  ${seen && second ? nextLetters(second, id) : ""}
  ${
    seen
