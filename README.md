@@ -45,6 +45,7 @@ npm run dev
 - 玩法、训练和备份见[玩家指南](docs/playing.md)。
 - 分支、提交与 PR 流程见[贡献指南](CONTRIBUTING.md)，Agent 从 [AGENTS.md](AGENTS.md) 开始。
 - [游戏页面与交互](docs/game-design.md)、[音频规范](docs/audio.md)和[后续路线](docs/roadmap.md)记录产品约定。
+- [文字游戏 V2 迭代计划](docs/story-v2-plan.md)列出从引擎复用到专区上线的 20 项任务、验收条件和发版步骤。
 - [模块分工和存档兼容](docs/architecture.md)、[游戏接入](docs/games.md)与[测试和验收](docs/testing.md)供开发时查阅。
 
 ## 许可
