@@ -57,11 +57,13 @@
 
   **完成记录**　分支 `feat/story-v2-archive`。共享层在 [decision.ts](../src/shared/story/decision.ts) 增加选择前快照轨迹 `decisionTrail`，在 [archive.ts](../src/shared/story/archive.ts) 提供书签、空图鉴、记录追加、旧档书签校验和跨标签冲突保护。《三日停航》的时间线改为复用轨迹，手动档、切换备份、结局记录和备份校验接入共享类型与校验函数；证物 `proofs`、人物关系 `bonds` 以及跨周目记忆规则仍由本游戏解释。没有新增存档键或字段，旧档缺少可选 `previous`、`bonds`、`proofs` 时继续沿用原有默认值。测试短篇保存已见结局记录、手动档与回溯轨迹。用例 [story-archive.test.mjs](../tests/games/story-archive.test.mjs) 5/5 通过，覆盖 V2.0-A 旧档完成—回溯—另一结局、双结果记录、查看不计局、手动档独立保留以及跨标签冲突中止；`npm run check` 共 196 个用例全部通过，切换取消与备份撤回沿用既有浏览器、平台用例和桌面故事浏览器回归。短篇尚无正式页面与接入，留给 V2.0-D、V2.0-E。
 
-- [ ] **V2.0-D 复用阅读与交互**（依赖 C）
+- [x] **V2.0-D 复用阅读与交互**（依赖 C）
 
   对照 [reader.ts](../src/games/three-days-ashore/reader.ts)、[archive.ts](../src/games/three-days-ashore/archive.ts) 和 [页面规范](game-design.md)。让两个故事各自提供正文、选择、锁定原因、关系和结局分组。共用大字、返回故事、焦点恢复、图鉴筛选与回溯确认。短故事没有的面板直接省略。
 
   **完成条件**　两个故事均能用 键盘、鼠标和触屏完成。检查长中文、换段、暗色、320 像素窄屏和调大字号。只读浏览不写进度，暂停时不能推进，重开取消后焦点可继续操作。
+
+  **完成记录**　分支 `feat/story-v2-reader`。共享阅读组件位于 [reader.ts](../src/shared/story/reader.ts) 与 [reader.css](../src/shared/story/reader.css)，提供正文与时钟、可用和锁定选项、人物关系、图鉴分组筛选、面板切换与返回故事、存档卡片、回溯按钮、大字切换和路线切换确认；[game.ts](../src/shared/ui/game.ts) 抽出 `gameShell`，让公共游戏页与短故事预览共用暂停、重开、续玩、焦点恢复和对话框外壳。《三日停航》的页面、图鉴、存档与关系图改用共享组件，原存档与规则不变。短篇规则迁至 [rules.ts](../src/stories/lost-property/rules.ts)（测试样本再导出），正文、结局分组与关系在 [content.ts](../src/stories/lost-property/content.ts)；独立预览入口 `preview/lost-property/` 通过 [index.ts](../src/preview/lost-property/index.ts) 接入，只保留人物、存档、回溯和图鉴，海图与行囊等面板省略，默认大厅和游戏清单不包含该入口。用例 [story-reader.test.mjs](../tests/games/story-reader.test.mjs) 5/5 通过；[lost-property.cjs](../tests/e2e/lost-property.cjs) 在 1280、390、320 三种宽度覆盖键盘、鼠标或触屏完成两条结局、长中文换段、暗色、大字、暂停不推进、重开取消与回溯取消后的焦点、只读浏览不写存档、刷新续玩及读档；[story.cjs](../tests/e2e/story.cjs) 补充同样的暂停、重开和只读图鉴断言。`npm run check` 共 201 个用例全部通过，桌面宽度全站浏览器回归通过；本地完整浏览器检查仍被既有 Windows 数独 320×568 布局断言中断，另有蛇触摸计时在本机偶发落后，移动端故事与预览场景已单独在 390、320 通过，交由 CI 在 Ubuntu 跑完整回归。V2.0-E 再验证接入示例、首屏与分包数据。
 
 - [ ] **V2.0-E 用第二个故事验证边界**（依赖 D）
 

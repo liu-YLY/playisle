@@ -397,6 +397,7 @@ const assert = require("node:assert/strict");
         resume,
       });
       await require("./story.cjs")({ p, click, text, url });
+      await require("./lost-property.cjs")({ p, click, text, url, snap });
       console.log("passed", width);
       await context.close();
     }
