@@ -1,3 +1,4 @@
+import { type Decision, replayDecisions } from "../../shared/story/decision.ts";
 import type { Lead } from "./rules.ts";
 
 export const witnesses = ["nightShift", "apprentice", "receipt"] as const;
@@ -255,12 +256,15 @@ export function replayLetter(input: unknown): Finale | null {
   )
     return null;
   const state: Finale = { memory, steps: [] };
-  for (const id of input.steps) {
-    if (
-      !letterChoices(state).some((choice) => choice.id === id && !choice.reason)
-    )
-      return null;
-    state.steps.push(id);
-  }
-  return state;
+  return replayDecisions<Finale, Decision>(
+    {
+      choices: letterChoices,
+      step: (current, id) => ({
+        ...current,
+        steps: [...current.steps, id as Finale["steps"][number]],
+      }),
+    },
+    state,
+    input.steps,
+  );
 }

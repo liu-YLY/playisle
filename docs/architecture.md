@@ -8,7 +8,7 @@
 | 玩法与交互 | [games](../src/games/) 下对应游戏 | `rules.ts` 处理局面和胜负，`index.ts` 绑定输入和渲染，`style.css` 维护样式，`storage.ts` 校验旧局面。AI、关卡和题库按需独立。 |
 | 大厅、战绩、关于页 | [pages](../src/pages/) | 每页通过自己的 `index.ts` 启动。备份弹窗位于战绩页。 |
 | 暂停、续玩与结算 | [shared/ui/game.ts](../src/shared/ui/game.ts) | 游戏用 `page` 注册暂停与恢复回调，首次有效操作调用 `start`，结算时清除进行中的局面并结束统计。 |
-| 复用交互 | [shared](../src/shared/) | 键盘快捷键过滤在 `input`，音效在 `audio`，模式栏和选关在 `ui`，公共样式在 `styles`。 |
+| 复用交互 | [shared](../src/shared/) | 键盘快捷键过滤在 `input`，音效在 `audio`，模式栏和选关在 `ui`，公共样式在 `styles`。故事的选择校验与序列回放在 `shared/story/decision.ts`，只操作状态与规则，不引用具体游戏或平台存储。 |
 | 每日题和战绩 | [platform](../src/platform/) | `daily.ts` 管理日期与挑战完成状态，`statistics.ts` 管理时长和局数，`library.ts` 组合最近游玩与续玩列表。 |
 
 ## 存档兼容

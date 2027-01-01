@@ -41,11 +41,13 @@
 
   **完成记录**　分支 `feat/story-v2-baseline`。四份固定样本见 [story-v2-baseline.json](../tests/fixtures/story-v2-baseline.json)，兼容性用例见 [story-v2-baseline.test.mjs](../tests/compatibility/story-v2-baseline.test.mjs)，提交、命令结果、样本位置与反例见[基线记录](story-v2-baseline.md)。6 个兼容用例通过，全结局用例 34/34 通过；借油、合卷、十年后样本去掉必要前置后均被拒绝且当前数据不变。一次性生成脚本未保留在仓库。
 
-- [ ] **V2.0-B 提取最小选择与回放能力**（依赖 A）
+- [x] **V2.0-B 提取最小选择与回放能力**（依赖 A）
 
   先在测试目录写一个十分钟内可走完的原创小故事。示例为「末班车的失物」，两次行动内可选择查票、问司机或送还失物。让一张已用掉的票无法再次出示，让一位失信的证人拒绝担保。沿用现有 `choices`、`advance` 和 `replayCampaign` 的调用习惯，比较两款故事的实际共同点。把两边都需要的纯函数放入建议目录 `src/shared/story/`。
 
   **完成条件**　同一初态和决定序列得到相同状态、可选行动和结局。锁定行动不会改变进度，非法序列不可恢复。共享层不引用具体游戏、浏览器 DOM 或本地存储。燃油、议事、五份证词的配对仍在原游戏内。
+
+  **完成记录**　分支 `feat/story-v2-engine`。共享纯函数位于 [decision.ts](../src/shared/story/decision.ts)，提供 `advanceDecision` 与 `replayDecisions`；《三日停航》的推进与各章节回放改为调用共享校验，燃油、议事和合卷配对仍留在原游戏。测试目录的原创短篇 [lost-property-story.mjs](../tests/fixtures/lost-property-story.mjs) 复用同一契约，涵盖已用票根锁定、失信司机拒绝担保、已结束或非法序列不可恢复。新用例 [story-choice.test.mjs](../tests/games/story-choice.test.mjs) 6/6 通过，`npm run check` 共 191 个用例全部通过，含 V2.0-A 基线样本与全结局路线。
 
 - [ ] **V2.0-C 接入存档、回溯和多周目**（依赖 B）
 
