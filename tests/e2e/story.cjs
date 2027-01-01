@@ -452,4 +452,43 @@ module.exports = async ({ p, click, text, url }) => {
   await act("footLine");
   assert.match(await text("#board .ledger"), /补休单/);
   assert.equal(await rounds(), beforeLetter + 10);
+
+  await click('#board [data-decade="footLine"]');
+  await confirm();
+  assert.equal(await title(), "岁月终章");
+  await act("inlet");
+  await act("pier");
+  await act("homeEarly");
+  await act("supper");
+  await act("doorBell");
+  assert.equal(await title(), "最远一户的门铃");
+  assert.match(await text("#board .album"), /轮休当成了惯例/);
+  await manage("gallery");
+  await click('.guide .route-section summary:text-matches("三把钥匙各走一站")');
+  await click('.guide [data-decade="circleLine"]');
+  await confirm();
+  await click('[data-guide="map"]');
+  await click('[data-use="school"]');
+  await act("pier");
+  await fromLobby();
+  assert.equal(await title(), "给下一个来上班的人");
+  await act("inlet");
+  await act("shareWatch");
+  await act("lastKnot");
+  assert.equal(await title(), "这一次，来接你");
+  assert.match(await text("#board .album"), /销账章/);
+  await manage("gallery");
+  await click('.guide .route-section summary:text-matches("这一次，来接你")');
+  await click('[data-route="lastKnot"]');
+  await click(
+    '.route-section[open] [data-rewind]:text-matches("去北汊看船头")',
+  );
+  await confirm();
+  assert.equal(await rounds(), beforeLetter + 12);
+  await act("homeEarly");
+  await act("shareWatch");
+  assert.equal(await p.locator('[data-decision="lastKnot"]').count(), 0);
+  await act("leaveBook");
+  assert.equal(await title(), "整整一个秋天");
+  assert.equal(await rounds(), beforeLetter + 13);
 };

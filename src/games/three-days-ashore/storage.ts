@@ -24,6 +24,7 @@ import { isLead, plans } from "./rules.ts";
 
 import { completeSet, seal } from "./weave.ts";
 import { winters } from "./after.ts";
+import { farewells } from "./decade.ts";
 import { handovers } from "./third.ts";
 import { contracts } from "./second.ts";
 const recordKey = "three-days-ashore:classic:records";
@@ -31,13 +32,15 @@ function validRun(value: Data, data: Data) {
   const run = replayCampaign(value);
   if (!run) return false;
   const archived = data[recordKey];
-  const second = run.save.third?.second ?? run.save.second;
+  const third = run.save.decade?.third ?? run.save.third;
+  const second = third?.second ?? run.save.second;
   const first = second?.first ?? run.save.year;
   if (first) {
     if (!Array.isArray(archived)) return false;
     const book = data["three-days-ashore:classic:checkpoints"];
-    if (run.save.third && !archived.includes(run.save.third.contract))
+    if (run.save.decade && !archived.includes(run.save.decade.line))
       return false;
+    if (third && !archived.includes(third.contract)) return false;
     if (second && !archived.includes(second.winter)) return false;
     const legacy = yearMemory(archived, record(book) ? book : {});
     return !!legacy && first.legacy.every((key) => legacy.includes(key));
@@ -145,6 +148,8 @@ export const storage: GameStorage = {
     (!value.includes(seal.id) || completeSet(value)) &&
     (!value.some((id) => Object.hasOwn(winters, id)) ||
       value.includes(seal.id)) &&
+    (!value.some((id) => Object.hasOwn(farewells, id)) ||
+      value.some((id) => Object.hasOwn(handovers, id))) &&
     (!value.some((id) => Object.hasOwn(handovers, id)) ||
       value.some((id) => Object.hasOwn(contracts, id))) &&
     (!value.some((id) => Object.hasOwn(contracts, id)) ||
