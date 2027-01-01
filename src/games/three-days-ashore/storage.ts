@@ -1,9 +1,9 @@
 import {
-  count,
   type Data,
   type GameStorage,
   record,
 } from "../../platform/storage/validation.ts";
+import { validBookmark as storedBookmark } from "../../shared/story/archive.ts";
 import {
   accords,
   advance,
@@ -111,15 +111,8 @@ export const storage: GameStorage = {
           return false;
       }
     }
-    function validBookmark(slot: unknown) {
-      return (
-        record(slot) &&
-        count(slot.time) &&
-        slot.time <= 8640000000000000 &&
-        record(slot.save) &&
-        validRun(slot.save, data)
-      );
-    }
+    const validBookmark = (slot: unknown) =>
+      storedBookmark(slot, (save) => validRun(save, data));
     if (!value.slots.every((slot) => slot === null || validBookmark(slot)))
       return false;
     if (value.previous !== undefined && !validBookmark(value.previous))

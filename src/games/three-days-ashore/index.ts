@@ -1,4 +1,9 @@
 import { filterGallery, relationshipMap } from "./reader";
+import {
+  addRecord,
+  bookmark,
+  updateArchive,
+} from "../../shared/story/archive.ts";
 import { $, key, read, tone, write } from "../../shared/ui/base";
 import { page } from "../../shared/ui/game";
 import {
@@ -189,12 +194,11 @@ function showArchive(view: string, ending?: Accord, message = ""): void {
 }
 
 function changeBook(update: (book: Library) => void, message: string) {
-  const book = library();
-  if (JSON.stringify(book) !== JSON.stringify(displayedBook)) {
+  const book = updateArchive(library(), displayedBook, update);
+  if (!book) {
     showArchive("slots", undefined, "存档已在其他页面更新，请重新选择。");
     return false;
   }
-  update(book);
   if (!storeLibrary(book)) return false;
   if (message) showArchive("slots", undefined, message);
   return true;
@@ -208,7 +212,7 @@ function switchRoute(next: Campaign, label: string) {
     if (
       active &&
       !changeBook((book) => {
-        book.previous = { save: previous, time: Date.now() };
+        book.previous = bookmark(previous);
       }, "")
     )
       return;
@@ -264,7 +268,7 @@ function archiveAction(target: HTMLButtonElement) {
     const save = () =>
       changeBook(
         (book) => {
-          book.slots[i] = clear ? null : { save: run.save, time: Date.now() };
+          book.slots[i] = clear ? null : bookmark(run.save);
         },
         label + (clear ? " 已清空" : " 已保存"),
       );
@@ -951,7 +955,8 @@ function render(focus = false) {
 
 function record(ending: RecordId) {
   const records = read<RecordId[]>(recordKey, []);
-  if (!records.includes(ending)) write(recordKey, [...records, ending]);
+  const next = addRecord(records, ending);
+  if (next) write(recordKey, next);
 }
 
 function openDecade(id: string) {

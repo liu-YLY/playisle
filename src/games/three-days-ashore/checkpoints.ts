@@ -1,4 +1,10 @@
 import {
+  type Archive,
+  emptyArchive,
+  type Bookmark as StoredBookmark,
+} from "../../shared/story/archive.ts";
+import { decisionTrail } from "../../shared/story/decision.ts";
+import {
   type Accord,
   advance,
   type Campaign,
@@ -25,17 +31,14 @@ import { isLead, type Lead } from "./rules.ts";
 import { type Legacy, promises } from "./after.ts";
 import { seal } from "./weave.ts";
 export const slotCount = 3;
-export type Bookmark = { save: Save; time: number };
-export type Library = {
-  slots: (Bookmark | null)[];
-  previous?: Bookmark;
+export type Bookmark = StoredBookmark<Save>;
+export type Library = Archive<Save, Accord> & {
   bonds?: Partial<Record<Witness, Save>>;
   proofs?: Partial<Record<Lead, Save>>;
-  routes: Partial<Record<Accord, Save>>;
 };
 
 export function emptyLibrary(): Library {
-  return { slots: Array(slotCount).fill(null), routes: {} };
+  return emptyArchive<Save, Accord>(slotCount);
 }
 
 export function collected(records: RecordId[], proofs: Library["proofs"]) {
@@ -112,7 +115,7 @@ export function timeline(save: Save, ending?: Accord) {
     save.finale ||
     save.weave
   ) {
-    let run = save.decade
+    const run = save.decade
       ? startDecade(save.decade.third, save.decade.line)
       : save.third
         ? startThird(save.third.second, save.third.contract)
@@ -132,32 +135,37 @@ export function timeline(save: Save, ending?: Accord) {
         save.weave!),
     ];
     if (ending) actions.push(ending);
-    return actions.map((id, index) => {
-      const before = run;
-      const label = choices(before).find((item) => item.id === id)!.label;
-      run = advance(before, id)!;
-      return {
-        chapter: save.decade
-          ? 9
-          : save.third
-            ? 8
-            : save.second
-              ? 7
-              : save.year
-                ? 6
-                : save.weave
-                  ? 5
-                  : 4,
-        label:
-          save.weave && index < 8
-            ? "第" + (Math.floor(index / 2) + 1) + "组 · " + label
-            : label,
-        before,
-      };
-    });
+    const stops = decisionTrail(
+      {
+        choices: (state) => choices(state),
+        step: (state, id) => advance(state, id),
+        ended: (state) => Boolean(state.accord),
+      },
+      run,
+      actions,
+    );
+    if (!stops) throw Error("无法重放故事路线");
+    return stops.map(({ before, choice }, index) => ({
+      chapter: save.decade
+        ? 9
+        : save.third
+          ? 8
+          : save.second
+            ? 7
+            : save.year
+              ? 6
+              : save.weave
+                ? 5
+                : 4,
+      label:
+        save.weave && index < 8
+          ? "第" + (Math.floor(index / 2) + 1) + "组 · " + choice.label
+          : choice.label,
+      before,
+    }));
   }
   const archived = !save.history.length && save.plan;
-  let run = archived ? fromArchive(archived) : opening([])!;
+  const run = archived ? fromArchive(archived) : opening([])!;
   const joint = !!connection(save);
   const sources = investigation(save)?.sources ?? [];
   const steps: string[] = [...save.history];
@@ -167,15 +175,20 @@ export function timeline(save: Save, ending?: Accord) {
   if (save.response) steps.push(save.response);
   if (save.council) steps.push("startCouncil", ...save.council);
   if (ending) steps.push(ending);
+  const trail = decisionTrail(
+    {
+      choices: (state) => choices(state, [...sources], joint),
+      step: (state, id) => advance(state, id, [...sources], joint),
+      ended: (state) => Boolean(state.accord),
+    },
+    run,
+    steps,
+  );
+  if (!trail) throw Error("无法重放故事路线");
   const stops: { chapter: number; label: string; before: Campaign }[] = [];
-  for (const step of steps) {
-    const before = run;
+  for (const { before, choice } of trail) {
     const stage = phase(before);
-    run = advance(before, step, [...sources], joint)!;
     if (stage === "firstClose" || stage === "secondClose") continue;
-    const choice = choices(before, [...sources], joint).find(
-      (item) => item.id === step,
-    )!;
     stops.push({
       chapter: before.save.council ? 3 : before.save.storm ? 2 : 1,
       label: choice.label,
