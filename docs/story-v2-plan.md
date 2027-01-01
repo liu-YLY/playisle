@@ -31,13 +31,15 @@
 
 目标是让第二个故事复用已有能力，同时保留《三日停航》的特殊规则。先读 [campaign.ts](../src/games/three-days-ashore/campaign.ts)、[checkpoints.ts](../src/games/three-days-ashore/checkpoints.ts)、[storage.ts](../src/games/three-days-ashore/storage.ts) 和 [公共游戏页](../src/shared/ui/game.ts)。
 
-- [ ] **V2.0-A 固定旧版行为与存档样本**
+- [x] **V2.0-A 固定旧版行为与存档样本**
 
   1. 运行下方基线命令。记录提交、Node 版本、测试结果和构建体积。在最新主分支已变化时，另用 `6d0fe34` 的独立目录生成原版对照样本。
   2. 从隔离测试局生成四组数据，放入 `tests/fixtures/`。覆盖仅有交班与结局名、借油后议事途中、合卷只选一份材料、十年后已访两站且含手动档。保留必要前置记录和证词来源。禁止提交个人备份。
   3. 在 `tests/compatibility/` 加载固定样本，记录每份档案的当前位置、可点与不可点选项、下一步结果、通关次数。每个旧版本样本只生成一次。
 
   **完成条件**　不改业务代码，四份样本都能恢复到指定位置。改掉一份样本里的必要前置条件，导入被拒且当前数据不变。记录 [全结局用例](../tests/games/three-days-ashore-routes.test.mjs) 的结果。
+
+  **完成记录**　分支 `feat/story-v2-baseline`。四份固定样本见 [story-v2-baseline.json](../tests/fixtures/story-v2-baseline.json)，兼容性用例见 [story-v2-baseline.test.mjs](../tests/compatibility/story-v2-baseline.test.mjs)，提交、命令结果、样本位置与反例见[基线记录](story-v2-baseline.md)。6 个兼容用例通过，全结局用例 34/34 通过；借油、合卷、十年后样本去掉必要前置后均被拒绝且当前数据不变。一次性生成脚本未保留在仓库。
 
 - [ ] **V2.0-B 提取最小选择与回放能力**（依赖 A）
 
@@ -72,6 +74,7 @@ git status -sb
 git log -1 --oneline
 node --version
 npm ci
+npm run games:sync
 node --test tests/games/three-days-ashore*.test.mjs
 npm run check
 npm run build
