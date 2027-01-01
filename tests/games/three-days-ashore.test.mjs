@@ -1,3 +1,4 @@
+import { cargoNote } from "../../src/games/three-days-ashore/later.ts";
 import {
   afterTen,
   farewells,
@@ -14,6 +15,8 @@ import {
 } from "../../src/games/three-days-ashore/after.ts";
 import {
   atlas,
+  contacts,
+  hornNote,
   possessions,
 } from "../../src/games/three-days-ashore/island.ts";
 import assert from "node:assert/strict";
@@ -1513,4 +1516,69 @@ test("A decade slot keeps its own third year after the same route is earned with
   delete book.routes.footLine;
   records.splice(-2, 1, "doorClass");
   assert.throws(restore, /损坏/);
+});
+
+test("The Salt Pier and horn advice respects remaining shifts, fuel and hearing slots", () => {
+  const cargo = play(
+    opening(["wharf", "parcel", "promise", "tower", "dispatch", "wait"]),
+    "hold",
+    "startStorm",
+  );
+  assert.match(cargoNote(play(cargo, "standby", "standby")), /只剩一轮/);
+  const rescued = play(
+    cargo,
+    "radio",
+    "ferry",
+    "standby",
+    "refuge",
+    "startCouncil",
+  );
+  assert.match(cargoNote(play(rescued, "listen")), /议事轮次不够/);
+  assert.match(
+    cargoNote(play(rescued, "keeper", "captains", "vote")),
+    /已经齐/,
+  );
+  const dry = play(
+    opening(["wharf", "parcel", "promise", "clinic", "shelter", "wait"]),
+    "medical",
+    "startStorm",
+    "triage",
+    "lift",
+  );
+  assert.match(cargoNote(dry), /缺油/);
+  const horn = play(
+    opening(["tower", "bellhouse", "landHorn", "wait", "wait", "wait"]),
+    "hold",
+    "startStorm",
+  );
+  assert.match(hornNote(play(horn, "standby", "standby")), /各留一轮/);
+  const joint = play(
+    horn,
+    "flats",
+    "shareLog",
+    "standby",
+    "refuge",
+    "startCouncil",
+    "listen",
+  );
+  assert.match(hornNote(joint), /回溯/);
+});
+test("Restoring the night register also makes the caretaker available through People", () => {
+  const run = play(
+    opening(["docket", "wharf", "dispatch", "audit", "tower", "repair"]),
+    "inquiry",
+    "startStorm",
+    "spool",
+    "manifest",
+    "signal",
+    "chain",
+    "startCouncil",
+  );
+  assert.ok(runOptions(run).includes("caretaker"));
+  assert.ok(
+    contacts(run.save).some(
+      ([name, , ...actions]) =>
+        name === "程栖" && actions.includes("caretaker"),
+    ),
+  );
 });

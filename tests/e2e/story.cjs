@@ -39,6 +39,16 @@ module.exports = async ({ p, click, text, url }) => {
   await fromLobby();
   assert.equal(await title(), "灯塔还认得内线");
   assert.equal(await text(".story-log summary"), "值班簿（2）");
+  const original = await save();
+  await click("[data-font]");
+  assert.equal(
+    await p
+      .locator(".story-text")
+      .evaluate((el) => getComputedStyle(el).fontSize),
+    "18px",
+  );
+  await click("[data-font]");
+  assert.deepEqual(await save(), original);
 
   for (const id of ["repair", "shore", "dispatch", "wait"]) await act(id);
   assert.equal(await title(), "在值班簿上落款");
@@ -102,6 +112,10 @@ module.exports = async ({ p, click, text, url }) => {
   await resume();
   await click('[data-guide="people"]');
   assert.match(await text(".guide"), /愿意和沈姨同班/);
+  const joint = await save();
+  await click('.bond-map summary:has-text("联防")');
+  assert.match(await text(".bond-map details[open] p"), /收下潮册/);
+  assert.deepEqual(await save(), joint);
   await click("[data-back]");
   for (const step of [
     "standby",
@@ -125,6 +139,18 @@ module.exports = async ({ p, click, text, url }) => {
     );
   const completed = await rounds();
   await manage("gallery");
+  const filter = async (section, mode) => {
+    await p.locator("[data-shelf]").selectOption(section);
+    await p.locator("[data-seen]").selectOption(mode);
+  };
+  await filter("十年后", "seen");
+  assert.match(await text("[data-results]"), /没有符合/);
+  assert.equal(await p.locator("[data-echo]").count(), 0);
+  await filter("复航公约", "missing");
+  assert.equal(await p.locator("[data-ending]:visible").count(), 8);
+  assert.equal(await p.locator('[data-ending="duet"]:visible').count(), 0);
+  await filter("复航公约", "seen");
+  assert.equal(await p.locator("[data-ending]:visible").count(), 2);
   await click('.route-section summary:text-matches("一长一短")');
   await click('[data-route="duet"]');
   await click('.route-section[open] [data-rewind]:text-matches("丁师傅说明")');
@@ -472,13 +498,34 @@ module.exports = async ({ p, click, text, url }) => {
   await act("pier");
   await fromLobby();
   assert.equal(await title(), "给下一个来上班的人");
+  await click('[data-guide="people"]');
+  await click('.bond-map summary:has-text("借调")');
+  assert.match(await text(".bond-map details[open]"), /尚欠一季/);
+  await click("[data-back]");
   await act("inlet");
   await act("shareWatch");
+  await click('[data-guide="people"]');
+  await click('.bond-map summary:has-text("已补班")');
+  assert.match(await text(".bond-map details[open]"), /轮流承担/);
+  await click("[data-back]");
   await act("lastKnot");
   assert.equal(await title(), "这一次，来接你");
   assert.match(await text("#board .album"), /销账章/);
   await manage("gallery");
-  await click('.guide .route-section summary:text-matches("这一次，来接你")');
+  await filter("复航第一年", "missing");
+  await click(".echoes summary");
+  await click('[data-echo="lastKnot"]');
+  assert.equal(
+    await p.locator('[data-ending="lastKnot"][open]:visible').count(),
+    1,
+  );
+  assert.equal(
+    await p
+      .locator('[data-ending="lastKnot"] > p')
+      .evaluate((el) => getComputedStyle(el).whiteSpace),
+    "pre-line",
+  );
+  assert.equal(await rounds(), beforeLetter + 12);
   await click('[data-route="lastKnot"]');
   await click(
     '.route-section[open] [data-rewind]:text-matches("去北汊看船头")',

@@ -1,3 +1,4 @@
+import { echoBook, shelf } from "./reader";
 import { key, read, write } from "../../shared/ui/base";
 import {
   type Accord,
@@ -126,10 +127,11 @@ const hints: Record<Accord, string> = {
   fogLine: "第三年 · 安排应急队的小砚试一次岸船对答。",
   twinLine: "第三年 · 两地轮岗过的学徒可以共同署名。",
   familyTable: "十年后 · 留在灶间，读完信。",
-  rollCall: "十年后 · 回访学校，带上阿满和一间固定教室，请学徒接班。",
+  rollCall:
+    "十年后 · 回访学校，让阿满参与接班，请学徒值夜。学校需要首年改建，或由护理班搭起新屋。",
   returnSail: "十年后 · 去北汊，请继承船班的新人接手。",
   doorBell: "十年后 · 去盐埠取信，再回家吃饭。",
-  leaveBook: "十年后 · 借调未还，替原岗补完一季假。",
+  leaveBook: "十年后 · 借调后没安排轮岗，第三年又未补班，十年后替人值守。",
   lastKnot:
     "十年后 · 至少两地落实旧约，继承环线或两地轮班。把有旧约的一站留到最后，三枚章到手后让学徒接班。",
   doorClass: "第三年 · 从邮袋班或没有教室的地方出发，带上讲义。",
@@ -137,7 +139,7 @@ const hints: Record<Accord, string> = {
   careClass: "第二年 · 回复程栖，请人带教并留下护理班。",
   chartClass: "第二年 · 沿丁师傅的潮图办学，给学徒留下教室。",
   stampClass: "第二年 · 帮周姐办邮务班，别错过秋季实习。",
-  roaming: "第二年 · 去年的三站环线可以载着学生轮岗。",
+  roaming: "第二年 · 在三站环线上用甲板上课，断堤时选择随船实习。",
   watchClass: "第二年 · 找到接过冬灯的应急值守点，借船坞实训。",
   satchel: "第二年 · 断堤时，邮袋也能把课送出去。",
   nightSchool: "后日谈 · 让岬角学校有人接夜班，把冬灯留给程栖。",
@@ -328,6 +330,14 @@ export function dossier(records: RecordId[], active = false) {
 
 export function gallery(records: RecordId[], book: Library, active = false) {
   const ids = Object.keys(accords) as Accord[];
+  const groups = [...new Set(ids.map(shelf))].map((name) => {
+    const items = ids.filter((id) => shelf(id) === name);
+    return {
+      name,
+      items,
+      count: items.filter((id) => records.includes(id)).length,
+    };
+  });
   const unlocked = ids.filter((id) => records.includes(id));
   const handoffs = (Object.keys(plans) as Plan[]).filter((plan) =>
     records.includes(plan),
@@ -338,15 +348,21 @@ export function gallery(records: RecordId[], book: Library, active = false) {
     dossier(records, active) +
     reply(records) +
     evidenceBoard(records, book, false) +
-    ids
-      .map((id, i) => {
-        const seen = records.includes(id);
-        const scene = finalScenes[id];
-        const year = book.routes[id]?.year;
-        const decade = book.routes[id]?.decade;
-        const third = book.routes[id]?.third;
-        const second = book.routes[id]?.second;
-        return `<details class="route-section"><summary>${seen ? "✓ " + scene.title : "未发现 · 线索 " + (i + 1)}</summary>
+    echoBook(records) +
+    `<div class="gallery-filters"><label>篇章<select data-shelf><option value="">全部篇章</option>${groups.map(({ name, count, items }) => `<option value="${name}">${name} · ${count}/${items.length}</option>`).join("")}</select></label><label>收集状态<select data-seen><option value="">全部</option><option value="seen">已发现</option><option value="missing">未发现</option></select></label></div><small role="status" data-results>显示 ${ids.length} 个结局</small>` +
+    groups
+      .map(
+        ({ name, items, count }) =>
+          `<section class="ending-group" data-group="${name}"><h3>${name}<span>${count} / ${items.length}</span></h3>${items
+            .map((id) => {
+              const i = ids.indexOf(id);
+              const seen = records.includes(id);
+              const scene = finalScenes[id];
+              const year = book.routes[id]?.year;
+              const decade = book.routes[id]?.decade;
+              const third = book.routes[id]?.third;
+              const second = book.routes[id]?.second;
+              return `<details class="route-section" data-ending="${id}" data-state="${seen ? "seen" : "missing"}"><summary>${seen ? "✓ " + scene.title : "未发现 · 线索 " + (i + 1)}</summary>
  <p>${seen ? scene.text : hints[id]}</p>
  ${seen && year ? correspondence(year, id) : ""}
  ${seen && decade ? album(decade, id) : ""}
@@ -363,7 +379,9 @@ export function gallery(records: RecordId[], book: Library, active = false) {
      : ""
  }
  ${seen ? (book.routes[id] ? `<button data-route="${id}">回溯最近一次达成路线</button>` : "<small>旧记录仅保留结局，再次达成后可回溯。</small>") : ""}</details>`;
-      })
+            })
+            .join("")}</section>`,
+      )
       .join("") +
     (handoffs.length
       ? `<details class="route-section"><summary>已签发的首章交班</summary>${handoffs.map((plan) => `<h3>${endings[plan].title}</h3><p>${endings[plan].text}</p>`).join("")}</details>`
