@@ -2,10 +2,14 @@ import {
   type Campaign,
   choices,
   connection,
+  councilTurns,
+  fuel,
   investigation,
   owesOil,
   phase,
+  roundsUsed,
   stormMoves,
+  stormTurns,
 } from "./campaign.ts";
 import { outings } from "./rules.ts";
 
@@ -246,6 +250,7 @@ export function contacts(save: Campaign["save"]) {
       "captains",
     ]);
   if (
+    storm.includes("manifest") ||
     storm.includes("shelterCheck") ||
     storm.includes("oldRoad") ||
     save.response === "refuge" ||
@@ -287,6 +292,14 @@ export function hornNote(run: Campaign) {
       : "防汛时带黄旗去北汊，试航需要一格油。";
   if (!save.response && (!storm.length || phase(run) === "storm")) {
     if (joined) return "双方愿意出席。议事时请两人作证并签字。";
+    if (bow && !storm.includes("sound") && save.storm && !fuel(run))
+      return "试航还缺一格油。回溯到防汛用油前，先去北汊。";
+    if (
+      storm.length === stormTurns - 1 &&
+      !storm.includes("flats") &&
+      !storm.includes("sound")
+    )
+      return "只剩一次试响机会。若想两岸联防，回溯后给试响和回访各留一轮。";
     if (land)
       return storm.includes("flats")
         ? "回退水码头交出潮册，争取丁师傅的支持。"
@@ -297,12 +310,14 @@ export function hornNote(run: Campaign) {
   }
   if (phase(run) === "accord") return "表决材料已封存，能签的公约列在下方。";
   if (joined) {
-    if (owesOil(save)) return "联防还需结清借油，请在议事结束前补款。";
     const needs = [
       !council.includes("shoreVoice") && "沈姨作证",
       !council.includes("boatVoice") && "丁师傅作证",
       !council.includes("vote") && "执行方签字",
     ].filter(Boolean);
+    if (needs.length > councilTurns - roundsUsed(council))
+      return "联防需要三轮议事。回溯到第一次发言前，请双方作证并签字。";
+    if (owesOil(save)) return "联防还需结清借油，请在议事结束前补款。";
     return needs.length
       ? "联防还缺" + needs.join("、") + "。"
       : "两人已同意共同发令。";

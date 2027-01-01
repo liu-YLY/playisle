@@ -376,3 +376,173 @@
 .weave-scene .story-text {
   white-space: pre-line;
 }
+
+.story-text,
+.route-section p,
+.story-log p {
+  white-space: pre-line;
+  line-break: strict;
+}
+.story-clock {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.story-clock button,
+.gallery-filters select {
+  color: var(--story-ink);
+  background: var(--story-paper);
+  border: 1px solid var(--story-rule);
+  border-radius: 9px;
+  box-shadow: none;
+  font: inherit;
+  padding: 6px 9px;
+}
+.story-clock button {
+  min-width: 44px;
+  min-height: 34px;
+}
+.story-clock button[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.large-type
+  :is(
+    .story-text,
+    .story-transition,
+    .story-log li,
+    .guide-item,
+    .bond-map p,
+    .route-section p,
+    .cargo-note,
+    .story-option
+  ) {
+  font-size: 18px;
+  line-height: 1.85;
+}
+.large-type :is(.story-option small, .route-section small, .story-locked li) {
+  font-size: 15px;
+}
+.large-type .story-actions {
+  grid-template-columns: 1fr;
+}
+.bond-map {
+  padding: 12px;
+  margin: 0 0 14px;
+  border-radius: 14px;
+  background: var(--story-choice);
+}
+.bond-map h3,
+.ending-group h3 {
+  font-size: 16px;
+  margin: 0;
+}
+.bond-map small,
+.bond-map p,
+[data-results] {
+  color: var(--story-soft);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.bond-map summary {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(64px, 0.95fr) minmax(0, 1fr);
+  align-items: center;
+  cursor: pointer;
+  text-align: center;
+  margin-top: 9px;
+  font-size: 14px;
+}
+.bond-map summary::-webkit-details-marker {
+  display: none;
+}
+.bond-map b {
+  display: grid;
+  place-items: center;
+  background: var(--story-paper);
+  border: 1px solid var(--story-rule);
+  border-radius: 9px;
+  padding: 6px 3px;
+  min-height: 44px;
+}
+.bond-map span {
+  border-bottom: 1px solid currentColor;
+  color: var(--story-soft);
+  align-self: center;
+  font-size: 12px;
+  line-height: 20px;
+  padding-bottom: 2px;
+  position: relative;
+}
+.bond-map span::after {
+  content: "";
+  position: absolute;
+  right: 1px;
+  bottom: -4px;
+  height: 6px;
+  width: 6px;
+  border: solid currentColor;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+.bond-map details[open] b {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.bond-map p {
+  padding: 8px 1px 2px;
+}
+.gallery-filters {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 8px;
+  margin: 12px 0 6px;
+}
+.gallery-filters label {
+  color: var(--story-soft);
+  font-size: 13px;
+  min-width: 0;
+}
+.gallery-filters select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  font-size: 14px;
+  padding: 6px;
+}
+.ending-group > h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--story-choice);
+  margin: 14px 0 5px;
+  padding: 10px;
+  border-radius: 9px;
+}
+.ending-group > h3 span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+[data-ending][data-state="missing"] > summary {
+  font-weight: 500;
+  color: var(--story-soft);
+}
+[data-ending][open] > summary {
+  border-inline-start: 3px solid var(--story-soft);
+  padding-left: 9px;
+  margin: 4px 0;
+}
+.guide > .story-option {
+  margin-top: 8px;
+  width: 100%;
+}
+.bond-map summary,
+.ending-group summary,
+.echoes summary {
+  user-select: none;
+}
+.past-letter {
+  margin: 14px 0 8px;
+  font-size: 16px;
+}

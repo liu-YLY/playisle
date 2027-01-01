@@ -1,3 +1,4 @@
+import { filterGallery, relationshipMap } from "./reader";
 import { $, key, read, tone, write } from "../../shared/ui/base";
 import { page } from "../../shared/ui/game";
 import {
@@ -119,7 +120,7 @@ let pendingRun: Campaign | undefined;
 const ui = page(
   id,
   "",
-  "第一章每次行动推进一个值班时段。第二章有三次防汛行动，防汛开始时补给一格油。第三章有三轮议事，补还油款不占轮次。达成全剧结局后，在开局或结局页展开二周目调查。图鉴会保留取到的证物，两件可互证，集齐三件后可在开局或结局页合查。读完两种夜渡结局后的回信，可进入隐藏终章。新开启终章会带入最新证物和关系，旧路线保留当时的线索。收齐五个终章结局，展开最后一页，两两比对材料并判断第十三响。「等两扇窗都亮」之后，可从图鉴开启后日谈。改建两处、派驻一支班组，再决定冬船去向。从第一年结局的三地来信可接续第二年。冬至回信可进入第三年，选定接班人，安排离任并试班。第三年结局展开「离任以后」，可回访十年后的群岛。前面签下的安排、认识的人和欠下的承诺会影响后续选择。海图可查看地点和回访路线，人物与行囊可直接发起行动。查看不花时间，执行会推进当前轮次。离开后从大厅继续。",
+  "第一章每次行动推进一个值班时段。第二章有三次防汛行动，防汛开始时补给一格油。第三章有三轮议事，补还油款不占轮次。达成全剧结局后，在开局或结局页展开二周目调查。图鉴会保留取到的证物，两件可互证，集齐三件后可在开局或结局页合查。读完两种夜渡结局后的回信，可进入隐藏终章。新开启终章会带入最新证物和关系，旧路线保留当时的线索。收齐五个终章结局，展开最后一页，两两比对材料并判断第十三响。「等两扇窗都亮」之后，可从图鉴开启后日谈。改建两处、派驻一支班组，再决定冬船去向。从第一年结局的三地来信可接续第二年。冬至回信可进入第三年，选定接班人，安排离任并试班。第三年结局展开「离任以后」，可回访十年后的群岛。前面签下的安排、认识的人和欠下的承诺会影响后续选择。海图可查看地点和回访路线，人物关系图的连线可查看本次来往，人物与行囊可直接发起行动。图鉴可按篇章和收集状态筛选，伏笔回看只显示已读内容。「大字」切换本页字号。查看不花时间，执行会推进当前轮次。离开后从大厅继续。",
   () => {
     run = pendingRun ?? opening([])!;
     pendingRun = undefined;
@@ -149,6 +150,9 @@ ui.board.insertAdjacentHTML(
   '<nav class="archive-nav" aria-label="路线管理"><button data-archive="slots">存档</button><button data-archive="rewind">章节回溯</button><button data-archive="gallery">结局图鉴</button></nav>',
 );
 const archiveNav = $(".archive-nav");
+const game = $(".game.three-days-ashore");
+let large = false;
+
 let displayedBook = library();
 let stops: ReturnType<typeof timeline> = [];
 function showArchive(view: string, ending?: Accord, message = ""): void {
@@ -223,7 +227,19 @@ function switchRoute(next: Campaign, label: string) {
 
 function archiveAction(target: HTMLButtonElement) {
   const data = target.dataset;
-  if (data.decade) openDecade(data.decade);
+  if (data.echo) {
+    for (const select of guide.querySelectorAll<HTMLSelectElement>(
+      ".gallery-filters select",
+    ))
+      select.value = "";
+    filterGallery(guide);
+    const row = guide.querySelector<HTMLDetailsElement>(
+      `[data-ending="${data.echo}"]`,
+    )!;
+    row.open = true;
+    row.querySelector("summary")!.focus({ preventScroll: true });
+    row.scrollIntoView({ block: "start" });
+  } else if (data.decade) openDecade(data.decade);
   else if (data.third) openThird(data.third);
   else if (data.second) openSecond(data.second);
   else if (data.year !== undefined) openYear();
@@ -305,7 +321,7 @@ function showGuide(view: string, selected?: string) {
     const decade = run.save.decade;
     const list =
       view === "map"
-        ? portraits(decade)
+        ? portraits(decade, !["shareWatch", "cover"].includes(decade.steps[3]))
         : view === "people"
           ? futures(decade.third, decade.line)
           : decadeLog(decade);
@@ -316,6 +332,8 @@ function showGuide(view: string, selected?: string) {
             `<section class="guide-item"><h3>${n.title}</h3><p>${n.text}</p></section>`,
         )
         .join("") || "<p>一张船票，一张缺了你的合影。</p>";
+    if (view === "people")
+      body = `<details class="route-section"><summary>回看第三年交接记录</summary>${body}</details>`;
     body += choices(run).map(guideAction).join("");
   } else if (run.save.third) {
     const third = run.save.third;
@@ -465,6 +483,17 @@ function showGuide(view: string, selected?: string) {
         .join("") ||
       `<p>${view === "people" ? "还没有结识岛民。去旧灯塔找沈姨，或到诊所拜访许医师。" : "还没有随身物品。退水码头的灯箱和北岬钟房值得一查。"}</p>`;
   }
+  if (view === "people") {
+    const past = run.save.third
+      ? "第二年冬至来信"
+      : run.save.second
+        ? "第一年三地来信"
+        : "";
+    body =
+      relationshipMap(run) +
+      (past ? `<h3 class="past-letter">${past}</h3>` : "") +
+      body;
+  }
   for (const tab of tabs.querySelectorAll("button"))
     tab.setAttribute("aria-expanded", String(tab.dataset.guide === view));
   guide.innerHTML = `<div class="guide-head"><span>${hint}</span><button data-back>返回故事</button></div>${body}`;
@@ -485,6 +514,10 @@ tabs.addEventListener("click", (event) => {
   if (!tab || ui.blocked()) return;
   if (tab.getAttribute("aria-expanded") === "true") closeGuide();
   else showGuide(tab.dataset.guide!);
+});
+guide.addEventListener("change", (event) => {
+  if ((event.target as Element).matches(".gallery-filters select"))
+    filterGallery(guide);
 });
 guide.addEventListener("click", (event) => {
   const target = (event.target as Element).closest("button");
@@ -834,7 +867,7 @@ function render(focus = false) {
   }
   visible.unshift(...priority);
   const content = scene(run);
-  const cargo = cargoNote(save, accord);
+  const cargo = cargoNote(run);
   const horn = hornNote(run);
   const finalCount = records.filter((record) =>
     Object.hasOwn(accords, record),
@@ -867,7 +900,7 @@ function render(focus = false) {
       : `<span>${save.storm ? "应急油" : "余油"} <strong>${fuel(run)}</strong> 格</span>`;
   ui.board.innerHTML = `
     <div class="story-scene${save.weave ? " weave-scene" : ""}">
-      <div class="story-clock"><span>${content.current}</span>${balance}</div>
+      <div class="story-clock"><span>${content.current}</span>${balance}<button type="button" data-font aria-label="大字阅读" aria-pressed="${large}">大字</button></div>
       <h2 tabindex="-1">${content.title}</h2>
       <p class="story-text">${content.text}</p>
       ${content.note ? `<p class="story-transition">${content.note}</p>` : ""}
@@ -978,6 +1011,15 @@ function openLetter() {
 
 function decide(event: MouseEvent) {
   if (ui.blocked()) return;
+  const font = (event.target as Element).closest<HTMLButtonElement>(
+    "[data-font]",
+  );
+  if (font) {
+    large = !large;
+    game.classList.toggle("large-type", large);
+    font.setAttribute("aria-pressed", String(large));
+    return;
+  }
   const line = (event.target as Element).closest<HTMLButtonElement>(
     "[data-decade]",
   )?.dataset.decade;

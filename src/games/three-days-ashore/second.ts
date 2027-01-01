@@ -451,8 +451,8 @@ export function replies(state: Second, ending: string) {
               pier: "两名学徒重开窗口，我收起了沿堤送信的旧背包。",
             }[site.id]
           : ending === "satchel"
-            ? "冬至，班组带着第一袋作业回来了。"
-            : text);
+            ? "冬至，班组带着第一袋作业回来了。那一季的补休还空着。"
+            : "冬至班组归队，借调期间欠下的假还没排进班表。");
     return {
       title:
         site.person +

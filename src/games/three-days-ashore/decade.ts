@@ -297,7 +297,8 @@ export function decadeLog(state: Decade) {
 }
 export function decadeScene(state: Decade) {
   const n = state.steps.length;
-  const { debt, crew } = history(state);
+  const { debt, crew, sites } = history(state);
+  const remaining = sites.find((s) => !state.steps.includes(s.id));
   return {
     current: "十年后 · " + hours[n],
     ...(decadeLog(state).at(-1) ?? {
@@ -309,9 +310,14 @@ export function decadeScene(state: Decade) {
     note: [
       "末船前只够走两站。海图可查哪位故人能来接你。",
       "若想走完三地，把有旧约又能接班的人留在最后。",
-      canMeet(state)
-        ? "有人愿意来渡口接你，也可以直接回家。"
-        : "最后一站缺少旧约或接应。可以回溯换个次序。",
+      !remaining
+        ? ""
+        : canMeet(state)
+          ? "有人愿意来渡口接你，也可以直接回家。"
+          : remaining?.supported
+            ? "末站没有常驻人手。回溯换个次序，或在第三年保留环线、两地轮班。"
+            : remaining?.place +
+              "没有落实旧约。可回溯先去这里，把能接应的地点留到最后。",
       debt
         ? crew.person + "的班组仍欠一季假。到过驻地才能请学徒分摊。"
         : "今晚谁接夜班？母亲在饭桌上留了一个空位。",

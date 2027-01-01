@@ -11,7 +11,13 @@ import { secondEndings } from "./second.ts";
 import { outcomes } from "./after.ts";
 import { truth } from "./weave.ts";
 import { epilogues } from "./finale.ts";
-import { stormTurns } from "./campaign.ts";
+import {
+  type Campaign,
+  councilTurns,
+  fuel,
+  roundsUsed,
+  stormTurns,
+} from "./campaign.ts";
 import type { Plan } from "./rules.ts";
 
 type Scene = { title: string; text: string };
@@ -336,7 +342,8 @@ export function councilOpening(save: Save): Scene {
   return { ...scene, text: scene.text + firstRecall[save.plan!] };
 }
 
-export function cargoNote(save: Save, ending?: Accord) {
+export function cargoNote(run: Campaign) {
+  const { save, accord: ending } = run;
   const { history, storm, council } = save;
   if (!history.includes("parcel")) return "";
   const privateRoute = history.includes("promise");
@@ -381,11 +388,30 @@ export function cargoNote(save: Save, ending?: Accord) {
     const missing = required
       .filter((move) => !council?.includes(move))
       .map((move) => labels[move]);
+    if (missing.length > councilTurns - roundsUsed(council ?? []))
+      return (
+        "六人已接回，剩余议事轮次不够。回溯到第一次发言前，依次安排" +
+        required.map((id) => labels[id]).join("、") +
+        "。"
+      );
     return missing.length
       ? "六人已接回。若要为盐埠争取长期安排，还缺" + missing.join("、") + "。"
       : "六人已接回，盐埠提案的材料已经齐了。";
   }
   if (safe) return "六人已上岸，候船椅将带进议事厅。";
+  const left = stormTurns - (storm?.length ?? 0);
+  if (storm && !fuel(run))
+    return "接应艇缺油。回溯到防汛用油前，留一格油接人。";
+  if (!located && left < 2)
+    return "只剩一轮，来不及定位再派艇。回溯到防汛开始，先找人。";
+  if (
+    publicRoute &&
+    !storm?.includes("crosscheck") &&
+    (left < 3 || (!history.includes("audit") && save.plan !== "inquiry"))
+  )
+    return history.includes("audit")
+      ? "回溯到防汛第一轮，依次收齐签收页、核对乙七和派艇。"
+      : "查乙七和派艇各要一轮。回溯到第一章，先核对原件，再在防汛第一轮收齐签收页。";
   if (located) return "已确认石阶位置。留下一格油，在第三轮结束前派艇。";
   if (privateRoute) {
     if (
@@ -395,7 +421,11 @@ export function cargoNote(save: Save, ending?: Accord) {
       storm?.includes("oldRoad")
     )
       return "红门的位置已经确定。带钥匙去开电台，再留一轮派艇。";
-    return "旧堤还没通。可以先去学校查路，但暴雨前恐怕只够传出消息。";
+    if (left === 2 && storm?.includes("shelterCheck"))
+      return "剩两轮，只够开旧堤、用电台报信。若要派艇，回溯到首章改签延长停航。";
+    return left === 3
+      ? "旧堤还没通。先清点学校、开旧堤道，再用电台报信。若要接人，回溯改签延长停航。"
+      : "只够查旧路，来不及开电台。回溯到首章交班，选择延长停航。";
   }
   if (storm?.includes("crosscheck"))
     return "带着签收页去货栈找收费员，最后一轮留给接应艇。";
