@@ -1,4 +1,8 @@
 import {
+  contracts,
+  replies,
+} from "../../src/games/three-days-ashore/second.ts";
+import {
   districts,
   winters,
   yearEnd,
@@ -22,6 +26,7 @@ import {
   opening,
   replayCampaign,
   startLetter,
+  startSecond,
   startWeave,
   startYear,
 } from "../../src/games/three-days-ashore/campaign.ts";
@@ -1028,4 +1033,160 @@ test("All reachable winter schedules can finish, with watch opening the emergenc
     ),
     null,
   );
+});
+
+test("The same reply inherits the actual construction order, crew, direct service and emergency base", () => {
+  const legacy = ["watch"];
+  const from = (a, b, staff, lamp, winter) => {
+    const done = play(
+      startYear(legacy),
+      a,
+      b,
+      "staff-" + staff,
+      "lamp-" + lamp,
+      winter,
+    );
+    return play(startSecond(done.save.year, winter), "pier");
+  };
+  const early = from("pier", "school", "pier", "pier", "islandPost");
+  const late = from("school", "pier", "school", "school", "nightSchool");
+  const absent = from("school", "inlet", "school", "school", "nightSchool");
+  const base = from("pier", "school", "pier", "pier", "reserveBoat");
+  assert.deepEqual(runOptions(early), ["hall", "deck"]);
+  assert.deepEqual(runOptions(late), ["hall"]);
+  assert.deepEqual(runOptions(absent), ["loan"]);
+  assert.deepEqual(runOptions(base), ["hall", "shed"]);
+  assert.deepEqual(runOptions(play(early, "hall")), [
+    "self",
+    "resident",
+    "alumni",
+  ]);
+  assert.deepEqual(runOptions(play(late, "hall")), ["self", "borrowCrew"]);
+  const borrowed = play(late, "hall", "borrowCrew");
+  const help = play(borrowed, "exchange", "stampClass");
+  const stay = play(borrowed, "stay", "stampClass");
+  assert.match(replies(help.save.second, help.accord)[0].text, /我终于补休/);
+  assert.doesNotMatch(
+    replies(stay.save.second, stay.accord)[0].text,
+    /我终于补休/,
+  );
+  assert.equal(
+    advance(play(early, "deck", "resident", "sail"), "roaming"),
+    null,
+  );
+  assert.equal(
+    advance(play(base, "shed", "resident", "drill"), "watchClass").accord,
+    "watchClass",
+  );
+});
+
+test("A second-year backup keeps the original letters after another first year replaces the gallery route", () => {
+  const first = play(
+    startYear([]),
+    "school",
+    "inlet",
+    "staff-school",
+    "lamp-school",
+    "nightSchool",
+  );
+  const replaced = play(
+    startYear([]),
+    "pier",
+    "school",
+    "staff-school",
+    "lamp-school",
+    "nightSchool",
+  );
+  const finish = play(
+    startSecond(first.save.year, first.accord),
+    "pier",
+    "loan",
+    "borrowCrew",
+    "raise",
+    "stampClass",
+  );
+  const stop = timeline(finish.save, finish.accord)[2];
+  assert.equal(stop.chapter, 7);
+  assert.deepEqual(stop.before.save.second.steps, ["pier", "loan"]);
+  const book = emptyLibrary();
+  book.routes.nightSchool = replaced.save;
+  book.routes.stampClass = finish.save;
+  book.slots[1] = { time: 1, save: stop.before.save };
+  const data = {
+    "three-days-ashore:classic:records": [
+      ...reopened,
+      "nightSchool",
+      "stampClass",
+    ],
+    "three-days-ashore:classic:checkpoints": book,
+    "three-days-ashore:classic:run": stop.before.save,
+  };
+  const restore = () =>
+    parseBackup(
+      JSON.stringify({
+        format: "playisle",
+        version: 1,
+        createdAt: "2026-12-31T00:00:00Z",
+        data,
+      }),
+    );
+  assert.deepEqual(restore().data, data);
+  const state = stop.before.save.second;
+  assert.deepEqual(state.first, first.save.year);
+  assert.equal(
+    replayCampaign({
+      history: [],
+      second: { ...state, first: replaced.save.year },
+    }),
+    null,
+  );
+  assert.equal(
+    replayCampaign({ history: [], second: { ...state, winter: "islandLoop" } }),
+    null,
+  );
+  assert.equal(
+    replayCampaign({
+      history: [],
+      second: { ...state, first: { legacy: [], steps: [] } },
+    }),
+    null,
+  );
+  assert.equal(
+    replayCampaign({ ...stop.before.save, year: first.save.year }),
+    null,
+  );
+  data["three-days-ashore:classic:records"] = [
+    ...reopened,
+    "newPilot",
+    "stampClass",
+  ];
+  delete book.routes.nightSchool;
+  assert.throws(restore, /损坏/);
+});
+
+test("Every available path from plain and fully supported first years reaches graduation", () => {
+  const endings = new Set();
+  function walk(run) {
+    if (run.accord) {
+      if (run.save.year) walk(startSecond(run.save.year, run.accord));
+      else {
+        endings.add(run.accord);
+        assert.equal(replies(run.save.second, run.accord).length, 3);
+      }
+      return;
+    }
+    const choices = runOptions(run);
+    assert.ok(choices.length);
+    for (const id of choices) walk(play(run, id));
+  }
+  walk(startYear([]));
+  walk(
+    startYear(
+      yearMemory(
+        [...reopened, "respite", "returnPost", "tandem", "duet", "watch"],
+        emptyLibrary(),
+      ),
+    ),
+  );
+  assert.deepEqual(endings, new Set(Object.keys(contracts)));
 });

@@ -389,4 +389,41 @@ module.exports = async ({ p, click, text, url }) => {
   assert.equal(await title(), "第二个名字写在船头");
   assert.match(await text("#board .letters"), /沿堤步行送信/);
   assert.equal(await rounds(), beforeLetter + 5);
+
+  await click('#board [data-second="newPilot"]');
+  await confirm();
+  assert.equal(await title(), "六份报名表");
+  await act("pier");
+  assert.equal(await p.locator('[data-decision="deck"]').count(), 0);
+  await act("loan");
+  await act("borrowCrew");
+  await fromLobby();
+  assert.equal(await title(), "借来的一个秋天");
+  await act("exchange");
+  await act("stampClass");
+  assert.equal(await title(), "寄到明年春天");
+  assert.match(await text("#board .replies"), /我终于补休/);
+  await manage("gallery");
+  await click('.guide .route-section summary:text-matches("寄到明年春天")');
+  await click('[data-route="stampClass"]');
+  await click(
+    '.route-section[open] [data-rewind]:text-matches("两名学徒送回")',
+  );
+  await confirm();
+  assert.equal(await rounds(), beforeLetter + 6);
+  await act("raise");
+  await act("stampClass");
+  assert.match(await text("#board .replies"), /多守了一个秋天/);
+  assert.doesNotMatch(await text("#board .replies"), /我终于补休/);
+  await manage("gallery");
+  await click('.guide .route-section summary:text-matches("一张能绕回家")');
+  await click('.guide [data-second="islandLoop"]');
+  await confirm();
+  await act("pier");
+  await act("deck");
+  await act("borrowCrew");
+  await act("sail");
+  await act("roaming");
+  assert.equal(await title(), "没有围墙的三站课");
+  assert.equal(await rounds(), beforeLetter + 8);
 };

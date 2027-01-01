@@ -12,6 +12,7 @@ import {
   type RecordId,
   type Save,
   startLetter,
+  startSecond,
   startWeave,
   startYear,
 } from "./campaign.ts";
@@ -101,14 +102,19 @@ export function rememberProofs(book: Library, current: Save) {
 // Build prefixes through the same transitions as live play. A legacy handoff
 // has no first chapter history, so its earliest stop is the storm opening.
 export function timeline(save: Save, ending?: Accord) {
-  if (save.year || save.finale || save.weave) {
-    let run = save.year
-      ? startYear(save.year.legacy)
-      : save.finale
-        ? startLetter(save.finale.memory)
-        : startWeave();
+  if (save.second || save.year || save.finale || save.weave) {
+    let run = save.second
+      ? startSecond(save.second.first, save.second.winter)
+      : save.year
+        ? startYear(save.year.legacy)
+        : save.finale
+          ? startLetter(save.finale.memory)
+          : startWeave();
     const actions: string[] = [
-      ...(save.year?.steps ?? save.finale?.steps ?? save.weave!),
+      ...(save.second?.steps ??
+        save.year?.steps ??
+        save.finale?.steps ??
+        save.weave!),
     ];
     if (ending) actions.push(ending);
     return actions.map((id, index) => {
@@ -116,7 +122,7 @@ export function timeline(save: Save, ending?: Accord) {
       const label = choices(before).find((item) => item.id === id)!.label;
       run = advance(before, id)!;
       return {
-        chapter: save.year ? 6 : save.weave ? 5 : 4,
+        chapter: save.second ? 7 : save.year ? 6 : save.weave ? 5 : 4,
         label:
           save.weave && index < 8
             ? "第" + (Math.floor(index / 2) + 1) + "组 · " + label
