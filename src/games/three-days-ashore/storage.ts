@@ -24,18 +24,20 @@ import { isLead, plans } from "./rules.ts";
 
 import { completeSet, seal } from "./weave.ts";
 import { winters } from "./after.ts";
+import { contracts } from "./second.ts";
 const recordKey = "three-days-ashore:classic:records";
 function validRun(value: Data, data: Data) {
   const run = replayCampaign(value);
   if (!run) return false;
   const archived = data[recordKey];
-  if (run.save.year) {
+  const first = run.save.second?.first ?? run.save.year;
+  if (first) {
     if (!Array.isArray(archived)) return false;
     const book = data["three-days-ashore:classic:checkpoints"];
+    if (run.save.second && !archived.includes(run.save.second.winter))
+      return false;
     const legacy = yearMemory(archived, record(book) ? book : {});
-    return (
-      !!legacy && run.save.year.legacy.every((key) => legacy.includes(key))
-    );
+    return !!legacy && first.legacy.every((key) => legacy.includes(key));
   }
   if (run.save.weave) return Array.isArray(archived) && completeSet(archived);
   if (run.save.finale) {
@@ -139,5 +141,7 @@ export const storage: GameStorage = {
     new Set(value).size === value.length &&
     (!value.includes(seal.id) || completeSet(value)) &&
     (!value.some((id) => Object.hasOwn(winters, id)) ||
-      value.includes(seal.id)),
+      value.includes(seal.id)) &&
+    (!value.some((id) => Object.hasOwn(contracts, id)) ||
+      value.some((id) => Object.hasOwn(winters, id))),
 };

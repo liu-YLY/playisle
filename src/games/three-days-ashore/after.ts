@@ -342,13 +342,20 @@ const letters = {
     emergency: "电台接到求助，我就去码头点灯。",
   },
 };
-export function yearEnd(state: After, ending: string) {
+export function winterPorts(state: After, ending: string) {
   return districts(state).map((site) => {
     const sailed = ending === "islandLoop" || site.ending === ending;
     const base =
       ending === "reserveBoat" &&
       (state.steps.includes("chainLights") ||
         state.steps.includes("lamp-" + site.id));
+    return { ...site, sailed, base, early: state.steps[0] === site.id };
+  });
+}
+
+export function yearEnd(state: After, ending: string) {
+  return winterPorts(state, ending).map((site) => {
+    const { sailed, base } = site;
     const letter = letters[site.id];
     const fate = sailed
       ? site.supported
@@ -373,7 +380,7 @@ export function yearEnd(state: After, ending: string) {
     return {
       title: site.person + " · " + site.place + " · " + status,
       text:
-        (state.steps[0] === site.id ? letter.first : "") +
+        (site.early ? letter.first : "") +
         fate +
         (!site.rebuilt && site.ready ? letter.borrow : "") +
         (site.crew && site.supported ? letter.extra : "") +
