@@ -1,3 +1,4 @@
+import { replayDecisions } from "../../shared/story/decision.ts";
 import {
   contracts,
   replaySecond,
@@ -232,11 +233,14 @@ export function replayThird(value: unknown): Third | null {
     contract: value.contract as Contract,
     steps: [],
   };
-  for (const id of value.steps) {
-    if (!thirdChoices(state).some((item) => item.id === id)) return null;
-    state.steps.push(id);
-  }
-  return state;
+  return replayDecisions(
+    {
+      choices: thirdChoices,
+      step: (current, id) => ({ ...current, steps: [...current.steps, id] }),
+    },
+    state,
+    value.steps,
+  );
 }
 export function thirdLog(state: Third) {
   const { lead, crew, owing, qualified } = roster(state);

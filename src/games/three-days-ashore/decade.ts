@@ -1,3 +1,4 @@
+import { replayDecisions } from "../../shared/story/decision.ts";
 import { secondPorts } from "./second.ts";
 import { handovers, replayThird, type Third, thirdChoices } from "./third.ts";
 
@@ -242,11 +243,14 @@ export function replayDecade(value: unknown): Decade | null {
   if (!third || !thirdChoices(third).some((item) => item.id === value.line))
     return null;
   const state: Decade = { third, line: value.line as Line, steps: [] };
-  for (const id of value.steps) {
-    if (!decadeChoices(state).some((option) => option.id === id)) return null;
-    state.steps.push(id);
-  }
-  return state;
+  return replayDecisions(
+    {
+      choices: decadeChoices,
+      step: (current, id) => ({ ...current, steps: [...current.steps, id] }),
+    },
+    state,
+    value.steps,
+  );
 }
 export function decadeLog(state: Decade) {
   const { sites, crew, debt, student } = history(state);

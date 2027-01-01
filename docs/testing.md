@@ -46,6 +46,8 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 
 《三日停航》V1.9-L 基线样本见 [story-v2-baseline.json](../tests/fixtures/story-v2-baseline.json)，覆盖仅有交班与结局名、借油后议事途中、合卷只选一份材料、十年后已访两站且含手动档四类旧档。[兼容性用例](../tests/compatibility/story-v2-baseline.test.mjs)固定每份样本的当前位置、可选项、下一步与通关次数，并验证去掉必要前置时拒绝导入且当前数据不变。样本生成与基线结果见 [V2.0-A 基线记录](story-v2-baseline.md)。
 
+共享选择与回放用例 [story-choice.test.mjs](../tests/games/story-choice.test.mjs) 用测试目录中的原创短篇 [lost-property-story.mjs](../tests/fixtures/lost-property-story.mjs) 验证 `src/shared/story/decision.ts` 的锁定、回放和结局约定，并核对《三日停航》同一初态与决定序列得到相同状态、可选行动和结局。
+
 ## 游戏页面验收
 
 - 复用现有用例。规则变更优先覆盖主流程、会改变游戏结果的边界和已修复问题。

@@ -1,3 +1,4 @@
+import { replayDecisions } from "../../shared/story/decision.ts";
 import {
   type After,
   afterChoices,
@@ -247,11 +248,14 @@ export function replaySecond(value: unknown): Second | null {
   )
     return null;
   const state: Second = { first, winter: value.winter as Winter, steps: [] };
-  for (const id of value.steps) {
-    if (!secondChoices(state).some((item) => item.id === id)) return null;
-    state.steps.push(id);
-  }
-  return state;
+  return replayDecisions(
+    {
+      choices: secondChoices,
+      step: (current, id) => ({ ...current, steps: [...current.steps, id] }),
+    },
+    state,
+    value.steps,
+  );
 }
 
 type Note = { title: string; text: string };

@@ -1,3 +1,4 @@
+import { replayDecisions } from "../../shared/story/decision.ts";
 import { type Witness, witnesses } from "./finale.ts";
 
 export const promises = [
@@ -233,11 +234,14 @@ export function replayYear(value: unknown): After | null {
   )
     return null;
   const year: After = { legacy, steps: [] };
-  for (const id of value.steps) {
-    if (!afterChoices(year).some((choice) => choice.id === id)) return null;
-    year.steps.push(id);
-  }
-  return year;
+  return replayDecisions(
+    {
+      choices: afterChoices,
+      step: (current, id) => ({ ...current, steps: [...current.steps, id] }),
+    },
+    year,
+    value.steps,
+  );
 }
 
 export function yearLog(state: After) {

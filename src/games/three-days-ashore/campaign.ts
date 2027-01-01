@@ -1,4 +1,10 @@
 import {
+  advanceDecision,
+  type Decision,
+  type DecisionRules,
+  replayDecisions,
+} from "../../shared/story/decision.ts";
+import {
   type Decade,
   decadeChoices,
   farewells,
@@ -603,12 +609,9 @@ function accordLock(save: Save, id: Accord) {
   }
 }
 
-type Choice = {
-  id: string;
-  label: string;
+type Choice = Decision & {
   place: string;
   fuel?: number;
-  reason?: string;
 };
 
 export function choices(
@@ -738,16 +741,18 @@ export function choices(
   }
 }
 
-export function advance(
-  run: Campaign,
-  id: string,
+function storyRules(
   records: RecordId[] = [],
   joint = false,
-): Campaign | null {
-  const option = choices(run, records, joint).find(
-    (choice) => choice.id === id,
-  );
-  if (!option || option.reason) return null;
+): DecisionRules<Campaign, Choice> {
+  return {
+    choices: (state) => choices(state, records, joint),
+    step: (state, id) => resolve(state, id),
+    ended: (state) => Boolean(state.accord),
+  };
+}
+
+function resolve(run: Campaign, id: string): Campaign | null {
   const { save } = run;
   switch (phase(run)) {
     case "decade": {
@@ -832,6 +837,15 @@ export function advance(
   }
 }
 
+export function advance(
+  run: Campaign,
+  id: string,
+  records: RecordId[] = [],
+  joint = false,
+): Campaign | null {
+  return advanceDecision(storyRules(records, joint), run, id);
+}
+
 export function opening(history: unknown): Campaign | null {
   const first = replay(history);
   return first
@@ -905,24 +919,29 @@ export function replayCampaign(
         value.weave.length > 9
       )
         return null;
-      let run = startWeave();
-      for (const id of value.weave) {
-        const next = advance(run, id);
-        if (
-          !next ||
-          next.accord ||
-          next.save.weave!.length <= run.save.weave!.length
-        )
-          return null;
-        run = next;
-      }
-      return run;
+      return replayDecisions(
+        {
+          choices: (state) => choices(state),
+          step: (state, id) => {
+            const next = resolve(state, id);
+            return next &&
+              !next.accord &&
+              next.save.weave!.length > state.save.weave!.length
+              ? next
+              : null;
+          },
+          ended: (state) => Boolean(state.accord),
+        },
+        startWeave(),
+        value.weave,
+      );
     }
     const finale = replayLetter(value.finale);
     return finale ? { save: { history: [], finale }, firstFuel: 0 } : null;
   }
   let run = opening(value.history);
   if (!run) return null;
+  const rules = storyRules();
   if (value.plan !== undefined) {
     if (typeof value.plan !== "string" || !Object.hasOwn(plans, value.plan))
       return null;
@@ -936,11 +955,8 @@ export function replayCampaign(
     if (!Array.isArray(value.storm) || value.storm.length > stormTurns)
       return null;
     run = run.save.storm ? run : advance(run, "startStorm");
-    for (const id of value.storm) {
-      if (!run || typeof id !== "string" || !Object.hasOwn(stormMoves, id))
-        return null;
-      run = advance(run, id);
-    }
+    if (!run) return null;
+    run = replayDecisions(rules, run, value.storm);
     if (!run) return null;
   }
   if (value.response !== undefined) {
@@ -959,11 +975,8 @@ export function replayCampaign(
     )
       return null;
     run = advance(run, "startCouncil");
-    for (const id of value.council) {
-      if (!run || typeof id !== "string" || !Object.hasOwn(councilMoves, id))
-        return null;
-      run = advance(run, id);
-    }
+    if (!run) return null;
+    run = replayDecisions(rules, run, value.council);
   }
   return run;
 }
