@@ -1,0 +1,43 @@
+.game.closing-time {
+  width: min(100%, 740px);
+  text-align: start;
+  --story-ink: #1f2a2a;
+  --story-soft: #56645e;
+  --story-paper: #f6f3e9;
+  --story-rule: #c8c1aa;
+  --story-choice: #ece3cb;
+}
+.dark .game.closing-time {
+  --story-ink: #f2efe4;
+  --story-soft: #b8b4a2;
+  --story-paper: #1c2422;
+  --story-rule: #4d5a53;
+  --story-choice: #2b3632;
+}
+.game.closing-time .intro {
+  margin-bottom: 11px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.game.closing-time .intro .stats,
+.game.closing-time #tip:empty {
+  display: none;
+}
+.game.closing-time #board {
+  display: block;
+  background: var(--story-paper);
+  color: var(--story-ink);
+  touch-action: auto;
+  user-select: text;
+  padding: clamp(14px, 3.4vw, 30px);
+  border-radius: 20px;
+}
+.game.closing-time .controls {
+  margin-top: 17px;
+}
+.game.closing-time .clue-list {
+  margin: 8px 0 10px;
+  padding-left: 20px;
+  line-height: 1.7;
+  font-size: 15px;
+}
