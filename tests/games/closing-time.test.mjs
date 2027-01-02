@@ -89,6 +89,12 @@ test("the same gate pass changes access depending on who receives it", () => {
   assert.equal(advance(gu, "showGateShen"), null);
   assert.equal(scene(advance(gu, "askShen")).title, "隔着修复室的门");
   assert.match(bonds(advance(gu, "askShen"))[1].via, /拒不开门/);
+  assert.match(findings(advance(gu, "askShen")).join("\n"), /拒绝配合/);
+  assert.match(findings(walk(["askShen"])).join("\n"), /21:10 前就离馆/);
+  assert.equal(
+    scene(advance(walk(["showGateShen", "searchRepair"]), "askShen")).title,
+    "沈砚不再辩解",
+  );
 });
 
 test("who is questioned first changes the later testimony", () => {
