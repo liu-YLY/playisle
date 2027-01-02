@@ -32,13 +32,42 @@ export type ClosingActionId =
   | "showNoteZhou"
   | "askAhe"
   | "promiseAhe"
-  | "closeCase";
-export type ClosingEnding = "solved" | "doubt";
+  | "readLedger"
+  | "closeCase"
+  | "claimShen"
+  | "claimXu"
+  | "claimLuo"
+  | "basisWorkbench"
+  | "basisTestimony"
+  | "basisWitness"
+  | "scopeFull"
+  | "scopeProtect"
+  | "confirmClose";
+
+export type Claim = "shen" | "xu" | "luo";
+export type Basis = "workbench" | "testimony" | "witness";
+export type Scope = "full" | "protect";
+export type ClosingEnding = "solved" | "protected" | "doubt" | "misjudged";
 export type GateHolder = "player" | "shen" | "gu";
 export type NoteHolder = "player" | "zhou";
 
+export const closingPickIds: readonly ClosingActionId[] = [
+  "claimShen",
+  "claimXu",
+  "claimLuo",
+  "basisWorkbench",
+  "basisTestimony",
+  "basisWitness",
+  "scopeFull",
+  "scopeProtect",
+  "confirmClose",
+];
+
+const nonInvestigative = new Set<string>(["closeCase", ...closingPickIds]);
+
 export type ClosingState = {
   steps: ClosingActionId[];
+  second: boolean;
   gateHolder: GateHolder;
   repairOpen: boolean;
   workbench: boolean;
@@ -54,6 +83,11 @@ export type ClosingState = {
   aheSaw: boolean;
   breachedXu: boolean;
   xuLeft: boolean;
+  debtSeen: boolean;
+  closing: boolean;
+  claim: Claim | null;
+  basis: Basis | null;
+  scope: Scope | null;
   closed: boolean;
 };
 
@@ -63,9 +97,10 @@ export type ClosingChoice = Decision & {
   reason?: string;
 };
 
-export function opening(): ClosingState {
+export function opening(second = false): ClosingState {
   return {
     steps: [],
+    second,
     gateHolder: "player",
     repairOpen: false,
     workbench: false,
@@ -81,12 +116,17 @@ export function opening(): ClosingState {
     aheSaw: false,
     breachedXu: false,
     xuLeft: false,
+    debtSeen: false,
+    closing: false,
+    claim: null,
+    basis: null,
+    scope: null,
     closed: false,
   };
 }
 
 export function investigated(state: ClosingState) {
-  return state.steps.filter((id) => id !== "closeCase").length;
+  return state.steps.filter((id) => !nonInvestigative.has(id)).length;
 }
 
 export function canConclude(state: ClosingState) {
@@ -98,9 +138,49 @@ export function canConclude(state: ClosingState) {
   );
 }
 
+export function basisReady(state: ClosingState, basis: Basis) {
+  if (basis === "workbench") return state.workbench;
+  if (basis === "testimony")
+    return state.luoAdmitted && (state.guWitness || state.zhouVerified);
+  return state.aheSaw && (state.offerNote || state.zhouVerified);
+}
+
+export function basisReason(state: ClosingState, basis: Basis) {
+  if (basisReady(state, basis)) return "";
+  if (basis === "workbench") return "还没有取得修复室的物证";
+  if (basis === "testimony")
+    return "老顾的证词或周岚的核对还没有和罗青的改口对上";
+  return "阿禾的证词还没有和报价便条或周岚的核对对上";
+}
+
+export function claimLeads(state: ClosingState, claim: Claim) {
+  if (claim === "xu")
+    return (
+      state.offerNote ||
+      state.steps.includes("askXu") ||
+      state.aheSaw ||
+      state.workbench ||
+      state.guWitness ||
+      state.zhouVerified
+    );
+  if (claim === "luo")
+    return (
+      state.luoAlerted ||
+      state.guWitness ||
+      state.zhouVerified ||
+      state.workbench ||
+      state.offerNote ||
+      state.aheSaw
+    );
+  return false;
+}
+
 export function ending(state: ClosingState): ClosingEnding | undefined {
   if (!state.closed) return undefined;
-  return canConclude(state) ? "solved" : "doubt";
+  if (state.claim === "shen" && state.basis && basisReady(state, state.basis))
+    return state.scope === "protect" ? "protected" : "solved";
+  if (state.claim && claimLeads(state, state.claim)) return "misjudged";
+  return "doubt";
 }
 
 function lockFor(state: ClosingState, id: ClosingActionId, extra = "") {
@@ -110,9 +190,103 @@ function lockFor(state: ClosingState, id: ClosingActionId, extra = "") {
   return "";
 }
 
+function pick(selected: boolean) {
+  return selected ? "已选" : "";
+}
+
+function closingChoices(state: ClosingState): ClosingChoice[] {
+  return [
+    {
+      id: "claimShen",
+      label: "主张：沈砚藏起手稿抵债",
+      place: "案卷",
+      detail: ["主张", pick(state.claim === "shen")]
+        .filter(Boolean)
+        .join(" · "),
+      reason: "",
+    },
+    {
+      id: "claimXu",
+      label: "主张：许闻借收旧书收购手稿",
+      place: "案卷",
+      detail: ["主张", pick(state.claim === "xu")].filter(Boolean).join(" · "),
+      reason: "",
+    },
+    {
+      id: "claimLuo",
+      label: "主张：罗青失职后编了离馆时间",
+      place: "案卷",
+      detail: ["主张", pick(state.claim === "luo")].filter(Boolean).join(" · "),
+      reason: "",
+    },
+    {
+      id: "basisWorkbench",
+      label: "证据组合：修复室物证",
+      place: "案卷",
+      detail: ["以工作台搜出的物证为据", pick(state.basis === "workbench")]
+        .filter(Boolean)
+        .join(" · "),
+      reason: basisReason(state, "workbench"),
+    },
+    {
+      id: "basisTestimony",
+      label: "证据组合：证词与记录互证",
+      place: "案卷",
+      detail: ["老顾或周岚的记录与罗青改口", pick(state.basis === "testimony")]
+        .filter(Boolean)
+        .join(" · "),
+      reason: basisReason(state, "testimony"),
+    },
+    {
+      id: "basisWitness",
+      label: "证据组合：阿禾证词与单据",
+      place: "案卷",
+      detail: ["阿禾证词配报价便条或周岚核对", pick(state.basis === "witness")]
+        .filter(Boolean)
+        .join(" · "),
+      reason: basisReason(state, "witness"),
+    },
+    {
+      id: "scopeFull",
+      label: "公开范围：全部公开",
+      place: "案卷",
+      detail: ["证词、便条与证人姓名一并归档", pick(state.scope === "full")]
+        .filter(Boolean)
+        .join(" · "),
+      reason: "",
+    },
+    {
+      id: "scopeProtect",
+      label: "公开范围：保护证人",
+      place: "案卷",
+      detail: [
+        "公开结论，隐去证人与牵连者姓名",
+        pick(state.scope === "protect"),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      reason: "",
+    },
+    {
+      id: "confirmClose",
+      label: "按此归档结案",
+      place: "案卷",
+      detail: !state.scope
+        ? "还没定公开范围"
+        : !state.claim
+          ? "未写主张，将按疑点归档"
+          : state.basis
+            ? "按当前选择封存案卷"
+            : "未选证据组合，将按材料不足归档",
+      reason: !state.scope ? "先选定公开范围" : "",
+    },
+  ];
+}
+
 export function choices(state: ClosingState): ClosingChoice[] {
   if (ending(state)) return [];
-  return [
+  if (state.closing) return closingChoices(state);
+  const list: ClosingChoice[] = [
     {
       id: "askLuo",
       label: "询问罗青",
@@ -184,6 +358,16 @@ export function choices(state: ClosingState): ClosingChoice[] {
         state.gateHolder === "shen" ? "门禁单已经交给沈砚核对" : "",
       ),
     },
+  ];
+  if (state.second)
+    list.push({
+      id: "readLedger",
+      label: "调阅值班室的信件",
+      place: "夜间值班室",
+      detail: "查沈砚名下的往来信",
+      reason: lockFor(state, "readLedger"),
+    });
+  list.push(
     {
       id: "askZhou",
       label: "询问周岚",
@@ -281,11 +465,12 @@ export function choices(state: ClosingState): ClosingChoice[] {
       label: "闭馆结案",
       place: "案卷",
       detail: canConclude(state)
-        ? "手里的材料已经能互相印证"
-        : "没有关键证据时，把疑点记进案卷",
+        ? "手里的材料已经能互相印证，写下结论"
+        : "材料还不够，也可以把疑点记进案卷",
       reason: "",
     },
-  ];
+  );
+  return list;
 }
 
 function step(state: ClosingState, id: string): ClosingState | null {
@@ -349,7 +534,27 @@ function step(state: ClosingState, id: string): ClosingState | null {
       return { ...state, steps };
     case "promiseAhe":
       return { ...state, steps, aheTrusted: true, aheSaw: true };
+    case "readLedger":
+      return state.second ? { ...state, steps, debtSeen: true } : null;
     case "closeCase":
+      return { ...state, steps, closing: true };
+    case "claimShen":
+      return { ...state, steps, claim: "shen" };
+    case "claimXu":
+      return { ...state, steps, claim: "xu" };
+    case "claimLuo":
+      return { ...state, steps, claim: "luo" };
+    case "basisWorkbench":
+      return { ...state, steps, basis: "workbench" };
+    case "basisTestimony":
+      return { ...state, steps, basis: "testimony" };
+    case "basisWitness":
+      return { ...state, steps, basis: "witness" };
+    case "scopeFull":
+      return { ...state, steps, scope: "full" };
+    case "scopeProtect":
+      return { ...state, steps, scope: "protect" };
+    case "confirmClose":
       return { ...state, steps, closed: true };
     default:
       return null;
@@ -366,17 +571,15 @@ export function advance(state: ClosingState, id: string) {
   return advanceDecision(rules, state, id);
 }
 
-export function trail(steps: unknown) {
-  return decisionTrail(rules, opening(), steps);
+export function trail(steps: unknown, second = false) {
+  return decisionTrail(rules, opening(second), steps);
 }
 
 function replayCampaign(value: unknown): ClosingState | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  return replayDecisions(
-    rules,
-    opening(),
-    (value as { steps?: unknown }).steps,
-  );
+  const given = value as Record<string, unknown>;
+  if (typeof given.second !== "boolean") return null;
+  return replayDecisions(rules, opening(given.second), given.steps);
 }
 
 export function restore(value: unknown): ClosingState | null {
@@ -387,6 +590,7 @@ export function restore(value: unknown): ClosingState | null {
   if (
     !Array.isArray(given.steps) ||
     given.steps.length !== state.steps.length ||
+    given.second !== state.second ||
     given.gateHolder !== state.gateHolder ||
     given.repairOpen !== state.repairOpen ||
     given.workbench !== state.workbench ||
@@ -402,6 +606,11 @@ export function restore(value: unknown): ClosingState | null {
     given.aheSaw !== state.aheSaw ||
     given.breachedXu !== state.breachedXu ||
     given.xuLeft !== state.xuLeft ||
+    given.debtSeen !== state.debtSeen ||
+    given.closing !== state.closing ||
+    given.claim !== state.claim ||
+    given.basis !== state.basis ||
+    given.scope !== state.scope ||
     given.closed !== state.closed
   )
     return null;
