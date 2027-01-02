@@ -131,3 +131,9 @@
 .echoes summary {
   user-select: none;
 }
+
+.guide-lock {
+  margin-top: 8px;
+  color: var(--story-soft);
+  font-size: 13px;
+}

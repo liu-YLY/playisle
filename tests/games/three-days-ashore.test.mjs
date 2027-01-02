@@ -1,4 +1,5 @@
 import { cargoNote } from "../../src/games/three-days-ashore/later.ts";
+import { lockedNote } from "../../src/games/three-days-ashore/reader.ts";
 import {
   afterTen,
   farewells,
@@ -1580,5 +1581,12 @@ test("Restoring the night register also makes the caretaker available through Pe
       ([name, , ...actions]) =>
         name === "程栖" && actions.includes("caretaker"),
     ),
+  );
+});
+
+test("Locked guide entries keep the three-days-ashore wording", () => {
+  assert.equal(
+    lockedNote({ label: "去灯塔", reason: "已经去过" }),
+    '<p class="guide-lock">去灯塔 · 已经去过</p>',
   );
 });

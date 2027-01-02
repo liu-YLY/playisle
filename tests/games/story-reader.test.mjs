@@ -9,7 +9,6 @@ import {
   galleryFilters,
   galleryGroup,
   lockedChoices,
-  lockedNote,
   panelHeader,
   previousCard,
   rewindButton,
@@ -67,10 +66,6 @@ test("shared scene and choice markup keeps the reading contract", () => {
   assert.equal(
     choiceButton({ id: "tower", label: "去灯塔", reason: "已经去过" }),
     "",
-  );
-  assert.equal(
-    lockedNote({ id: "tower", label: "去灯塔", reason: "已经去过" }),
-    '<p class="guide-lock">去灯塔 · 已经去过</p>',
   );
   assert.equal(
     lockedChoices([

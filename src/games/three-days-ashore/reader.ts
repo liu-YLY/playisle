@@ -1,12 +1,12 @@
 import { bondMap } from "../../shared/story/reader.ts";
-import { districts, winters } from "./after";
-import { type Accord, type Campaign, type RecordId } from "./campaign";
-import { lastWords, memoryNotes } from "./finale";
-import { contacts } from "./island";
-import { contracts } from "./second";
-import { handovers } from "./third";
-import { farewells } from "./decade";
-import { seal } from "./weave";
+import { districts, winters } from "./after.ts";
+import { type Accord, type Campaign, type RecordId } from "./campaign.ts";
+import { lastWords, memoryNotes } from "./finale.ts";
+import { contacts } from "./island.ts";
+import { contracts } from "./second.ts";
+import { handovers } from "./third.ts";
+import { farewells } from "./decade.ts";
+import { seal } from "./weave.ts";
 
 type Bond = { from: string; via: string; to: string; detail: string };
 
@@ -173,6 +173,10 @@ export function bonds({ save, accord }: Campaign): Bond[] {
 
 export function relationshipMap(run: Campaign) {
   return bondMap("人物关系图", bonds(run));
+}
+
+export function lockedNote(choice: { label: string; reason?: string }) {
+  return `<p class="guide-lock">${choice.label} · ${choice.reason}</p>`;
 }
 
 export function shelf(id: Accord) {

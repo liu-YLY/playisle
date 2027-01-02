@@ -52,10 +52,6 @@ export function choiceButton(choice: StoryChoice, attribute = "data-decision") {
   return `<button class="story-option" type="button" ${attribute}="${choice.id}">${choice.label}${detail ? `<small>${detail}</small>` : ""}</button>`;
 }
 
-export function lockedNote(choice: StoryChoice) {
-  return `<p class="guide-lock">${choice.label} · ${choice.reason}</p>`;
-}
-
 export function lockedChoices(choices: readonly StoryChoice[]) {
   return choices
     .filter((choice) => choice.reason)

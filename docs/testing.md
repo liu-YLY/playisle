@@ -52,6 +52,8 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 
 共享阅读组件用例 [story-reader.test.mjs](../tests/games/story-reader.test.mjs) 验证正文与选项标记、人物关系、图鉴分组筛选、存档卡片和回溯按钮的骨架，并检查短篇内容、存档校验与共享层不引用具体游戏、DOM 或存储。
 
+接入示例用例 [story-example.test.mjs](../tests/games/story-example.test.mjs) 锁定[接入示例](story-v2-example.md)里的四条最小行动序列、两条互斥结局与手动档重新读档，核对列出的坏档样本被规则或 `validArchive` 拒绝，并确认短篇不进默认大厅、其存档键不进整站备份。
+
 ## 游戏页面验收
 
 - 复用现有用例。规则变更优先覆盖主流程、会改变游戏结果的边界和已修复问题。
