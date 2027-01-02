@@ -79,22 +79,22 @@ export const endingInfo: Record<
 > = {
   solved: {
     title: "待修书箱的夹层",
-    text: "沈砚看见修复登记条，终于不再辩解：他欠了外债，想把《潮汐手稿》带出去抵账，原以为闭馆后没人会查得这么细。\n\n天亮前，馆方在待修书箱的夹层里找到了《潮汐手稿》，案卷写下了完整的经过，并补记了当夜的借阅登记与巡查记录。",
+    text: "沈砚终于不再辩解：他欠了外债，想把《潮汐手稿》带出去抵账，原以为闭馆后没人会查得这么细。\n\n天亮前，馆方在待修书箱的夹层里找到了《潮汐手稿》，案卷写下了完整的经过，并补记了当夜的借阅登记与巡查记录。",
     hint: "在闭馆前凑齐能互相印证的证据组合，再把结论指向真正拿走手稿的人。",
   },
   protected: {
     title: "未写进案卷的名字",
-    text: "你选择在公开的案卷里隐去证人与牵连者的姓名，只把结论写入归档。\n\n沈砚看见修复登记条后不再辩解：他欠了外债，想把《潮汐手稿》带出去抵账。天亮前，馆方在待修书箱的夹层里找到了《潮汐手稿》；公开的记录只写修复室人员藏匿待修珍本，阿禾与许闻的名字留在了不公开的附页。",
+    text: "你选择在公开的案卷里隐去证人与牵连者的姓名，只把结论写入归档。\n\n沈砚终于不再辩解：他欠了外债，想把《潮汐手稿》带出去抵账。天亮前，馆方在待修书箱的夹层里找到了《潮汐手稿》；公开的记录只写修复室人员藏匿待修珍本，证人与牵连者的姓名留在了不公开的附页。",
     hint: "查明真相的同时，把证人与牵连者的姓名挡在公开案卷之外。",
   },
   doubt: {
     title: "未归档的疑点",
-    text: "闭馆铃响过，能相互印证的材料还没有凑齐。你把手里的副本和问过的话按顺序归档，在末尾写明「疑点留存」。\n\n沈砚照常锁上修复室的门离开。手稿的下落留给白天的人，至少这一夜没有人被草率地写进案卷。",
+    text: "天快亮了，能相互印证的材料还没有凑齐。你把手里的副本和问过的话按顺序归档，在末尾写明「疑点留存」。\n\n至少这一夜没有人被草率地写进案卷，剩下的事留给白天的人。",
     hint: "材料不足、或没有选定能成立的证据组合时，仍可保留疑点结案。",
   },
   misjudged: {
     title: "指错了人",
-    text: "闭馆铃响过，你把结论写给了并不该承担全部责任的人。\n\n真正的问题没有因为一纸结论解开，被写进案卷的人先替这一夜背了名字。",
+    text: "天快亮了，你把结论写给了并不该承担全部责任的人。\n\n真正的问题没有因为一纸结论解开，被写进案卷的人先替这一夜背了名字。",
     hint: "手里的材料只够说明一部分事实时，把责任写给了别人。",
   },
 };
@@ -117,7 +117,7 @@ function closingSummary(state: ClosingState) {
     `证据组合：${state.basis ? basisLabels[state.basis] : "未选"}`,
     `公开范围：${state.scope ? scopeLabels[state.scope] : "未选"}`,
   ].join("；");
-  return `闭馆铃响过。把这一夜问过的话、手里的副本和搜到的东西归成一份案卷：先写下主张，再选定证据组合，最后决定公开到什么程度。\n\n${chosen}。\n\n${
+  return `天快亮了。把这一夜问过的话、手里的副本和搜到的东西归成一份案卷：先写下主张，再选定证据组合，最后决定公开到什么程度。\n\n${chosen}。\n\n${
     canConclude(state)
       ? "材料已经能互相印证，但只有选中的证据组合成立、主张指向对的人，结论才站得住。"
       : "现有材料还不能互相印证：证据组合栏里的选项大多还不成立，强行归档只会留下疑点或写错人。"
@@ -130,8 +130,8 @@ function misjudgeReasons(state: ClosingState) {
     if (state.offerNote)
       parts.push(
         state.noteHolder === "zhou"
-          ? "案卷里指向许闻的，是那张已经交给周岚登记的报价便条。便条只记着沈砚 21:30 问价、约 21:40 后交货，并没有许闻交接过手稿的字据。"
-          : "案卷里指向许闻的，是那张报价便条。便条只记着沈砚 21:30 问价、约 21:40 后交货，并没有许闻交接过手稿的字据。",
+          ? "案卷里指向许闻的，是那张已经交给周岚登记的报价便条。便条只记着沈砚 21:25 问价、约 21:40 后交货，并没有许闻交接过手稿的字据。"
+          : "案卷里指向许闻的，是那张报价便条。便条只记着沈砚 21:25 问价、约 21:40 后交货，并没有许闻交接过手稿的字据。",
       );
     else if (state.steps.includes("askXu"))
       parts.push(
@@ -159,7 +159,7 @@ function misjudgeReasons(state: ClosingState) {
     const parts: string[] = [];
     if (state.luoAlerted)
       parts.push(
-        "案卷里指向罗青的，是她那句「沈砚 21:10 前就离馆了」，以及 21:10 借内线电话的记录。",
+        "案卷里指向罗青的，是她那句「沈砚 21:10 前就离馆了」，以及她向值班室借内线电话的记录。",
       );
     if (state.guWitness)
       parts.push(
@@ -186,7 +186,7 @@ function misjudgeReasons(state: ClosingState) {
 function misjudgeOutcome(state: ClosingState) {
   return state.claim === "luo"
     ? "天亮后，罗青被停了职；手稿的下落仍要等重新清点。"
-    : "天亮后，许闻的旧书摊被查问了一夜；手稿仍没在他那里找到。";
+    : "天亮前，许闻的旧书摊被查问了一夜；手稿仍没在他那里找到。";
 }
 
 function doubtReason(state: ClosingState) {
@@ -194,12 +194,75 @@ function doubtReason(state: ClosingState) {
     return "你没有写下明确的主张，只把问过的话和手里的副本按顺序归档。";
   if (state.claim === "shen") {
     if (!state.basis)
-      return "你主张沈砚藏起手稿抵债，却没有选定能成立的证据组合，案卷里只有零散的副本与问话。";
+      return state.workbench
+        ? "你主张沈砚藏起手稿抵债，却没有选定证据组合，案卷里只有手稿、登记条与零散问话。"
+        : "你主张沈砚藏起手稿抵债，却没有选定能成立的证据组合，案卷里只有零散的副本与问话。";
     if (!basisReady(state, state.basis))
       return `你主张沈砚藏起手稿抵债，选了「${basisLabels[state.basis]}」作证据组合，但这一组还不成立：${basisReason(state, state.basis)}。`;
     return "";
   }
   return `你曾想指认${claimLabels[state.claim]}，但案卷里没有任何材料能支撑这条结论。`;
+}
+
+function zhouSawCall(state: ClosingState) {
+  const asked = state.steps.indexOf("askLuo");
+  const verified = state.steps.indexOf("showCardZhou");
+  return state.luoAlerted && asked >= 0 && verified > asked;
+}
+
+function confession(state: ClosingState) {
+  const reason =
+    "他欠了外债，想把《潮汐手稿》带出去抵账，原以为闭馆后没人会查得这么细。";
+  if (state.workbench || state.basis === "workbench")
+    return `沈砚看见修复登记条，终于不再辩解：${reason}`;
+  const proof =
+    state.basis === "witness"
+      ? [
+          state.aheSaw ? "阿禾的证词" : "",
+          state.noteHolder === "zhou"
+            ? "周岚登记的报价便条"
+            : state.offerNote
+              ? "那张写着 21:25 问价的报价便条"
+              : "周岚核对过的借阅底稿",
+        ]
+      : [
+          state.guWitness ? "老顾的证词" : "",
+          state.zhouVerified ? "周岚核对过的借阅底稿" : "",
+        ];
+  const names = proof.filter(Boolean);
+  return `面对${names.length ? names.join("和") : "摆在桌上的材料"}，沈砚终于不再辩解：${reason}`;
+}
+
+function shielded(state: ClosingState) {
+  return [
+    state.guWitness ? "老顾" : "",
+    state.zhouVerified ? "周岚" : "",
+    state.luoAdmitted ? "罗青" : "",
+    state.aheSaw ? "阿禾" : "",
+    state.offerNote ||
+    state.xuPromised ||
+    state.xuLeft ||
+    state.steps.includes("askXu")
+      ? "许闻"
+      : "",
+  ].filter(Boolean);
+}
+
+const solvedOutcome =
+  "天亮前，馆方在待修书箱的夹层里找到了《潮汐手稿》，案卷写下了完整的经过，并补记了当夜的借阅登记与巡查记录。";
+
+const doubtWorkbenchText =
+  "天快亮了，手里的物证已经找到，但案卷没有选定能成立的证据组合。你把《潮汐手稿》、修复登记条和问过的话按顺序归档，在末尾写明「疑点留存」。\n\n《潮汐手稿》已经追回，这一夜却没能把谁正式写进结论；借阅登记与进出门禁的记录一并留给白天复核。";
+
+function protectedText(state: ClosingState) {
+  const names = shielded(state);
+  const record = names.length
+    ? `，${names.join("与")}的名字留在了不公开的附页。`
+    : "，没有牵连其他人的姓名。";
+  return [
+    "你选择在公开的案卷里隐去证人与牵连者的姓名，只把结论写入归档。",
+    `${confession(state)}\n\n天亮前，馆方在待修书箱的夹层里找到了《潮汐手稿》；公开的记录只写修复室人员藏匿待修珍本${record}`,
+  ].join("\n\n");
 }
 
 function closingScene(state: ClosingState, clock: string): StoryScene {
@@ -217,7 +280,9 @@ export function scene(state: ClosingState): StoryScene {
     const result = ending(state) ?? "doubt";
     const info = endingInfo[result];
     let text = info.text;
-    if (result === "misjudged")
+    if (result === "solved") text = `${confession(state)}\n\n${solvedOutcome}`;
+    else if (result === "protected") text = protectedText(state);
+    else if (result === "misjudged")
       text = [
         ...misjudgeReasons(state),
         info.text,
@@ -225,7 +290,8 @@ export function scene(state: ClosingState): StoryScene {
       ].join("\n\n");
     else if (result === "doubt") {
       const reason = doubtReason(state);
-      if (reason) text = [reason, info.text].join("\n\n");
+      const base = state.workbench ? doubtWorkbenchText : info.text;
+      if (reason) text = [reason, base].join("\n\n");
     }
     return {
       current: "闭馆之后 · 结案",
@@ -241,7 +307,7 @@ export function scene(state: ClosingState): StoryScene {
       current: clock,
       title: "闭馆之后",
       text:
-        "晚上九点，闭馆铃响过，市立旧馆的灯一层层暗下去。第二天清晨清点时，待修复的珍本《潮汐手稿》不在函套里。\n\n昨晚闭馆前最后离开的人绕不开三个：借阅厅的管理员罗青、修复室的修书人沈砚、夜间值班室的老顾。编目室里还留着编目员周岚和来收旧书的许闻，旧书库有夜班保洁阿禾在整理待处理书堆。\n\n你手里只有两件副本：借阅登记卡副本（沈砚 21:05 借出修复材料）和修复室门禁单副本（21:20 有人刷卡进入修复室）。\n\n离天亮还有六次行动。闭馆前必须把案卷归档。" +
+        "晚上九点，闭馆铃响过，市立旧馆的灯一层层暗下去。闭馆后的清点里，待修复的珍本《潮汐手稿》不在函套里。\n\n闭馆前后还在馆里的人绕不开三个：借阅厅的管理员罗青、修复室的修书人沈砚、夜间值班室的老顾。编目室里还留着编目员周岚和来收旧书的许闻，旧书库有夜班保洁阿禾在整理待处理书堆。\n\n你手里只有两件副本：借阅登记卡副本（沈砚 21:05 借出修复材料）和修复室门禁单副本（21:20 有人刷卡进入修复室）。\n\n离天亮还有六次行动。天亮前必须把案卷归档。" +
         (state.second
           ? "\n\n第二次调查：你记得上一轮闭馆前后的时间线，也知道哪里容易走错。但记忆只是推断，不能当证据——这一局仍要重新取证，结案时照旧要选主张、证据组合与公开范围。"
           : ""),
@@ -253,7 +319,7 @@ export function scene(state: ClosingState): StoryScene {
     return {
       current: `${clock} · 借阅厅`,
       title: "罗青：他 21:10 前就走了",
-      text: "罗青把还书车推到墙边，说昨晚闭馆前沈砚来借过修复材料，签完字就走了。\n\n「沈砚？他 21:10 前就离馆了。我亲手把借阅厅的门带上，之后没见人回来。」\n\n她说话时一直没看你的眼睛。",
+      text: "罗青把还书车推到墙边，说闭馆前沈砚来借过修复材料，签完字就走了。\n\n「沈砚？他 21:10 前就离馆了。我亲手把借阅厅的门带上，之后没见人回来。」\n\n她说话时一直没看你的眼睛。",
       note: concludeNote(
         state,
         "借阅登记卡副本上写着 21:05，门禁单却记着 21:20。",
@@ -289,7 +355,7 @@ export function scene(state: ClosingState): StoryScene {
         current: `${clock} · 修复室门外`,
         title: "隔着修复室的门",
         text: "沈砚在门后听说是你来，又听说门禁单已经被老顾封存，只隔着门板回了一句：「等馆方授权再说。」\n\n门没有开。",
-        note: concludeNote(state, "修复室进不去，也问不到昨晚的事。"),
+        note: concludeNote(state, "修复室进不去，也问不到手稿的下落。"),
       };
     if (state.workbench)
       return {
@@ -340,7 +406,7 @@ export function scene(state: ClosingState): StoryScene {
       : {
           current: `${clock} · 夜间值班室`,
           title: "老顾只翻值班簿",
-          text: "老顾把值班簿推过来，封皮上还带着茶杯的温度。「罗青刚才来过电话，说昨晚的事最好照登记簿讲。」\n\n他指着一行字：「21:20 以后没人进出。别的我记不清了。」",
+          text: "老顾把值班簿推过来，封皮上还带着茶杯的温度。「罗青刚才来过电话，说要是有人来查，就照值班簿讲。」\n\n他指着一行字：「21:20 以后没人进出。别的我记不清了。」",
           note: concludeNote(state, "罗青已经先一步找过老顾，他不再多说什么。"),
         };
   if (last === "showGateGu")
@@ -367,31 +433,39 @@ export function scene(state: ClosingState): StoryScene {
         "下一步：把借阅登记卡副本交给周岚核对（询问周岚之后可出示）。",
       ),
     };
-  if (last === "showCardZhou")
+  if (last === "showCardZhou") {
+    const call = zhouSawCall(state)
+      ? "刚才我还看见罗青来借内线电话，说打给值班室。"
+      : "";
     return {
       current: `${clock} · 编目室`,
       title: "周岚核对了 21:05",
-      text: "你把借阅登记卡副本放到编目日志旁边。周岚一页页翻过底稿，指尖停在 21:05 那一行。\n\n「登记和底稿对得上。……我 21:10 左右看见罗青来借过内线电话，那时候沈砚还没把卡还回来。」",
+      text: `你把借阅登记卡副本放到编目日志旁边。周岚一页页翻过底稿，指尖停在 21:05 那一行。\n\n「登记和底稿对得上。他 21:05 借走修复材料，底稿上没有退回的记录。${call}」`,
       note: concludeNote(
         state,
-        "编目日志核实了 21:05 的登记；周岚还看见罗青借过电话。",
+        call
+          ? "编目日志核实了 21:05 的登记；周岚还看见罗青刚才借过内线电话。"
+          : "编目日志核实了 21:05 的登记。",
       ),
     };
+  }
   if (last === "askXu")
     return {
       current: `${clock} · 编目室`,
       title: "许闻：我只是来收旧书的",
-      text: "旧书商许闻合上皮箱，手指在箱扣上敲了两下。\n\n「我只是来收旧书的，21:10 就走了。沈砚？没印象。」他朝门口看了一眼，「等周岚核完旧书目录我就走，别耽误我做生意。」",
+      text: "旧书商许闻合上皮箱，手指在箱扣上敲了两下。\n\n「我只是来收旧书的。沈砚？没印象。」他朝门口看了一眼，「等周岚核完旧书目录我就走，别耽误我做生意。」",
       note: concludeNote(
         state,
-        "下一步：答应不把私下收购写进案卷换取报价便条，或者去旧书库翻待处理书堆。",
+        state.offerNote
+          ? "报价便条已经在你手里，不必再向许闻许诺。"
+          : "下一步：答应许闻不公开报价便条，或者去旧书库翻待处理书堆。",
       ),
     };
   if (last === "promiseXu")
     return {
       current: `${clock} · 编目室`,
       title: "许闻交出了报价便条",
-      text: "你把记录本合上：「只要你说实话，这张便条我不交给别人，也不写进案卷。」\n\n许闻盯着你看了一会儿，从内袋摸出一张薄纸：「沈砚 21:30 来问《潮汐手稿》能卖多少。我写了这个数，约他 21:40 以后交货。」",
+      text: "你把记录本合上：「只要你说实话，这张便条我不交给别人，也不写进案卷。」\n\n许闻盯着你看了一会儿，从内袋摸出一张薄纸：「沈砚 21:25 来问《潮汐手稿》能卖多少。我写了这个数，约他 21:40 以后交货。」",
       note: concludeNote(
         state,
         "报价便条已在你手里；把它交给别人就是违背对许闻的承诺。",
@@ -435,7 +509,7 @@ export function scene(state: ClosingState): StoryScene {
   return {
     current: `${clock} · 旧书库`,
     title: "阿禾说出了待修书箱",
-    text: "你把记录本翻到没有名字的一页：「你说，我不把你的名字写进去。」\n\n阿禾咬了咬嘴唇，声音低下去：「21:40 沈师傅抱着布包进旧书库，把最上面那只待修书箱推走了，说要连夜推回修复室。我帮他扶过箱子——他把布包塞进了夹层。他让我别说……我都看见了。」",
+    text: "你把记录本翻到没有名字的一页：「你说，我不把你的名字写进去。」\n\n阿禾咬了咬嘴唇，声音低下去：「21:40 沈师傅抱着布包进旧书库，把最上面那只待修书箱推走了，说要连夜推回修复室。我帮他把箱子扶到修复室门口，亲眼看见他把布包塞进了夹层。他让我别说……我都看见了。」",
     note: concludeNote(state, "阿禾的证词已记下；她要求不把名字写进案卷。"),
   };
 }
@@ -494,7 +568,9 @@ export function bonds(state: ClosingState): Bond[] {
       via: state.zhouVerified ? "已核对记录" : "有所顾虑",
       to: "周岚",
       detail: state.zhouVerified
-        ? "她核对出 21:05 的借阅登记与底稿一致，并看见罗青借过电话。"
+        ? zhouSawCall(state)
+          ? "她核对出 21:05 的借阅登记与底稿一致，并看见罗青刚才借过内线电话。"
+          : "她核对出 21:05 的借阅登记与底稿一致。"
         : "她说没有馆长签字不能出示编目日志，要拿借阅登记卡来核对。",
     });
   if (
@@ -518,7 +594,7 @@ export function bonds(state: ClosingState): Bond[] {
         : state.xuPromised
           ? "你答应不把报价便条写进案卷，他交出了沈砚问价的便条。"
           : has("askXu")
-            ? "他说自己 21:10 就走了，只关心周岚何时核完旧目录。"
+            ? "他说自己只是来收旧书的，对沈砚没印象，只关心周岚何时核完旧目录。"
             : "旧书库的报价存根落款是许闻的旧书摊号。",
     });
   if (has("askAhe") || has("promiseAhe"))
@@ -527,7 +603,7 @@ export function bonds(state: ClosingState): Bond[] {
       via: state.aheSaw ? "已作证" : "不肯开口",
       to: "阿禾",
       detail: state.aheSaw
-        ? "她看见 21:40 沈砚把布包塞进待修书箱夹层，箱子随后被推回修复室，她要求不记名。"
+        ? "她帮沈砚把待修书箱推到修复室，看见 21:40 他把布包塞进夹层，要求不记名。"
         : "她说自己是沈砚带的学徒，什么都没看见。",
     });
   if (has("readLedger"))
@@ -584,20 +660,21 @@ export function dossier(state: ClosingState): Dossier {
   if (state.offerNote)
     facts.push(
       state.noteHolder === "zhou"
-        ? "报价便条（许闻）：沈砚 21:30 问价《潮汐手稿》，约 21:40 后交货；便条已交周岚登记。"
-        : "报价便条（许闻）：沈砚 21:30 问价《潮汐手稿》，约 21:40 后交货；便条在你手里。",
+        ? "报价便条（许闻）：沈砚 21:25 问价《潮汐手稿》，约 21:40 后交货；便条已交周岚登记。"
+        : "报价便条（许闻）：沈砚 21:25 问价《潮汐手稿》，约 21:40 后交货；便条在你手里。",
     );
   const statements: string[] = [];
   if (state.shenAdmitted)
     statements.push("沈砚承认 21:20 进入过修复室，并交出了钥匙。");
   if (state.workbench && has("askShen"))
     statements.push("沈砚看到物证后不再辩解。");
-  else if (has("askShen"))
-    statements.push(
-      state.gateHolder === "gu"
-        ? "沈砚隔着门拒绝配合，只说等馆方授权。"
-        : "沈砚说法：自己 21:10 前就离馆了，和罗青一致。",
-    );
+  else if (has("askShen")) {
+    if (state.gateHolder === "gu")
+      statements.push("沈砚隔着门拒绝配合，只说等馆方授权。");
+    else if (state.shenAdmitted)
+      statements.push("沈砚只说自己是回来修书的，别的事不肯多谈。");
+    else statements.push("沈砚说法：自己 21:10 前就离馆了，和罗青一致。");
+  }
   if (state.guWitness)
     statements.push("老顾证词：21:30 修复室亮灯，沈砚在屋内往布袋塞东西。");
   else if (state.luoAlerted && has("askGu"))
@@ -609,11 +686,15 @@ export function dossier(state: ClosingState): Dossier {
   if (has("askZhou"))
     statements.push(
       state.zhouVerified
-        ? "周岚核对：21:05 的借阅登记与编目底稿一致，并看见罗青 21:10 借过内线电话。"
+        ? zhouSawCall(state)
+          ? "周岚核对：21:05 的借阅登记与编目底稿一致，并看见罗青来借过内线电话。"
+          : "周岚核对：21:05 的借阅登记与编目底稿一致。"
         : "周岚顾虑没有馆长签字，不肯出示编目日志（可拿借阅登记卡核对）。",
     );
   if (has("askXu"))
-    statements.push("许闻说法：自己 21:10 就走了，只关心周岚何时核完旧目录。");
+    statements.push(
+      "许闻说法：只是来收旧书的，对沈砚没印象，只关心周岚何时核完旧目录。",
+    );
   if (state.xuPromised && !state.breachedXu)
     statements.push("你答应许闻不把报价便条交给别人、不写进案卷。");
   if (state.breachedXu)

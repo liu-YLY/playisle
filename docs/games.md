@@ -2,7 +2,7 @@
 
 可以从[数字华容道](../src/games/fifteen/)入手。它把规则、页面交互、样式和存档校验分开。
 
-1. 在 `src/games/<id>/` 中创建 `manifest.ts`、`index.ts` 和 `storage.ts`，按需添加纯规则、样式和资源。参考[游戏清单类型](../src/platform/game-manifest.ts)填入标题、分类、顺序、插画与成绩类型。插画文件放在 [public/](../public/)。多模式游戏在清单声明模式名称和可选的成绩类型覆盖。已发布的 ID 用于直链及存档。
+1. 在 `src/games/<id>/` 中创建 `manifest.ts`、`index.ts` 和 `storage.ts`，按需添加纯规则、样式和资源。参考[游戏清单类型](../src/platform/game-manifest.ts)填入标题、分类、顺序、插画与成绩类型。插画文件放在 [public/](../public/)。多模式游戏在清单声明模式名称和可选的成绩类型覆盖。需要覆盖默认的章节纪录文案时，可在清单添加可选的 `record` 模板（`{n}` 替换为最佳纪录数值），大厅卡片与战绩页优先使用它。已发布的 ID 用于直链及存档。
 2. 运行 `npm run games:sync`，自动注册清单、存档校验并为新游戏创建 `play/<id>/index.html`。新页面入口提交到仓库。生成的 TypeScript 注册文件由开发、构建及测试命令更新。
 3. 接入[公共游戏页](../src/shared/ui/game.ts)的暂停、续玩、重开和结算。沿用[存档约定](architecture.md#存档兼容)区分各游戏和模式。生成站内链接时使用 [base.ts](../src/shared/ui/base.ts) 的 `root`。
 4. 验证规则边界、历史备份与桌面、触屏路径。同步[玩家指南](playing.md)、[来源与致谢](credits.md)和[站内关于页](../src/pages/credits/index.ts)。
@@ -53,4 +53,4 @@ V1.9-J 的 `third` 内嵌第二年完整的 `second`（含首年）、毕业结�
 
 V1.9-I 的 second 保存所选第一年路线 first、冬班结局 winter 和本年行动 steps。入口沿用第一年结局页或图鉴中可重放的三地来信。导入时先验证第一年名册、两项建设、派驻、交灯与航线，再逐项验证第二年的决定。图鉴可能已被同结局的新路线更新，因此旧第二年存档独立保留首年安排。原有 ID、v1 备份、三章成绩和各阶段进度继续兼容。
 
-短篇《末班车的失物》的预览页位于 `preview/lost-property/`，使用 `src/stories/lost-property/` 的规则与内容，只验证分支故事的共享阅读与交互，不注册清单，因此不会出现在默认大厅、收藏或整站备份中。新增分支故事的文件清单、最小行动序列、坏档样本与正式接入步骤见[接入示例](story-v2-example.md)。悬疑调查首案《闭馆之后》的独立预览位于 `preview/closing-time/`，规则与内容在 `src/stories/closing-time/`，同样不注册清单、不出现在默认大厅或整站备份；五处地点、六位人物、三条调查线、事实/口述/推断分组、结案三选与四种结局、二周目视角及顺序差异见[首案记录](story-v2-closing-time.md)。
+短篇《末班车的失物》的预览页位于 `preview/lost-property/`，使用 `src/stories/lost-property/` 的规则与内容，只验证分支故事的共享阅读与交互，不注册清单，因此不会出现在默认大厅、收藏或整站备份中。新增分支故事的文件清单、最小行动序列、坏档样本与正式接入步骤见[接入示例](story-v2-example.md)。悬疑调查首案《闭馆之后》已正式接入：规则、内容、清单、页面与存档校验在 [src/games/closing-time/](../src/games/closing-time/)，由 `npm run games:sync` 生成 `play/closing-time/`，原创插画为 `public/closing-time.svg`。存档键为 `closing-time:classic:run`、`:records`、`:checkpoints`（手动档、切换前备份与结局路线）与 `:best`（已发现结局数），四项均进入整站备份校验；`storage.ts` 校验运行状态可重放且未结案，结局路线都在记录中并重放得到对应结局。清单使用可选 `record` 文案让大厅卡片与战绩页显示「已发现 {n} 个结局」，`page()` 支持覆盖两栏标签为「本局进度 / 已发现结局」。原 `preview/closing-time/` 已移除；五处地点、六位人物、三条调查线、事实/口述/推断分组、结案三选与四种结局、二周目视角、逐线校对与接入验证见[首案记录](story-v2-closing-time.md)。

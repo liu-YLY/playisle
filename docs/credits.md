@@ -30,6 +30,8 @@ Ganlv 在原项目中说明，围猫玩法和原版猫咪图片来自 [GameDesig
 
 《三日停航》的世界、文本、规则和插画由小玩岛原创。设计调研参考了 [80 Days](https://www.inklestudios.com/80days/) 的行程取舍、[Roadwarden](https://moralanxietystudio.com/presskit/roadwarden) 的探索与对话，以及 [Citizen Sleeper](https://store.steampowered.com/app/1578650/Citizen_Sleeper/) 的时间分配。
 
+《闭馆之后》的案件、人物、文本、规则和插画由小玩岛原创。
+
 ## 棋类搜索
 
 - 五子棋的棋型增量更新参考 [Rapfi 论文](https://arxiv.org/abs/2503.13178) 与 [Rapfi 引擎](https://github.com/dotb1ue/rapfi)，小玩岛以 TypeScript 实现适配本站规则的棋型表。

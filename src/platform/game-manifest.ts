@@ -12,6 +12,8 @@ export type GameManifest = {
   modes?: Record<string, string>;
   modeLabel?: string;
   featuredNote?: string;
+  /** 大厅卡片与战绩页的最佳纪录文案，{n} 替换为数值。 */
+  record?: string;
   daily?: number | "bonus";
   dailyModes?: readonly string[];
   bonusLabel?: string;

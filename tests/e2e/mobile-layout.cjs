@@ -41,7 +41,7 @@ const variants = [
   "sudoku/?mode=daily",
 ];
 
-async function firstScreen(p, selectors) {
+async function firstScreen(p, selectors, { scrollableStory = false } = {}) {
   const viewport = await p.evaluate(() => ({
     width: window.visualViewport.width,
     height: window.visualViewport.height,
@@ -53,12 +53,17 @@ async function firstScreen(p, selectors) {
   assert(viewport.documentWidth <= viewport.width, `${pageName} 横向溢出`);
   for (const selector of selectors) {
     const box = await p.locator(selector).boundingBox();
+    // 文字故事的正文与选项可以纵向滚动，首屏只要求顶部标题可见且不横向溢出。
+    const mayScroll =
+      scrollableStory && (selector === "#board" || selector === "#board h2");
     assert(
       box &&
         box.x >= 0 &&
         box.y >= 0 &&
         box.x + box.width <= viewport.width &&
-        box.y + box.height <= viewport.height,
+        (mayScroll
+          ? box.y < viewport.height
+          : box.y + box.height <= viewport.height),
       `${pageName} ${selector} ${JSON.stringify(box)}`,
     );
   }
@@ -167,8 +172,17 @@ module.exports = async ({ browser, url }) => {
       ]) {
         const id = new URL(path).pathname.split("/").at(-2);
         await p.goto(path);
-        const pause = height <= 720 ? ".compactPause" : "#pause";
-        await firstScreen(p, ["#board", pause, ...(controls[id] ?? [])]);
+        const pause = (await p.locator(".compactPause:visible").count())
+          ? ".compactPause"
+          : "#pause";
+        const story = (await p.locator(".story-scene").count()) > 0;
+        await firstScreen(
+          p,
+          story
+            ? ["#board", "#board h2", pause]
+            : ["#board", pause, ...(controls[id] ?? [])],
+          { scrollableStory: story },
+        );
         if (
           width === 320 &&
           !new URL(path).search &&

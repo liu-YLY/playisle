@@ -24,8 +24,9 @@ function card(
   const metric = metricFor(game, mode);
   const best = read(key(id, "best", mode), 0);
   const saved = progress.some((s) => s.game.id === id && s.mode === mode);
-  const record =
-    metric === "chapters"
+  const record = game.record
+    ? game.record.replace("{n}", String(best))
+    : metric === "chapters"
       ? "已完成 " + best + " 章"
       : metric === "levels"
         ? "通关 " + best + " 关"

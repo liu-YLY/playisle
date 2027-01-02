@@ -5,13 +5,19 @@ import {
 } from "../../shared/story/archive.ts";
 import { count } from "../../platform/storage/validation.ts";
 import { endingOrder } from "./content.ts";
-import { type ClosingEnding, type ClosingState, restore } from "./rules.ts";
+import {
+  type ClosingEnding,
+  type ClosingState,
+  ending,
+  restore,
+} from "./rules.ts";
 
 export const slotCount = 3;
 export const keys = {
   run: "closing-time:classic:run",
   records: "closing-time:classic:records",
-  archive: "closing-time:classic:archive",
+  // 存档槽位、切换前备份与结局路线沿用平台约定的 checkpoints 键。
+  archive: "closing-time:classic:checkpoints",
 };
 
 export type ClosingArchive = Archive<ClosingState, ClosingEnding> & {
@@ -42,10 +48,14 @@ export function validArchive(value: unknown): value is ClosingArchive {
   )
     return false;
   if (
-    !Object.entries(archive.routes).every(
-      ([id, save]) =>
-        endingOrder.includes(id as ClosingEnding) && restore(save) !== null,
-    )
+    !Object.entries(archive.routes).every(([id, save]) => {
+      const state = restore(save);
+      return (
+        endingOrder.includes(id as ClosingEnding) &&
+        state !== null &&
+        ending(state) === id
+      );
+    })
   )
     return false;
   return count(archive.rounds);

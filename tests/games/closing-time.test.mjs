@@ -9,7 +9,7 @@ import {
   keys,
   slotCount,
   validArchive,
-} from "../../src/stories/closing-time/archive.ts";
+} from "../../src/games/closing-time/archive.ts";
 import {
   actionLog,
   basisLabels,
@@ -21,7 +21,7 @@ import {
   findings,
   people,
   scene,
-} from "../../src/stories/closing-time/content.ts";
+} from "../../src/games/closing-time/content.ts";
 import {
   advance,
   basisReady,
@@ -33,7 +33,7 @@ import {
   opening,
   restore,
   trail,
-} from "../../src/stories/closing-time/rules.ts";
+} from "../../src/games/closing-time/rules.ts";
 
 const solvedSteps = [
   "showGateShen",
@@ -126,10 +126,24 @@ test("four outcomes each have a decision sequence from an empty save", () => {
 
   const protectedState = walk(protectedSteps);
   assert.match(scene(protectedState).text, /隐去证人与牵连者/);
+  assert.match(scene(protectedState).text, /没有牵连其他人的姓名/);
+  assert.doesNotMatch(scene(protectedState).text, /阿禾|许闻|老顾|周岚|罗青/);
+  const testimonyProtected = walk([
+    "askGu",
+    "askLuo",
+    "showCardLuo",
+    "closeCase",
+    "claimShen",
+    "basisTestimony",
+    "scopeProtect",
+    "confirmClose",
+  ]);
+  assert.equal(ending(testimonyProtected), "protected");
   assert.match(
-    scene(protectedState).text,
-    /阿禾与许闻的名字留在了不公开的附页/,
+    scene(testimonyProtected).text,
+    /老顾与罗青的名字留在了不公开的附页/,
   );
+  assert.match(scene(testimonyProtected).text, /面对老顾的证词/);
 
   const doubt = walk([
     "showGateShen",
@@ -468,6 +482,12 @@ test("dossier keeps facts, statements and inferences apart", () => {
     false,
   );
 
+  const admitted = dossier(walk(["showGateShen", "askShen"]));
+  const admittedText = admitted.statements.join("\n");
+  assert.match(admittedText, /承认 21:20 进入过修复室/);
+  assert.match(admittedText, /回来修书的/);
+  assert.doesNotMatch(admittedText, /自己 21:10 前就离馆了/);
+
   const zhou = dossier(walk(["askZhou"]));
   assert.match(zhou.statements.join("\n"), /周岚顾虑没有馆长签字/);
   assert.equal(
@@ -696,7 +716,7 @@ test("rejected questions and relationships stay hidden until asked", () => {
     /下一步：先答应阿禾不把她的名字写进案卷/,
   );
   assert.equal(reasonOf(walk(["askAhe"]), "promiseAhe"), "");
-  assert.match(scene(walk(["askXu"])).note, /下一步：答应不把私下收购写进案卷/);
+  assert.match(scene(walk(["askXu"])).note, /下一步：答应许闻不公开报价便条/);
   assert.equal(reasonOf(walk(["askXu"]), "promiseXu"), "");
 
   const shen = walk(["askShen"]);
@@ -758,12 +778,15 @@ test("gallery metadata, flags and gallery text never leak unseen facts", () => {
       choice.id,
     );
   }
-  assert.equal(
-    allGames.some(({ id }) => id === "closing-time"),
-    false,
-  );
+  const game = allGames.find(({ id }) => id === "closing-time");
+  assert.ok(game);
+  assert.equal(game.title, "闭馆之后");
+  assert.equal(game.category, "故事");
+  assert.equal(game.metric, "chapters");
+  assert.equal(game.record, "已发现 {n} 个结局");
+  assert.equal(game.art, "closing-time");
   for (const value of Object.values(keys))
-    assert.equal(checks.has(value), false);
+    assert.equal(checks.has(value), true, value);
   assert.match(scene(opening()).text, /六次行动/);
   assert.equal(people.length, 6);
   assert.deepEqual(
@@ -776,13 +799,49 @@ test("gallery metadata, flags and gallery text never leak unseen facts", () => {
     actionLog(walk(solvedSteps)).map((entry) => entry.title),
     ["沈砚交出了钥匙", "待修书箱的夹层", "闭馆结案：写下结论"],
   );
+  const done = walk(solvedSteps);
+  const book = {
+    ...emptyClosingArchive(),
+    slots: [bookmark(walk(["askShen"])), null, null],
+    routes: { solved: done },
+    rounds: 1,
+  };
   const backup = {
     format: "playisle",
     version: 1,
     createdAt: new Date().toISOString(),
-    data: { [keys.run]: walk(["askShen"]) },
+    data: {
+      [keys.run]: walk(["askShen"]),
+      [keys.records]: ["solved"],
+      [keys.archive]: book,
+    },
   };
-  assert.throws(() => parseBackup(JSON.stringify(backup)), /无法识别或损坏/);
+  assert.deepEqual(parseBackup(JSON.stringify(backup)).data[keys.records], [
+    "solved",
+  ]);
+  for (const data of [
+    { ...backup.data, [keys.run]: done },
+    {
+      ...backup.data,
+      [keys.run]: { ...walk(["askShen"]), workbench: true },
+    },
+    { ...backup.data, [keys.records]: ["unknown"] },
+    { ...backup.data, [keys.records]: ["solved", "solved"] },
+    { ...backup.data, [keys.records]: [] },
+    { ...backup.data, [keys.archive]: { ...book, rounds: -1 } },
+    {
+      ...backup.data,
+      [keys.archive]: { ...book, routes: { solved: walk(["askShen"]) } },
+    },
+    {
+      ...backup.data,
+      [keys.archive]: { ...book, routes: { doubt: done } },
+    },
+  ])
+    assert.throws(
+      () => parseBackup(JSON.stringify({ ...backup, data })),
+      /无法识别或损坏/,
+    );
 });
 
 test("every ending has a rewind stop that branches to another outcome", () => {

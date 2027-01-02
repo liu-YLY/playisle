@@ -41,3 +41,31 @@
   line-height: 1.7;
   font-size: 15px;
 }
+
+/* 故事正文与选项在手机上可纵向滚动，页头保留暂停入口。 */
+@media (max-width: 700px) {
+  :root:not(:fullscreen) body:not(.wide):has(.game.closing-time) .compactPause {
+    display: inline-block;
+  }
+  :root:not(:fullscreen)
+    body:not(.wide):has(.game.closing-time)
+    .game.closing-time
+    .controls
+    #pause {
+    display: none;
+  }
+}
+
+/* 故事正文与选项在手机上可纵向滚动，页头保留暂停入口。 */
+@media (max-width: 700px) {
+  :root:not(:fullscreen) body:not(.wide):has(.game.closing-time) .compactPause {
+    display: inline-block;
+  }
+  :root:not(:fullscreen)
+    body:not(.wide):has(.game.closing-time)
+    .game.closing-time
+    .controls
+    #pause {
+    display: none;
+  }
+}

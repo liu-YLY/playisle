@@ -286,6 +286,7 @@ export function page(
   newGame: () => void,
   options: {
     bestLabel?: string;
+    labels?: [string, string];
     practice?: boolean;
     review?: (back: () => void) => void;
     mode?: string;
@@ -298,22 +299,24 @@ export function page(
   const metric = metricFor(game, options.mode);
   const story = metric === "chapters";
   const value = (n: number) => (metric === "time" ? formatTime(n) : String(n));
-  const labels = {
-    levels: [game.metric === "points" ? "得分" : "步数", "已通关"],
-    chapters: ["本局进度", "已完成章节"],
-    pairs: ["尝试", "最少次数"],
-    wins: [
-      "本局手数",
-      options.mode === "local"
-        ? id === "connect-four"
-          ? "红棋胜局"
-          : "黑棋胜局"
-        : "累计胜局",
-    ],
-    moves: ["步数", "最少步数"],
-    points: ["得分", "最高分"],
-    time: ["用时", "最快"],
-  }[metric] as [string, string];
+  const labels =
+    options.labels ??
+    ({
+      levels: [game.metric === "points" ? "得分" : "步数", "已通关"],
+      chapters: ["本局进度", "已完成章节"],
+      pairs: ["尝试", "最少次数"],
+      wins: [
+        "本局手数",
+        options.mode === "local"
+          ? id === "connect-four"
+            ? "红棋胜局"
+            : "黑棋胜局"
+          : "累计胜局",
+      ],
+      moves: ["步数", "最少步数"],
+      points: ["得分", "最高分"],
+      time: ["用时", "最快"],
+    }[metric] as [string, string]);
   const storageKey = (k: string) => key(id, k, options.mode);
 
   const openedOn = options.mode === "daily" ? dateKey(new Date()) : null;
