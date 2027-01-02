@@ -25,7 +25,7 @@
 | 结局 ID | 行动序列 | 结局标题 | 说明 |
 | --- | --- | --- | --- |
 | `ticketClaim` | 查票 → 送还失物 | 半张剪口票 | 核对车票使 `ticketUsed` 为真，再送还。 |
-| `driverWitness` | 问司机 → 送还失物 | 值班簿上的签名 | 司机先作证，再送还；待还时未查票才判给司机作证。 |
+| `driverWitness` | 问司机 → 送还失物 | 值班簿上的签名 | 司机先作证，再送还；送还时没有查票才判给司机作证。 |
 | `returned` | 送还失物 | 失物簿上的第一行 | 不查票也不问司机。 |
 | `leftOnBus` | 问司机 → 查票 | 空着的值班室窗口 | 两次行动都没送还，超过两次行动即错过末班。 |
 
@@ -53,5 +53,5 @@
 
 1. 把目录迁到 `src/games/<id>/`，补 `manifest.ts`、`index.ts` 与 `storage.ts`，按 [存档约定](architecture.md#存档兼容) 提交 `GameStorage` 的 `run` 与 `records` 校验。
 2. 运行 `npm run games:sync` 生成 `play/<id>/index.html` 与注册文件；`vite.config.js` 不再需要单独的预览入口。
-3. 在 [schema.ts](../src/platform/storage/schema.ts) 对应的校验表生效后验证备份导入、导出与撤回；同步[玩家指南](playing.md)、[来源与致谢](credits.md)和[站内关于页](../src/pages/credits/index.ts)。
+3. 对照 [schema.ts](../src/platform/storage/schema.ts) 与生成的存档校验表，验证备份导入、导出与撤回；同步[玩家指南](playing.md)、[来源与致谢](credits.md)和[站内关于页](../src/pages/credits/index.ts)。
 4. 沿用本页的最小序列、坏档样本与浏览器场景，改指向 `play/<id>/` 并补首屏与触屏回归。示例目录与预览入口保留为边界夹具，不随正式游戏注册。
