@@ -16,7 +16,7 @@ export const endingInfo: Record<
 > = {
   solved: {
     title: "待修书箱的夹层",
-    text: "沈砚看见修复登记条，终于不再辩解：他欠了外债，想把《潮汐手稿》带出去抵账，原以为闭馆后没人会查得这么细。\n\n天亮前，手稿重新回到函套里，案卷写下了完整的经过。馆里按制度补记了当夜的借阅登记与巡查记录。",
+    text: "沈砚看见修复登记条，终于不再辩解：他欠了外债，想把《潮汐手稿》带出去抵账，原以为闭馆后没人会查得这么细。\n\n天亮前，馆方在待修书箱的夹层里找到了《潮汐手稿》，案卷写下了完整的经过，并补记了当夜的借阅登记与巡查记录。",
     hint: "搜到修复室工作台里的手稿，或者先让老顾作证，再让罗青改口。",
   },
   doubt: {
@@ -91,6 +91,13 @@ export function scene(state: ClosingState): StoryScene {
         title: "隔着修复室的门",
         text: "沈砚在门后听说是你来，又听说门禁单已经被老顾封存，只隔着门板回了一句：「等馆方授权再说。」\n\n门没有开。",
         note: concludeNote(state, "修复室进不去，也问不到昨晚的事。"),
+      };
+    if (state.workbench)
+      return {
+        current: `${clock} · 修复室`,
+        title: "沈砚不再辩解",
+        text: "修复登记条和《潮汐手稿》就摆在修复室桌上。沈砚看了一眼，把脸转开：「……等天亮再说吧。」",
+        note: concludeNote(state, "物证在前，问话已经没有必要。"),
       };
     if (state.repairOpen)
       return {
@@ -219,6 +226,12 @@ export function findings(state: ClosingState): string[] {
   ];
   if (state.shenAdmitted)
     list.push("沈砚承认 21:20 进入过修复室，并交出了钥匙。");
+  else if (state.steps.includes("askShen"))
+    list.push(
+      state.gateHolder === "gu"
+        ? "沈砚隔着门拒绝配合，只说等馆方授权。"
+        : "沈砚说法：自己 21:10 前就离馆了，和罗青一致。",
+    );
   if (state.workbench)
     list.push("待修书箱夹层：《潮汐手稿》的函套与沈砚的修复登记条。");
   if (state.guWitness)

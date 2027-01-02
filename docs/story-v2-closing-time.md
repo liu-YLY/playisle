@@ -59,5 +59,5 @@
 - 规则：[rules.ts](../src/stories/closing-time/rules.ts)；内容与关系：[content.ts](../src/stories/closing-time/content.ts)；存档校验：[archive.ts](../src/stories/closing-time/archive.ts)。
 - 预览：[index.html](../preview/closing-time/index.html)、[index.ts](../src/preview/closing-time/index.ts)、[style.css](../src/preview/closing-time/style.css)；已在 [vite.config.js](../vite.config.js) 加入多页入口。
 - 规则与存档用例：[closing-time.test.mjs](../tests/games/closing-time.test.mjs) 7 个用例，覆盖两条成功路径、证据不足路径、两处顺序差异、四次行动限制与锁定原因、坏档拒绝、自动续玩与存档校验、预览不进入大厅与整站备份。
-- 浏览器场景：[closing-time.cjs](../tests/e2e/closing-time.cjs) 在 1280、390、320 宽度用鼠标或触屏检查暂停不推进、人物与线索面板、先给老顾封存门禁单的锁定原因、门禁单给沈砚后刷新续玩与成功结案，以及先问老顾成功、先问罗青后保留疑点的路径与结局图鉴。
+- 浏览器场景：[closing-time.cjs](../tests/e2e/closing-time.cjs) 在 1280、390、320 宽度用鼠标或触屏检查暂停不推进、人物与线索面板、先给老顾封存门禁单的锁定原因、手动存档读取与回溯确认、门禁单给沈砚后刷新续玩与成功结案，以及先问老顾成功、先问罗青后保留疑点的路径与结局图鉴。
 - 已知边界：本阶段只完成首案预览，不进入默认大厅、收藏、整站备份与正式游戏清单；V2.1-C 再扩展地点、人物与自由调查，V2.1-D 再展开推理、误判与二周目。

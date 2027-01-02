@@ -70,6 +70,29 @@ module.exports = async ({ p, click, text, url, snap }) => {
   assert.equal(await title(), "闭馆之后");
   assert.equal(await raw("closing-time:classic:run"), null);
 
+  await act("askGu");
+  await click(".archive-nav [data-archive='slots']");
+  await click('[data-save="0"]');
+  await click("[data-back]");
+  await act("askLuo");
+  assert.equal(await title(), "罗青：他 21:10 前就走了");
+  await click(".archive-nav [data-archive='slots']");
+  await click('[data-load="0"]');
+  await p.waitForSelector("dialog[open]");
+  assert.match(await text("dialog h2"), /读取/);
+  await click('dialog button:text-is("切换")');
+  assert.equal(await title(), "老顾：21:30 修复室还亮着灯");
+  assert.deepEqual(JSON.parse(await raw("closing-time:classic:run")).steps, [
+    "askGu",
+  ]);
+  await click(".archive-nav [data-archive='rewind']");
+  await click('[data-rewind="0"]');
+  await p.waitForSelector("dialog[open]");
+  assert.match(await text("dialog h2"), /回到「询问老顾」之前/);
+  await click('dialog button:text-is("切换")');
+  assert.equal(await title(), "闭馆之后");
+  assert.equal(await raw("closing-time:classic:run"), null);
+
   await act("showGateShen");
   assert.equal(await title(), "沈砚交出了钥匙");
   assert.equal((await available()).includes("searchRepair"), true);
@@ -83,7 +106,7 @@ module.exports = async ({ p, click, text, url, snap }) => {
   assert.equal(await title(), "待修书箱的夹层");
   assert.match(await text(".story-transition"), /可以闭馆结案/);
   await click(".archive-nav [data-archive='slots']");
-  await click('[data-save="0"]');
+  await click('[data-save="1"]');
   assert.match(await raw("closing-time:classic:archive"), /slots/);
   await click("[data-back]");
   await act("closeCase");
