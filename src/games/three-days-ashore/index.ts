@@ -1,9 +1,23 @@
-import { filterGallery, relationshipMap } from "./reader";
+import { relationshipMap } from "./reader";
 import {
   addRecord,
   bookmark,
   updateArchive,
 } from "../../shared/story/archive.ts";
+import {
+  actionsHtml,
+  archiveSwitch,
+  choiceButton,
+  confirmSwitchRun,
+  filterGallery,
+  focusPanelTab,
+  focusStory,
+  lockedChoices,
+  lockedNote,
+  panelHeader,
+  sceneHtml,
+  typeToggle,
+} from "../../shared/story/reader.ts";
 import { $, key, read, tone, write } from "../../shared/ui/base";
 import { page } from "../../shared/ui/game";
 import {
@@ -114,6 +128,7 @@ import {
   secondPorts,
   secondScene,
 } from "./second";
+import "../../shared/story/reader.css";
 import "./style.css";
 
 const id = "three-days-ashore";
@@ -156,7 +171,12 @@ ui.board.insertAdjacentHTML(
 );
 const archiveNav = $(".archive-nav");
 const game = $(".game.three-days-ashore");
-let large = false;
+const type = typeToggle(game);
+const archiveTabs = [
+  { id: "slots", label: "存档" },
+  { id: "rewind", label: "回溯" },
+  { id: "gallery", label: "图鉴" },
+];
 
 let displayedBook = library();
 let stops: ReturnType<typeof timeline> = [];
@@ -180,16 +200,12 @@ function showArchive(view: string, ending?: Accord, message = ""): void {
       routeList(stops);
   } else body = slotList(displayedBook, run);
   closeGuide();
-  guide.innerHTML = `<div class="guide-head"><strong>${view === "gallery" ? "结局图鉴" : view === "rewind" ? "章节回溯" : "管理存档"}</strong><button data-back>返回故事</button></div>
- <nav class="archive-switch">${["slots", "rewind", "gallery"].map((tab, i) => `<button data-archive="${tab}" aria-pressed="${tab === view}">${["存档", "回溯", "图鉴"][i]}</button>`).join("")}</nav>
- <div role="status">${message}</div>${body}`;
+  guide.innerHTML = `${panelHeader(view === "gallery" ? "结局图鉴" : view === "rewind" ? "章节回溯" : "管理存档")}${archiveSwitch(archiveTabs, view)}<div role="status">${message}</div>${body}`;
   archiveNav.hidden = true;
   guide.hidden = false;
   ui.board.hidden = true;
   reference.hidden = true;
-  guide
-    .querySelector<HTMLButtonElement>('[aria-pressed="true"]')!
-    .focus({ preventScroll: true });
+  focusPanelTab(guide);
   guide.scrollIntoView({ block: "start" });
 }
 
@@ -220,13 +236,7 @@ function switchRoute(next: Campaign, label: string) {
     ui.restart();
     if (hasProgress(next.save)) ui.start();
   };
-  if (active)
-    ui.confirmSwitch(
-      label + "？",
-      "将保留切换前的进度，替换上一次切换备份。手动存档和已见结局会保留。",
-      apply,
-    );
-  else apply();
+  confirmSwitchRun(ui, active, label, apply);
 }
 
 function archiveAction(target: HTMLButtonElement) {
@@ -303,9 +313,16 @@ function closeGuide() {
 }
 
 function guideAction(choice: ReturnType<typeof choices>[number]) {
-  if (choice.reason)
-    return `<p class="guide-lock">${choice.label} · ${choice.reason}</p>`;
-  return `<button class="story-option" data-use="${choice.id}">${choice.label}<small>${choice.place}${choice.fuel ? " · " + choice.fuel + " 格油" : ""}</small></button>`;
+  if (choice.reason) return lockedNote(choice);
+  return choiceButton(
+    {
+      id: choice.id,
+      label: choice.label,
+      detail: choice.place,
+      cost: choice.fuel,
+    },
+    "data-use",
+  );
 }
 
 function showGuide(view: string, selected?: string) {
@@ -500,15 +517,12 @@ function showGuide(view: string, selected?: string) {
   }
   for (const tab of tabs.querySelectorAll("button"))
     tab.setAttribute("aria-expanded", String(tab.dataset.guide === view));
-  guide.innerHTML = `<div class="guide-head"><span>${hint}</span><button data-back>返回故事</button></div>${body}`;
+  guide.innerHTML = panelHeader(hint, "span") + body;
   archiveNav.hidden = true;
   guide.hidden = false;
   ui.board.hidden = true;
   reference.hidden = true;
-  if (selected)
-    guide
-      .querySelector<HTMLElement>('[aria-pressed="true"]')
-      ?.focus({ preventScroll: true });
+  if (selected) focusPanelTab(guide);
 }
 
 tabs.addEventListener("click", (event) => {
@@ -531,13 +545,12 @@ guide.addEventListener("click", (event) => {
   else if (!target.hasAttribute("data-back")) archiveAction(target);
   else {
     closeGuide();
-    $("#board h2").focus();
+    focusStory(ui.board);
   }
 });
 
 function button(id: string, place: string, label: string, cost?: number) {
-  const tag = cost ? `${place} · ${cost} 格油` : place;
-  return `<button class="story-option" type="button" data-decision="${id}">${label}<small>${tag}</small></button>`;
+  return choiceButton({ id, label, detail: place, cost });
 }
 
 function scene(run: Campaign) {
@@ -820,7 +833,7 @@ function render(focus = false) {
   const records = read<RecordId[]>(recordKey, []);
   const notes = journal(run);
   const visible: string[] = [];
-  const locked: string[] = [];
+  const locked: ReturnType<typeof choices> = [];
   const current = phase(run);
   const { save, accord } = run;
   const used =
@@ -864,10 +877,7 @@ function render(focus = false) {
         (choice.id === "crosscheck" && save.history.includes("report"));
       const row = followUp ? priority : visible;
       row.push(button(choice.id, choice.place, choice.label, choice.fuel));
-    } else if (!(used as string[]).includes(choice.id))
-      locked.push(
-        `<li><strong>${choice.label}</strong><span>${choice.reason}</span></li>`,
-      );
+    } else if (!(used as string[]).includes(choice.id)) locked.push(choice);
   }
   visible.unshift(...priority);
   const content = scene(run);
@@ -903,12 +913,11 @@ function render(focus = false) {
       ? ""
       : `<span>${save.storm ? "应急油" : "余油"} <strong>${fuel(run)}</strong> 格</span>`;
   ui.board.innerHTML = `
-    <div class="story-scene${save.weave ? " weave-scene" : ""}">
-      <div class="story-clock"><span>${content.current}</span>${balance}<button type="button" data-font aria-label="大字阅读" aria-pressed="${large}">大字</button></div>
-      <h2 tabindex="-1">${content.title}</h2>
-      <p class="story-text">${content.text}</p>
-      ${content.note ? `<p class="story-transition">${content.note}</p>` : ""}
-    </div>
+    ${sceneHtml(content, {
+      large: type.active,
+      balance,
+      sceneClass: save.weave ? "weave-scene" : "",
+    })}
     ${save.decade ? album(save.decade, accord) : ""}
     ${save.third ? ledger(save.third, accord) : ""}
     ${save.second ? (accord ? nextLetters(save.second, accord) : `<details class="route-section last-year"><summary>去年来信 · ${finalScenes[save.second.winter].title}</summary>${correspondence(save.second.first, save.second.winter, false)}</details>`) : ""}
@@ -937,20 +946,16 @@ function render(focus = false) {
     ${note ? `<p class="cargo-note"><strong>调查 · ${investigations[save.history[0] as keyof typeof investigations].label}</strong> ${note}</p>` : ""}
     ${horn ? `<p class="cargo-note"><strong>北岬雾号</strong> ${horn}</p>` : ""}
     ${cargo ? `<p class="cargo-note"><strong>盐埠旧票</strong> ${cargo}</p>` : ""}
-    ${visible.length ? `<div class="story-actions${save.weave ? " weave-actions" : ""}" aria-label="下一步行动">${visible.join("")}</div>` : ""}`;
+    ${actionsHtml(visible, { className: save.weave ? "weave-actions" : "" })}`;
   reference.innerHTML = `
-    ${locked.length ? `<details class="story-locked"><summary>查看暂时办不到的安排（${locked.length}）</summary><ul>${locked.join("")}</ul></details>` : ""}
+    ${locked.length ? `<details class="story-locked"><summary>查看暂时办不到的安排（${locked.length}）</summary><ul>${lockedChoices(locked)}</ul></details>` : ""}
     <details class="story-log"${detailsOpen ? " open" : ""}>
       <summary>值班簿（${notes.length}）${archiveCount ? `<span>第一章交班 ${archiveCount} / ${Object.keys(plans).length}</span>` : ""}${finalCount ? `<span>全剧结局 ${finalCount} / ${Object.keys(accords).length}</span>` : ""}</summary>
       ${notes.length ? `<ul>${notes.map((note) => `<li><strong>${note.title}</strong><p>${note.text}</p></li>`).join("")}</ul>` : "<p>首条现场记录会记在这里。</p>"}
       ${records.length ? `<p class="story-archive">已见结局：${records.map((record) => (isPlan(record) ? endings[record].title : finalScenes[record].title)).join("、")}</p>` : ""}
     </details>
     ${archiveOptions(records)}`;
-  if (focus) {
-    const heading = $("h2[tabindex='-1']");
-    heading.focus({ preventScroll: true });
-    heading.scrollIntoView({ block: "nearest" });
-  }
+  if (focus) focusStory(ui.board);
 }
 
 function record(ending: RecordId) {
@@ -1020,9 +1025,7 @@ function decide(event: MouseEvent) {
     "[data-font]",
   );
   if (font) {
-    large = !large;
-    game.classList.toggle("large-type", large);
-    font.setAttribute("aria-pressed", String(large));
+    font.setAttribute("aria-pressed", String(type.toggle()));
     return;
   }
   const line = (event.target as Element).closest<HTMLButtonElement>(

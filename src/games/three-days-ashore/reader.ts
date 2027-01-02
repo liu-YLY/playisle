@@ -1,3 +1,4 @@
+import { bondMap } from "../../shared/story/reader.ts";
 import { districts, winters } from "./after";
 import { type Accord, type Campaign, type RecordId } from "./campaign";
 import { lastWords, memoryNotes } from "./finale";
@@ -171,9 +172,7 @@ export function bonds({ save, accord }: Campaign): Bond[] {
 }
 
 export function relationshipMap(run: Campaign) {
-  const rows = bonds(run);
-  if (!rows.length) return "";
-  return `<section class="bond-map"><h3>人物关系图</h3><small>本次路线 · 点连线查看来往</small>${rows.map((r) => `<details><summary><b>${r.from}</b><span>${r.via}</span><b>${r.to}</b></summary><p>${r.detail}</p></details>`).join("")}</section>`;
+  return bondMap("人物关系图", bonds(run));
 }
 
 export function shelf(id: Accord) {
@@ -200,26 +199,4 @@ export function echoBook(records: RecordId[]) {
   const found = echoes.filter(([id]) => records.includes(id));
   if (!found.length) return "";
   return `<details class="route-section echoes"><summary>伏笔回看 · ${found.length} / ${echoes.length}</summary><small>只展示已读过的故事。点标题翻到对应结局。</small>${found.map(([id, title, detail]) => `<button data-echo="${id}">${title}<small>${detail}</small></button>`).join("")}</details>`;
-}
-export function filterGallery(guide: HTMLElement) {
-  const section = guide.querySelector<HTMLSelectElement>("[data-shelf]")!.value;
-  const mode = guide.querySelector<HTMLSelectElement>("[data-seen]")!.value;
-  let count = 0;
-  for (const group of guide.querySelectorAll<HTMLElement>(".ending-group")) {
-    let visible = 0;
-    for (const row of group.querySelectorAll<HTMLDetailsElement>(
-      "[data-ending]",
-    )) {
-      row.hidden = !!(
-        (section && group.dataset.group !== section) ||
-        (mode && row.dataset.state !== mode)
-      );
-      if (!row.hidden) visible++;
-    }
-    group.hidden = !visible;
-    count += visible;
-  }
-  guide.querySelector("[data-results]")!.textContent = count
-    ? "显示 " + count + " 个结局"
-    : "没有符合条件的结局，试试其他篇章或状态。";
 }

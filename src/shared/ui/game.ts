@@ -4,6 +4,7 @@ import { hasShortcutModifier } from "../input/keyboard";
 import { watchRun } from "../../platform/storage/local";
 import { played } from "../../platform/library";
 import { dateKey, session } from "../../platform/statistics";
+import type { Metric } from "../../platform/game-manifest";
 import { $, header, key, read, root, write } from "./base";
 import {
   formatTime,
@@ -12,61 +13,51 @@ import {
   metricFor,
   modeName,
 } from "../../platform/catalog";
-export function page(
-  id: Game,
-  tip: string,
-  rules: string,
-  newGame: () => void,
-  options: {
-    bestLabel?: string;
-    practice?: boolean;
-    review?: (back: () => void) => void;
-    mode?: string;
-    suspend?: () => void;
-    resume?: () => void;
-  } = {},
-) {
-  const game = gameDetails(id);
-  const { title, art } = game;
-  const metric = metricFor(game, options.mode);
-  const story = metric === "chapters";
-  const value = (n: number) => (metric === "time" ? formatTime(n) : String(n));
-  const labels = {
-    levels: [game.metric === "points" ? "得分" : "步数", "已通关"],
-    chapters: ["本局进度", "已完成章节"],
-    pairs: ["尝试", "最少次数"],
-    wins: [
-      "本局手数",
-      options.mode === "local"
-        ? id === "connect-four"
-          ? "红棋胜局"
-          : "黑棋胜局"
-        : "累计胜局",
-    ],
-    moves: ["步数", "最少步数"],
-    points: ["得分", "最高分"],
-    time: ["用时", "最快"],
-  }[metric];
-  const storageKey = (k: string) => key(id, k, options.mode);
 
-  if (!options.practice) watchRun(storageKey("run"));
-  const openedOn = options.mode === "daily" ? dateKey(new Date()) : null;
-  const stats = options.practice ? null : session(id, options.mode);
-  let tracked = false,
-    improved = false;
+type Timer = ReturnType<typeof session>;
+
+type ShellConfig = {
+  title: string;
+  art: string;
+  gameLabel: string;
+  labels: [string, string];
+  bestLabel?: string;
+  metric: Metric | null;
+  value: (n: number) => string;
+  best: number;
+  tip: string;
+  rules: string;
+  story: boolean;
+  practice: boolean;
+  storageKey: ((kind: string) => string) | null;
+  stats: Timer | null;
+  newGame: () => void;
+  track?: () => void;
+  record?: () => boolean;
+  beforeRestart?: () => void;
+  suspend?: () => void;
+  resume?: () => void;
+};
+
+export function gameShell(config: ShellConfig) {
+  const { title, art, labels, value, storageKey } = config;
+  const story = config.story;
+  if (storageKey) watchRun(storageKey("run"));
+  const stats = config.stats;
+  let tracked = false;
   function restart() {
-    improved = false;
+    config.beforeRestart?.();
     stats?.reset();
-    newGame();
+    config.newGame();
   }
   function suspend() {
     tracked = false;
     stats?.pause();
-    options.suspend?.();
+    config.suspend?.();
   }
   function track() {
-    if (!tracked && !options.practice) {
-      played(id, options.mode);
+    if (!tracked && !config.practice) {
+      config.track?.();
       tracked = true;
     }
   }
@@ -80,13 +71,12 @@ export function page(
     "beforeend",
     `<button class="compactPause" ${pauseLabel}>暂停</button>`,
   );
-  let best = options.practice ? 0 : read(storageKey("best"), 0);
   $("main").insertAdjacentHTML(
     "beforeend",
     `<div class="game ${art}">
- <section class="intro"><h1>${title}</h1><div class="stats"><div>${labels[0]}<strong id="score">0</strong></div><div>${options.bestLabel ?? labels[1]}<strong id="best">${best ? value(best) : "—"}</strong></div></div></section>
+ <section class="intro"><h1>${title}</h1><div class="stats"><div>${labels[0]}<strong id="score">0</strong></div><div>${config.bestLabel ?? labels[1]}<strong id="best">${config.best ? value(config.best) : "—"}</strong></div></div></section>
  <section id="board" aria-label="${story ? "当前故事场景" : title + "棋盘"}" aria-describedby="tip"></section>
- <p id="tip" role="status">${tip}</p>
+ <p id="tip" role="status">${config.tip}</p>
  <div class="controls"><button id="pause" ${pauseLabel}>暂停</button><button id="restart">新开一局</button><button id="help">规则</button><button id="full">全屏</button></div>
  <dialog aria-labelledby="promptTitle" aria-describedby="promptBody">
  <span class="gameLabel"></span><h2 id="promptTitle"></h2><p id="promptBody"></p>
@@ -104,14 +94,20 @@ export function page(
   const focusPlay = $<HTMLInputElement>("#focusPlay");
   focusPlay.onchange = () =>
     document.body.classList.toggle("focusPlay", focusPlay.checked);
-  const gameLabel = [
-    title,
-    options.practice ? "练习" : modeName(id, options.mode ?? "classic"),
-  ]
-    .filter(Boolean)
-    .join(" · ");
   let cancel = () => {};
   let pauseTrigger: HTMLElement | null = null;
+  let restoreFocus: HTMLElement | null = null;
+  function restoreOpener() {
+    const opener = restoreFocus;
+    restoreFocus = null;
+    if (
+      opener &&
+      opener.isConnected &&
+      opener.getClientRects().length &&
+      document.activeElement === document.body
+    )
+      opener.focus({ preventScroll: true });
+  }
   function ask(
     title: string,
     message: string,
@@ -124,10 +120,10 @@ export function page(
     // Suspending a final nonogram stroke can itself open the result dialog.
     if (!wasOpen && dialog.open) return;
     dialog.dataset.kind = kind;
-    const record = kind === "result" && improved;
+    const record = kind === "result" && Boolean(config.record?.());
     $(".gameLabel").textContent = record
-      ? "★ 新纪录 · " + gameLabel
-      : gameLabel;
+      ? "★ 新纪录 · " + config.gameLabel
+      : config.gameLabel;
     $(".gameLabel").classList.toggle("newBest", record);
     $(".pauseSettings").hidden = kind !== "pause";
     audio.checked = $("#sound").getAttribute("aria-pressed") === "true";
@@ -141,11 +137,18 @@ export function page(
       btn.onclick = () => {
         dialog.close();
         fn();
+        restoreOpener();
       };
       box.append(btn);
     }
     cancel = esc ?? (() => {});
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      restoreFocus =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      dialog.showModal();
+    }
     const focus =
       kind === "confirm" ? box.lastElementChild : box.firstElementChild;
     if (focus instanceof HTMLButtonElement) focus.focus();
@@ -153,6 +156,7 @@ export function page(
   dialog.oncancel = (e) => {
     e.preventDefault();
     cancel();
+    restoreOpener();
   };
   function close() {
     dialog.close();
@@ -171,8 +175,9 @@ export function page(
         ).focus();
       }
       pauseTrigger = null;
+      restoreFocus = null;
       stats?.resume();
-      options.resume?.();
+      config.resume?.();
     }
   };
   window.addEventListener("pagehide", suspend);
@@ -222,7 +227,8 @@ export function page(
     );
   }
   $("#restart").onclick = () => confirmRestart(close);
-  $("#help").onclick = () => ask("玩法说明", rules, { 知道了: close }, close);
+  $("#help").onclick = () =>
+    ask("玩法说明", config.rules, { 知道了: close }, close);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
   });
@@ -270,21 +276,97 @@ export function page(
         proceed,
       );
     },
+  };
+}
+
+export function page(
+  id: Game,
+  tip: string,
+  rules: string,
+  newGame: () => void,
+  options: {
+    bestLabel?: string;
+    practice?: boolean;
+    review?: (back: () => void) => void;
+    mode?: string;
+    suspend?: () => void;
+    resume?: () => void;
+  } = {},
+) {
+  const game = gameDetails(id);
+  const { title, art } = game;
+  const metric = metricFor(game, options.mode);
+  const story = metric === "chapters";
+  const value = (n: number) => (metric === "time" ? formatTime(n) : String(n));
+  const labels = {
+    levels: [game.metric === "points" ? "得分" : "步数", "已通关"],
+    chapters: ["本局进度", "已完成章节"],
+    pairs: ["尝试", "最少次数"],
+    wins: [
+      "本局手数",
+      options.mode === "local"
+        ? id === "connect-four"
+          ? "红棋胜局"
+          : "黑棋胜局"
+        : "累计胜局",
+    ],
+    moves: ["步数", "最少步数"],
+    points: ["得分", "最高分"],
+    time: ["用时", "最快"],
+  }[metric] as [string, string];
+  const storageKey = (k: string) => key(id, k, options.mode);
+
+  const openedOn = options.mode === "daily" ? dateKey(new Date()) : null;
+  const stats = options.practice ? null : session(id, options.mode);
+  let improved = false;
+  let best = options.practice ? 0 : read(storageKey("best"), 0);
+  const gameLabel = [
+    title,
+    options.practice ? "练习" : modeName(id, options.mode ?? "classic"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const shell = gameShell({
+    title,
+    art,
+    gameLabel,
+    labels,
+    bestLabel: options.bestLabel,
+    metric,
+    value,
+    best,
+    tip,
+    rules,
+    story,
+    practice: Boolean(options.practice),
+    storageKey: options.practice ? null : storageKey,
+    stats,
+    newGame,
+    track: () => played(id, options.mode),
+    record: () => improved,
+    beforeRestart: () => {
+      improved = false;
+    },
+    suspend: options.suspend,
+    resume: options.resume,
+  });
+  const recordBest = (result: number) => {
+    if (result <= 0) return false;
+    if (!best) return true;
+    return metric === "levels" ||
+      story ||
+      metric === "points" ||
+      metric === "wins"
+      ? result > best
+      : result < best;
+  };
+  return {
+    ...shell,
     update(score: number, state: unknown, record: boolean, result = score) {
       $("#score").textContent = value(score);
       if (options.practice) return;
       if (record) best = read(storageKey("best"), best);
-      if (
-        record &&
-        result > 0 &&
-        (!best ||
-          (metric === "levels" ||
-          story ||
-          metric === "points" ||
-          metric === "wins"
-            ? result > best
-            : result < best))
-      ) {
+      if (record && recordBest(result)) {
         best = result;
         if (
           write(storageKey("best"), best) &&
@@ -303,16 +385,16 @@ export function page(
       stats?.finish();
       const review = options.review;
       function show() {
-        ask(
+        shell.ask(
           title,
           text,
           {
             ...(nextMode
               ? {
                   下一关: () => location.assign("?mode=" + nextMode),
-                  再玩本关: restart,
+                  再玩本关: shell.restart,
                 }
-              : { 再来一局: restart }),
+              : { 再来一局: shell.restart }),
             ...(review ? { 复盘: () => review(show) } : {}),
             返回大厅: () => location.assign(root),
           },

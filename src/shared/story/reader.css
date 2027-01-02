@@ -1,0 +1,408 @@
+.game #board[hidden] {
+  display: none;
+}
+.story-clock {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--story-soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+.story-clock strong {
+  color: var(--story-ink);
+}
+.story-scene h2 {
+  margin: 11px 0 8px;
+  font:
+    750 clamp(22px, 3.5vw, 31px)/1.25 "Songti SC",
+    "Noto Serif CJK SC",
+    serif;
+}
+.story-text,
+.story-transition,
+.story-afterword {
+  font-size: 15px;
+  line-height: 1.65;
+}
+.story-transition,
+.story-afterword {
+  margin-top: 9px;
+  color: var(--story-soft);
+}
+.story-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 16px 0 0;
+}
+.story-option {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 11px;
+  min-height: 54px;
+  text-align: start;
+  color: inherit;
+  border: 1px solid var(--story-rule);
+  box-shadow: none;
+  background: var(--story-choice);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.story-option small {
+  color: var(--story-soft);
+  font-size: 12px;
+  font-weight: 500;
+}
+.story-log,
+.story-locked,
+.story-archive-start {
+  margin-top: 7px;
+  border-top: 1px solid var(--story-rule);
+  color: var(--story-soft);
+}
+.story-reference {
+  margin-top: 15px;
+  padding: 0 12px 8px;
+  border-radius: 12px;
+  background: var(--story-paper);
+}
+.story-log summary,
+.story-locked summary,
+.story-archive-start summary {
+  padding: 11px 0 2px;
+  min-height: 35px;
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 13px;
+}
+.story-log summary span {
+  margin-inline-start: 12px;
+}
+.story-log ul,
+.story-locked ul {
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.story-log li,
+.story-locked li {
+  padding: 8px 0;
+  line-height: 1.55;
+  font-size: 14px;
+}
+.story-log li strong,
+.story-locked li strong {
+  display: block;
+  color: var(--story-ink);
+}
+.story-log > p,
+.story-archive-start > p {
+  margin-top: 9px;
+  font-size: 13px;
+}
+@media (max-width: 375px) {
+  .story-option {
+    font-size: 14px;
+  }
+}
+.guide-tabs {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.guide-tabs button,
+.guide-head button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 5px 9px;
+  font-size: 14px;
+  box-shadow: none;
+}
+.guide-tabs button[aria-expanded="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.guide {
+  background: var(--story-paper);
+  color: var(--story-ink);
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+}
+.guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--story-soft);
+  margin-bottom: 10px;
+}
+.guide-head button {
+  flex-shrink: 0;
+  color: var(--fg);
+}
+.guide-item {
+  padding: 12px 0;
+  border-top: 1px solid var(--story-rule);
+  line-height: 1.6;
+  font-size: 15px;
+}
+.guide-item h3 {
+  margin: 0 0 4px;
+}
+.guide-item button {
+  margin-top: 8px;
+  width: 100%;
+}
+.guide-lock {
+  margin-top: 8px;
+  color: var(--story-soft);
+  font-size: 13px;
+}
+@media (max-height: 600px) {
+  .guide-tabs button {
+    min-height: 36px;
+  }
+}
+.archive-nav:not([hidden]),
+.archive-switch,
+.slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 8px;
+}
+.archive-nav button,
+.archive-switch button,
+.slot-actions button,
+.route-section button,
+.guide-item > button:not(.story-option) {
+  min-height: 44px;
+  padding: 7px 9px;
+  font-size: 14px;
+  flex: 1;
+  box-shadow: none;
+  border-radius: 12px;
+  background: var(--story-paper);
+  border: 1px solid var(--story-rule);
+  color: var(--story-ink);
+}
+.archive-nav button {
+  font-weight: 750;
+}
+.archive-switch button[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.archive-tip,
+.route-section p,
+.route-section small,
+.guide-item small,
+.guide [role="status"] {
+  color: var(--story-soft);
+  line-height: 1.6;
+  font-size: 14px;
+}
+.archive-tip,
+.guide [role="status"]:not(:empty) {
+  padding: 8px 0;
+}
+.route-section {
+  border-top: 1px solid var(--story-rule);
+  padding: 4px 0;
+}
+.route-section summary {
+  padding: 12px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+.route-section button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--story-choice);
+  margin: 6px 0;
+}
+.route-section button small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+}
+.route-section h3 {
+  margin: 10px 0 4px;
+  font-size: 16px;
+}
+.guide-item > .slot-actions button {
+  width: auto;
+}
+.story-text,
+.route-section p,
+.story-log p {
+  white-space: pre-line;
+  line-break: strict;
+}
+.story-clock {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.story-clock button,
+.gallery-filters select {
+  color: var(--story-ink);
+  background: var(--story-paper);
+  border: 1px solid var(--story-rule);
+  border-radius: 9px;
+  box-shadow: none;
+  font: inherit;
+  padding: 6px 9px;
+}
+.story-clock button {
+  min-width: 44px;
+  min-height: 34px;
+}
+.story-clock button[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.large-type
+  :is(
+    .story-text,
+    .story-transition,
+    .story-log li,
+    .guide-item,
+    .bond-map p,
+    .route-section p,
+    .cargo-note,
+    .story-option
+  ) {
+  font-size: 18px;
+  line-height: 1.85;
+}
+.large-type :is(.story-option small, .route-section small, .story-locked li) {
+  font-size: 15px;
+}
+.large-type .story-actions {
+  grid-template-columns: 1fr;
+}
+.bond-map {
+  padding: 12px;
+  margin: 0 0 14px;
+  border-radius: 14px;
+  background: var(--story-choice);
+}
+.bond-map h3,
+.ending-group h3 {
+  font-size: 16px;
+  margin: 0;
+}
+.bond-map small,
+.bond-map p,
+[data-results] {
+  color: var(--story-soft);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.bond-map summary {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(64px, 0.95fr) minmax(0, 1fr);
+  align-items: center;
+  cursor: pointer;
+  text-align: center;
+  margin-top: 9px;
+  font-size: 14px;
+}
+.bond-map summary::-webkit-details-marker {
+  display: none;
+}
+.bond-map b {
+  display: grid;
+  place-items: center;
+  background: var(--story-paper);
+  border: 1px solid var(--story-rule);
+  border-radius: 9px;
+  padding: 6px 3px;
+  min-height: 44px;
+}
+.bond-map span {
+  border-bottom: 1px solid currentColor;
+  color: var(--story-soft);
+  align-self: center;
+  font-size: 12px;
+  line-height: 20px;
+  padding-bottom: 2px;
+  position: relative;
+}
+.bond-map span::after {
+  content: "";
+  position: absolute;
+  right: 1px;
+  bottom: -4px;
+  height: 6px;
+  width: 6px;
+  border: solid currentColor;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+.bond-map details[open] b {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.bond-map p {
+  padding: 8px 1px 2px;
+}
+.gallery-filters {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 8px;
+  margin: 12px 0 6px;
+}
+.gallery-filters label {
+  color: var(--story-soft);
+  font-size: 13px;
+  min-width: 0;
+}
+.gallery-filters select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  font-size: 14px;
+  padding: 6px;
+}
+.ending-group > h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--story-choice);
+  margin: 14px 0 5px;
+  padding: 10px;
+  border-radius: 9px;
+}
+.ending-group > h3 span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+[data-ending][data-state="missing"] > summary {
+  font-weight: 500;
+  color: var(--story-soft);
+}
+[data-ending][open] > summary {
+  border-inline-start: 3px solid var(--story-soft);
+  padding-left: 9px;
+  margin: 4px 0;
+}
+.guide > .story-option {
+  margin-top: 8px;
+  width: 100%;
+}
+.bond-map summary,
+.ending-group summary {
+  user-select: none;
+}

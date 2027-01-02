@@ -1,0 +1,37 @@
+.game.lost-property {
+  width: min(100%, 740px);
+  text-align: start;
+  --story-ink: #2a2330;
+  --story-soft: #5c5266;
+  --story-paper: #faf5ec;
+  --story-rule: #c9b8a7;
+  --story-choice: #f0e2cf;
+}
+.dark .game.lost-property {
+  --story-ink: #f5eee2;
+  --story-soft: #c2b4a6;
+  --story-paper: #211c26;
+  --story-rule: #5a4a55;
+  --story-choice: #32293a;
+}
+.game.lost-property .intro {
+  margin-bottom: 11px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.game.lost-property .intro .stats,
+.game.lost-property #tip:empty {
+  display: none;
+}
+.game.lost-property #board {
+  display: block;
+  background: var(--story-paper);
+  color: var(--story-ink);
+  touch-action: auto;
+  user-select: text;
+  padding: clamp(14px, 3.4vw, 30px);
+  border-radius: 20px;
+}
+.game.lost-property .controls {
+  margin-top: 17px;
+}

@@ -34,11 +34,11 @@ export function validBookmark<S>(
   );
 }
 
-export function updateArchive<S, R extends string>(
-  stored: Archive<S, R>,
-  shown: Archive<S, R>,
-  update: (archive: Archive<S, R>) => void,
-): Archive<S, R> | null {
+export function updateArchive<S, R extends string, A extends Archive<S, R>>(
+  stored: A,
+  shown: A,
+  update: (archive: A) => void,
+): A | null {
   if (JSON.stringify(stored) !== JSON.stringify(shown)) return null;
   update(stored);
   return stored;

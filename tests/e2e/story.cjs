@@ -30,7 +30,29 @@ module.exports = async ({ p, click, text, url }) => {
 
   const manage = (tab) => click('.archive-nav [data-archive="' + tab + '"]');
   const confirm = () => click('dialog button:text-is("切换")');
+  const storageSnapshot = () =>
+    p.evaluate(() =>
+      Object.fromEntries(
+        Object.keys(localStorage)
+          .sort()
+          .map((key) => [key, localStorage.getItem(key)]),
+      ),
+    );
   assert.equal(await p.locator("[data-lead]").count(), 0);
+  await click("#pause:visible, .compactPause:visible");
+  await p.evaluate(() =>
+    document.querySelector('[data-decision="wharf"]').click(),
+  );
+  assert.equal(await title(), "雾中的交班单");
+  assert.equal(await save(), null);
+  await click('dialog button:text-is("继续游戏")');
+  await p.locator("#restart").focus();
+  await p.keyboard.press("Enter");
+  assert.equal(await text("dialog h2"), "重新开始？");
+  await p.keyboard.press("Escape");
+  assert.equal(await p.evaluate(() => document.activeElement.id), "restart");
+  assert.equal(await title(), "雾中的交班单");
+  assert.equal(await save(), null);
   await act("wharf");
   await manage("slots");
   await click('[data-save="0"]');
@@ -139,6 +161,7 @@ module.exports = async ({ p, click, text, url }) => {
     );
   const completed = await rounds();
   await manage("gallery");
+  const galleryBase = await storageSnapshot();
   const filter = async (section, mode) => {
     await p.locator("[data-shelf]").selectOption(section);
     await p.locator("[data-seen]").selectOption(mode);
@@ -152,6 +175,7 @@ module.exports = async ({ p, click, text, url }) => {
   await filter("复航公约", "seen");
   assert.equal(await p.locator("[data-ending]:visible").count(), 2);
   await click('.route-section summary:text-matches("一长一短")');
+  assert.deepEqual(await storageSnapshot(), galleryBase);
   await click('[data-route="duet"]');
   await click('.route-section[open] [data-rewind]:text-matches("丁师傅说明")');
   await confirm();

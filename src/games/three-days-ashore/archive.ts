@@ -1,4 +1,11 @@
 import { echoBook, shelf } from "./reader";
+import {
+  galleryFilters,
+  galleryGroup,
+  previousCard,
+  rewindButton,
+  slotCard,
+} from "../../shared/story/reader.ts";
 import { key, read, write } from "../../shared/ui/base";
 import {
   type Accord,
@@ -233,17 +240,16 @@ function summary(mark: Bookmark) {
 
 export function slotList(book: Library, run: Campaign) {
   const playable = hasProgress(run.save);
-  const cards = book.slots.map(
-    (
-      slot,
-      i,
-    ) => `<section class="guide-item"><h3>存档 ${i + 1}</h3>${slot ? summary(slot) : "<p>空位</p>"}
- <div class="slot-actions">${slot ? `<button data-load="${i}">读取</button>` : ""}
- ${playable ? `<button data-save="${i}">${slot ? "覆盖" : "保存到此处"}</button>` : ""}
- ${slot ? `<button data-clear="${i}">清空</button>` : ""}</div></section>`,
+  const cards = book.slots.map((slot, i) =>
+    slotCard({
+      index: i,
+      summary: slot ? summary(slot) : "<p>空位</p>",
+      filled: Boolean(slot),
+      playable,
+    }),
   );
   return `<p class="archive-tip">${run.accord ? "已通关，保存时记录最后决定前的进度。" : playable ? "当前自动续玩 · " + locationLabel(run) : "行动后可手动保存。大厅继续游戏会打开最近的自动进度。"}</p>${cards.join("")}
- ${book.previous ? `<section class="guide-item"><h3>上次切换前</h3>${summary(book.previous)}<button data-load="previous">恢复这条路线</button></section>` : ""}`;
+ ${book.previous ? previousCard(summary(book.previous)) : ""}`;
 }
 
 export function routeList(stops: ReturnType<typeof timeline>) {
@@ -265,9 +271,7 @@ export function routeList(stops: ReturnType<typeof timeline>) {
       .map((title, i) => {
         const rows = stops
           .map(({ chapter, label }, n) =>
-            chapter === i + 1
-              ? `<button data-rewind="${n}"><small>回到选择前</small>${label}</button>`
-              : "",
+            chapter === i + 1 ? rewindButton(n, label) : "",
           )
           .join("");
         return rows
@@ -342,27 +346,20 @@ export function gallery(records: RecordId[], book: Library, active = false) {
   const handoffs = (Object.keys(plans) as Plan[]).filter((plan) =>
     records.includes(plan),
   );
-  return (
-    `<p class="archive-tip">全剧结局 ${unlocked.length} / ${ids.length} · 首章交班 ${handoffs.length} / ${Object.keys(plans).length}</p>` +
-    yearEntry(records) +
-    dossier(records, active) +
-    reply(records) +
-    evidenceBoard(records, book, false) +
-    echoBook(records) +
-    `<div class="gallery-filters"><label>篇章<select data-shelf><option value="">全部篇章</option>${groups.map(({ name, count, items }) => `<option value="${name}">${name} · ${count}/${items.length}</option>`).join("")}</select></label><label>收集状态<select data-seen><option value="">全部</option><option value="seen">已发现</option><option value="missing">未发现</option></select></label></div><small role="status" data-results>显示 ${ids.length} 个结局</small>` +
-    groups
-      .map(
-        ({ name, items, count }) =>
-          `<section class="ending-group" data-group="${name}"><h3>${name}<span>${count} / ${items.length}</span></h3>${items
-            .map((id) => {
-              const i = ids.indexOf(id);
-              const seen = records.includes(id);
-              const scene = finalScenes[id];
-              const year = book.routes[id]?.year;
-              const decade = book.routes[id]?.decade;
-              const third = book.routes[id]?.third;
-              const second = book.routes[id]?.second;
-              return `<details class="route-section" data-ending="${id}" data-state="${seen ? "seen" : "missing"}"><summary>${seen ? "✓ " + scene.title : "未发现 · 线索 " + (i + 1)}</summary>
+  const blocks = groups.map(({ name, items, count }) => ({
+    name,
+    seen: count,
+    total: items.length,
+    rows: items
+      .map((id) => {
+        const i = ids.indexOf(id);
+        const seen = records.includes(id);
+        const scene = finalScenes[id];
+        const year = book.routes[id]?.year;
+        const decade = book.routes[id]?.decade;
+        const third = book.routes[id]?.third;
+        const second = book.routes[id]?.second;
+        return `<details class="route-section" data-ending="${id}" data-state="${seen ? "seen" : "missing"}"><summary>${seen ? "✓ " + scene.title : "未发现 · 线索 " + (i + 1)}</summary>
  <p>${seen ? scene.text : hints[id]}</p>
  ${seen && year ? correspondence(year, id) : ""}
  ${seen && decade ? album(decade, id) : ""}
@@ -379,10 +376,18 @@ export function gallery(records: RecordId[], book: Library, active = false) {
      : ""
  }
  ${seen ? (book.routes[id] ? `<button data-route="${id}">回溯最近一次达成路线</button>` : "<small>旧记录仅保留结局，再次达成后可回溯。</small>") : ""}</details>`;
-            })
-            .join("")}</section>`,
-      )
-      .join("") +
+      })
+      .join(""),
+  }));
+  return (
+    `<p class="archive-tip">全剧结局 ${unlocked.length} / ${ids.length} · 首章交班 ${handoffs.length} / ${Object.keys(plans).length}</p>` +
+    yearEntry(records) +
+    dossier(records, active) +
+    reply(records) +
+    evidenceBoard(records, book, false) +
+    echoBook(records) +
+    galleryFilters(blocks) +
+    blocks.map(galleryGroup).join("") +
     (handoffs.length
       ? `<details class="route-section"><summary>已签发的首章交班</summary>${handoffs.map((plan) => `<h3>${endings[plan].title}</h3><p>${endings[plan].text}</p>`).join("")}</details>`
       : "")
