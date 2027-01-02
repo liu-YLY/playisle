@@ -90,7 +90,7 @@ const ui = gameShell({
   best: 0,
   tip: "",
   rules:
-    "这是悬疑调查的第一段可玩内容，不在默认大厅展示。闭馆后珍本《潮汐手稿》失窃，你只有四次行动，在借阅厅、修复室和夜间值班室之间询问、出示证物或搜查，然后闭馆结案。同一份门禁单先交给沈砚或老顾，会改变修复室的访问权；先问罗青还是先问老顾，会改变后续证词。没有关键证据也能以「保留疑点」结案。暂停、新开一局、重开确认、存档与回溯都由公共游戏页和阅读组件提供。",
+    "这是悬疑调查的第一段可玩内容，不在默认大厅展示。闭馆后珍本《潮汐手稿》失窃，你有六次行动，在借阅厅、修复室、夜间值班室、编目室和旧书库之间询问、出示证物、搜查，然后闭馆结案。门禁单先交给沈砚或老顾会改变修复室访问权；先问罗青或老顾会改变后续证词；周岚、许闻和阿禾各有自己的顾虑，被拒绝时留意下一步提示，关系图只显示已经问出来的关系。没有关键证据也能以「保留疑点」结案。暂停、新开一局、重开确认、存档与回溯都由公共游戏页和阅读组件提供。",
   story: true,
   practice: false,
   storageKey: (kind) => "closing-time:classic:" + kind,
@@ -303,17 +303,20 @@ function closeGuide() {
 }
 
 function showGuide(view: string) {
-  const people = view === "people";
-  const body = people
-    ? bondMap("人物关系", bonds(run)) +
-      '<p class="archive-tip">人物页只记录已经问过的话；同一份证物先交给谁，会改变他们后面的说法与你能进的门。</p>'
-    : `<section class="guide-item"><h3>手里的材料</h3><ul class="clue-list">${findings(
-        run,
-      )
-        .map((line) => `<li>${line}</li>`)
-        .join(
-          "",
-        )}</ul><p class="archive-tip">没有关键证据也能闭馆结案，案卷会按「保留疑点」归档。</p></section>`;
+  const known = bonds(run);
+  const body =
+    view === "people"
+      ? (known.length
+          ? bondMap("人物关系", known)
+          : '<p class="archive-tip">关系图只显示已经问出来的关系。还没问到任何人，先去各处问问。</p>') +
+        '<p class="archive-tip">人物页只记录已经问过的话；同一份证物先交给谁，会改变他们后面的说法与你能进的门。</p>'
+      : `<section class="guide-item"><h3>手里的材料</h3><ul class="clue-list">${findings(
+          run,
+        )
+          .map((line) => `<li>${line}</li>`)
+          .join(
+            "",
+          )}</ul><p class="archive-tip">没有关键证据也能闭馆结案，案卷会按「保留疑点」归档。</p></section>`;
   guide.innerHTML = panelHeader(scene(run).current, "span") + body;
   for (const tab of tabs.querySelectorAll("button")) {
     const active = tab.getAttribute("data-guide") === view;
