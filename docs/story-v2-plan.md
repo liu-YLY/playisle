@@ -65,11 +65,13 @@
 
   **完成记录**　分支 `feat/story-v2-reader`。共享阅读组件位于 [reader.ts](../src/shared/story/reader.ts) 与 [reader.css](../src/shared/story/reader.css)，提供正文与时钟、可用和锁定选项、人物关系、图鉴分组筛选、面板切换与返回故事、存档卡片、回溯按钮、大字切换和路线切换确认；[game.ts](../src/shared/ui/game.ts) 抽出 `gameShell`，让公共游戏页与短故事预览共用暂停、重开、续玩、焦点恢复和对话框外壳。《三日停航》的页面、图鉴、存档与关系图改用共享组件，原存档与规则不变。短篇规则迁至 [rules.ts](../src/stories/lost-property/rules.ts)（测试样本再导出），正文、结局分组与关系在 [content.ts](../src/stories/lost-property/content.ts)；独立预览入口 `preview/lost-property/` 通过 [index.ts](../src/preview/lost-property/index.ts) 接入，只保留人物、存档、回溯和图鉴，海图与行囊等面板省略，默认大厅和游戏清单不包含该入口。用例 [story-reader.test.mjs](../tests/games/story-reader.test.mjs) 5/5 通过；[lost-property.cjs](../tests/e2e/lost-property.cjs) 在 1280、390、320 三种宽度覆盖键盘、鼠标或触屏完成两条结局、长中文换段、暗色、大字、暂停不推进、重开取消与回溯取消后的焦点、只读浏览不写存档、刷新续玩及读档；[story.cjs](../tests/e2e/story.cjs) 补充同样的暂停、重开和只读图鉴断言。`npm run check` 共 201 个用例全部通过，桌面宽度全站浏览器回归通过；本地完整浏览器检查仍被既有 Windows 数独 320×568 布局断言中断，另有蛇触摸计时在本机偶发落后，移动端故事与预览场景已单独在 390、320 通过，交由 CI 在 Ubuntu 跑完整回归。V2.0-E 再验证接入示例、首屏与分包数据。
 
-- [ ] **V2.0-E 用第二个故事验证边界**（依赖 D）
+- [x] **V2.0-E 用第二个故事验证边界**（依赖 D）
 
   用测试入口或独立预览把短故事完整走通。为新增游戏写一页接入例子，列出各文件、最小行动序列和坏档样本。对照 A 的数据复核全站首屏请求、正文分包和备份加载。没有第二处实际调用的抽象留在原游戏。
 
   **完成条件**　新故事能从空档获得两个互斥结局并重新读档。默认大厅不出现测试样例。原作全结局和 A 的样本通过，静态站双路径均可用。若提取导致原作行为变化，退回最后通过的边界，单独修复后再推进。
+
+  **完成记录**　分支 `feat/story-v2-verify`。新增[接入示例](story-v2-example.md)，列出短篇各文件职责、四条最小行动序列（`ticketClaim` 查票→送还、`driverWitness` 问司机→送还、`returned` 直接送还、`leftOnBus` 问司机→查票）、互斥原因、手动档重新读档与九类坏档样本，并给出转正式游戏的注册步骤；[新增与维护游戏](games.md)与[测试与验收](testing.md)已链接。用例 [story-example.test.mjs](../tests/games/story-example.test.mjs) 3/3 锁定最小序列、坏档拒绝与短篇预览不进入默认大厅或整站备份。共享层审计后，只被《三日停航》调用的 `lockedNote` 与 `.guide-lock` 样式迁回 `src/games/three-days-ashore/`，该模块改用显式 `.ts` 导入并保留断言；`src/shared/story/` 其余导出均至少两处实际调用。对照 V2.0-A 重建（137 个文件、569,055 字节、最大 83,790 字节），本轮为 143 个文件、588,629 字节、最大 83,791 字节；大厅脚本与样式同为 4 个 8,987 字节、2 个 5,072 字节且不含预览或正文分包，战绩页首屏脚本 10,029 对 10,011 字节，打开备份面板新增 21 个请求 62,177 字节（A 为 20 个 61,498 字节），导入 `v14c.json` 预览中位 30 ms 与 A 相同，《三日停航》页 8 个脚本 81,258 字节（A 为 6 个 79,108 字节），短篇预览 7 个脚本 18,852 字节、3 个样式 5,003 字节。明细与测量条件见[基线复核](story-v2-baseline.md#v20-e-复核首屏正文分包与备份加载)。`npm run check` 共 205 个用例全部通过，`npm run build`、`npm run build:pages`、`npm run cf:check` 通过；本地全量浏览器回归仍被既有 Windows 数独 320×568 布局断言中断，已单独在 1280、390、320 宽度运行 `story.cjs` 与 `lost-property.cjs` 全部通过，完整回归交由 CI 在 Ubuntu 执行。
 
 ### 基线命令
 

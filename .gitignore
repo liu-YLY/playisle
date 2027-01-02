@@ -5,3 +5,4 @@ qa/*.png
 .wrangler/
 dist-pages/
 src/games/*.generated.ts
+.workbuddy/

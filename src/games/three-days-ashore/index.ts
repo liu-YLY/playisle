@@ -1,4 +1,4 @@
-import { relationshipMap } from "./reader";
+import { lockedNote, relationshipMap } from "./reader";
 import {
   addRecord,
   bookmark,
@@ -13,7 +13,6 @@ import {
   focusPanelTab,
   focusStory,
   lockedChoices,
-  lockedNote,
   panelHeader,
   sceneHtml,
   typeToggle,

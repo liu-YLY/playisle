@@ -160,11 +160,6 @@
   margin-top: 8px;
   width: 100%;
 }
-.guide-lock {
-  margin-top: 8px;
-  color: var(--story-soft);
-  font-size: 13px;
-}
 @media (max-height: 600px) {
   .guide-tabs button {
     min-height: 36px;
