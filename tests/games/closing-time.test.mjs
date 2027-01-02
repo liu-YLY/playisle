@@ -14,6 +14,7 @@ import {
   actionLog,
   basisLabels,
   bonds,
+  claimLabels,
   dossier,
   endingGroups,
   endingInfo,
@@ -249,6 +250,15 @@ test("closing selections are reversible and do not consume actions", () => {
     "scopeProtect",
     "confirmClose",
   ]);
+  assert.match(scene(closing).text, /还不能选用的证据组合/);
+  assert.match(scene(closing).text, /「证词与记录互证」：/);
+  assert.match(scene(closing).text, /「阿禾证词与单据」：/);
+  assert.doesNotMatch(scene(closing).text, /「修复室物证」：/);
+  const emptyClosing = walk(["askLuo", "askGu", "closeCase"]);
+  assert.match(
+    scene(emptyClosing).text,
+    /「修复室物证」：还没有取得修复室的物证/,
+  );
   assert.equal(advance(closing, "askLuo"), null);
   assert.equal(reasonOf(closing, "confirmClose"), "先选定公开范围");
   assert.equal(reasonOf(closing, "basisWorkbench"), "");
@@ -368,6 +378,28 @@ test("gate pass, question order and location swap still change outcomes", () => 
     scene(advance(advance(walk(["askLuo"]), "askGu"), "showCardLuo")).title,
     "罗青没有松口",
   );
+  const earlyCard = walk(["askLuo", "showCardLuo"]);
+  assert.equal(earlyCard.luoAdmitted, false);
+  assert.match(
+    reasonOf(earlyCard, "showCardLuo"),
+    /拿到老顾的证词或周岚的核对后可以再来/,
+  );
+  const afterZhou = walk(["askLuo", "showCardLuo", "askZhou", "showCardZhou"]);
+  assert.equal(reasonOf(afterZhou, "showCardLuo"), "");
+  const retried = walk([
+    "askLuo",
+    "showCardLuo",
+    "askZhou",
+    "showCardZhou",
+    "showCardLuo",
+    "closeCase",
+    "claimShen",
+    "basisTestimony",
+    "scopeFull",
+    "confirmClose",
+  ]);
+  assert.equal(retried.luoAdmitted, true);
+  assert.equal(ending(retried), "solved");
 
   const repair = walk(["showGateShen", "searchRepair"]);
   const ahe = walk(["askAhe", "promiseAhe"]);
@@ -484,12 +516,33 @@ test("dossier keeps facts, statements and inferences apart", () => {
 
   const admitted = dossier(walk(["showGateShen", "askShen"]));
   const admittedText = admitted.statements.join("\n");
-  assert.match(admittedText, /承认 21:20 进入过修复室/);
+  assert.match(admittedText, /看见 21:20 的门禁记录/);
   assert.match(admittedText, /回来修书的/);
   assert.doesNotMatch(admittedText, /自己 21:10 前就离馆了/);
 
+  const shenAlone = walk(["askShen"]);
+  assert.doesNotMatch(scene(shenAlone).text, /罗青/);
+  assert.doesNotMatch(scene(shenAlone).note, /罗青/);
+  assert.doesNotMatch(dossier(shenAlone).statements.join("\n"), /罗青/);
+  const shenAfterLuo = walk(["askLuo", "askShen"]);
+  assert.match(scene(shenAfterLuo).text, /和罗青一样/);
+  assert.match(dossier(shenAfterLuo).statements.join("\n"), /和罗青一致/);
+
+  const evidence = dossier(walk(["showGateShen", "searchRepair", "askShen"]));
+  assert.match(evidence.statements.join("\n"), /等天亮再说吧/);
+  assert.doesNotMatch(evidence.statements.join("\n"), /不再辩解/);
+  assert.match(
+    dossier(walk(["showGateShen", "searchRepair"])).inferences[0],
+    /指向沈砚。/,
+  );
+  assert.doesNotMatch(
+    dossier(walk(["showGateShen", "searchRepair"])).inferences[0],
+    /抵债/,
+  );
+  assert.equal(claimLabels.shen, "沈砚藏起手稿");
+
   const zhou = dossier(walk(["askZhou"]));
-  assert.match(zhou.statements.join("\n"), /周岚顾虑没有馆长签字/);
+  assert.match(zhou.statements.join("\n"), /编目日志不能随便翻/);
   assert.equal(
     zhou.facts.some((line) => line.includes("周岚")),
     false,
