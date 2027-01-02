@@ -54,6 +54,8 @@ PLAYISLE_URL=http://127.0.0.1:8796/ npm run test:browser
 
 接入示例用例 [story-example.test.mjs](../tests/games/story-example.test.mjs) 锁定[接入示例](story-v2-example.md)里的四条最小行动序列、两条互斥结局与手动档重新读档，核对列出的坏档样本被规则或 `validArchive` 拒绝，并确认短篇不进默认大厅、其存档键不进整站备份。
 
+悬疑调查首案用例 [closing-time.test.mjs](../tests/games/closing-time.test.mjs) 验证《闭馆之后》的两条成功路径、证据不足路径、门禁单先给沈砚或老顾的访问权差异、先问罗青或老顾的证词差异、四次行动限制与锁定原因、坏档拒绝与存档续玩；[浏览器场景](../tests/e2e/closing-time.cjs) 在 1280、390、320 宽度检查暂停、人物与线索面板、门禁单封存、刷新续玩、两条成功路线、保留疑点结案与结局图鉴。
+
 ## 游戏页面验收
 
 - 复用现有用例。规则变更优先覆盖主流程、会改变游戏结果的边界和已修复问题。

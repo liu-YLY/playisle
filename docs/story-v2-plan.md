@@ -104,11 +104,13 @@ npm run cf:check
 
   **完成记录**　纯文档改动，见[悬疑调查选型记录](story-v2-mystery-selection.md)。核实 6 个候选：4 个进入本地试玩（privacy-mystery `e533ae2` 为 MIT + CC BY 4.0，DesktopDetective `a4c07e5`、House of Flies `6ef8346`、El Gran Misteri `b3dc4f6` 均为 MIT）；未明旧案柜 `e9b0c54` 因 README 宣称双许可但缺少 `LICENSE` 且 `NOTICE.md` 明确暂无统一许可证而排除，SQLNoir 因 Next.js + Supabase 等服务端依赖不满足静态部署而初筛排除。试玩覆盖 DesktopDetective 错误与正确指认两个结局、House of Flies 第一案三幕与「ENDING 2/5」路线、privacy-mystery 开场六处回复分支与线上 EXIF 陷阱源码核对、El Gran Misteri 开局与首处地点搜索；privacy-mystery 与 El Gran Misteri 首轮未达结局，已在记录中如实标注。四款候选均未证实调查顺序改变后续访问权或证词，无法满足「两个顺序下游差异」；入选原创方案《闭馆之后》（三地点、三证人、两条矛盾证词、四次行动），以证物先给沈砚或老顾的访问权差异、先问罗青或老顾的串供与证词差异通过同一验收表，加权 93 分，高于候选最高的 privacy-mystery 72 分。保留线索板与结案分项校验等交互思路，全部文本与资源原创；V2.1-B 实现首案时验证这两处差异。已检查文档相对链接与锚点，`npm run check` 通过。
 
-- [ ] **V2.1-B 先做一个能结案的案件**（依赖 A、V2.0-E）
+- [x] **V2.1-B 先做一个能结案的案件**（依赖 A、V2.0-E）
 
   在独立游戏目录实现第一段可玩内容。建议用三个地点、三名证人、两条相互矛盾的证词和有限时间。先列出真实事件时间线，再写人物知道什么、为何隐瞒、何时改口。用[剧情工作表](story-v2-worksheets.md#story)写两条成功路径和一条证据不足路径。
 
   **完成条件**　同一证物先交给不同人，至少改变一次后续访问权或证词。没有关键证据仍可保留疑点并结束本局。关闭页面后能从取证决定前续玩。
+
+  **完成记录**　分支 `feat/story-v2-mystery-case`。首案《闭馆之后》位于 [src/stories/closing-time/](../src/stories/closing-time/)，独立预览 `preview/closing-time/`，不注册清单、不进默认大厅与整站备份；时间线、三名证人的知悉与改口条件、两条成功路径与证据不足路径见[首案记录](story-v2-closing-time.md)。规则实现三地点（借阅厅、修复室、夜间值班室）、四步行动上限与 `solved` / `doubt` 两个结局：门禁单先交给沈砚会交出工作台钥匙并开放修复室搜查，先交给老顾则被封存且沈砚拒不开门；先问老顾得到 21:30 证词并使罗青改口，先问罗青则老顾只给值班簿套话且罗青不松口；材料不足可直接闭馆结案为“保留疑点”。每次行动后自动保存 `closing-time:classic:run`，刷新或关闭后从下一次决定前续玩，手动档、回溯与结局图鉴沿用共享存档工具。用例 [closing-time.test.mjs](../tests/games/closing-time.test.mjs) 7/7 通过；`npm run check` 共 212 个用例全部通过；[closing-time.cjs](../tests/e2e/closing-time.cjs) 在 1280、390、320 宽度通过（含暂停不推进、人物/线索面板、封存锁定原因、刷新续玩、两条成功路线、保留疑点与结局图鉴）；本地全量浏览器回归仍被既有 Windows 数独 320×568 几何断言中断，完整回归交由 CI。本阶段只做首案预览，正式接入、玩家指南与关于页在 V2.1-E。
 
 - [ ] **V2.1-C 展开人物关系与自由调查**（依赖 B）
 

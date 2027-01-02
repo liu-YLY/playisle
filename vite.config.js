@@ -17,6 +17,7 @@ export default ({ mode }) => {
           "credits/index.html",
           "stats/index.html",
           "preview/lost-property/index.html",
+          "preview/closing-time/index.html",
           ...games.map(({ id }) => "play/" + id + "/index.html"),
         ],
       },
