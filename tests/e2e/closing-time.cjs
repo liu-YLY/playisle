@@ -6,6 +6,7 @@ module.exports = async ({ p, click, text, url, snap }) => {
   await p.waitForSelector(".story-scene h2");
   const title = () => text(".story-scene h2");
   const note = () => text(".story-transition");
+  const story = () => text(".story-text");
   const act = (id) => click(`[data-decision="${id}"]`);
   const raw = (key) =>
     p.evaluate((name) => localStorage.getItem("arcade:v1:" + name), key);
@@ -29,6 +30,16 @@ module.exports = async ({ p, click, text, url, snap }) => {
       await click(".story-locked summary");
     return text(".story-locked");
   };
+  const records = async () =>
+    JSON.parse((await raw("closing-time:classic:records")) || "[]");
+  const closeCase = async (claim, basis, scope) => {
+    await act("closeCase");
+    assert.equal(await title(), "闭馆结案：写下结论");
+    await act(claim);
+    if (basis) await act(basis);
+    await act(scope);
+    await act("confirmClose");
+  };
 
   assert.equal(await title(), "闭馆之后");
   assert.equal(await p.locator(".wall").count(), 0);
@@ -45,6 +56,8 @@ module.exports = async ({ p, click, text, url, snap }) => {
     "askAhe",
     "closeCase",
   ]);
+  assert.match(await story(), /六次行动/);
+  assert.doesNotMatch(await story(), /第二次调查/);
   await snap("closing-time");
 
   await click("#pause:visible, .compactPause:visible");
@@ -63,8 +76,18 @@ module.exports = async ({ p, click, text, url, snap }) => {
   await click("[data-back]");
   assert.equal(await p.evaluate(() => document.activeElement.tagName), "H2");
   await click("[data-guide='clues']");
-  assert.match(await text(".guide .clue-list"), /借阅登记卡副本/);
-  assert.match(await text(".guide .clue-list"), /门禁单/);
+  assert.deepEqual(
+    await p
+      .locator(".guide-item h3")
+      .evaluateAll((els) => els.map((el) => el.innerText)),
+    ["事实", "口述", "推断"],
+  );
+  assert.equal(await p.locator(".guide .clue-list").count(), 3);
+  assert.match(await text(".guide .clue-list >> nth=0"), /借阅登记卡副本/);
+  assert.match(await text(".guide .clue-list >> nth=0"), /门禁单/);
+  assert.match(await text(".guide .clue-list >> nth=1"), /还没有听到/);
+  assert.match(await text(".guide .clue-list >> nth=2"), /还不能互相印证/);
+  assert.match(await text(".guide"), /推断不能当证据/);
   await click("[data-back]");
 
   await p.locator("[data-decision='showGateGu']").click();
@@ -87,6 +110,7 @@ module.exports = async ({ p, click, text, url, snap }) => {
   await restart();
   assert.equal(await title(), "闭馆之后");
   assert.equal(await raw("closing-time:classic:run"), null);
+  assert.equal((await available()).includes("readLedger"), false);
 
   await act("askGu");
   await click(".archive-nav [data-archive='slots']");
@@ -113,7 +137,6 @@ module.exports = async ({ p, click, text, url, snap }) => {
 
   await act("showGateShen");
   assert.equal(await title(), "沈砚交出了钥匙");
-  assert.equal((await available()).includes("searchRepair"), true);
   await p.reload();
   await resume();
   assert.equal(await title(), "沈砚交出了钥匙");
@@ -122,28 +145,98 @@ module.exports = async ({ p, click, text, url, snap }) => {
   ]);
   await act("searchRepair");
   assert.equal(await title(), "待修书箱的夹层");
-  assert.match(await text(".story-transition"), /可以闭馆结案/);
+  assert.match(await note(), /可以闭馆结案/);
+  await click("[data-guide='clues']");
+  assert.match(await text(".guide .clue-list >> nth=0"), /待修书箱夹层/);
+  assert.match(await text(".guide .clue-list >> nth=2"), /能互相印证/);
+  await click("[data-back]");
   await click(".archive-nav [data-archive='slots']");
   await click('[data-save="1"]');
   assert.match(await raw("closing-time:classic:archive"), /slots/);
   await click("[data-back]");
+
   await act("closeCase");
+  assert.equal(await title(), "闭馆结案：写下结论");
+  assert.deepEqual(await available(), [
+    "claimShen",
+    "claimXu",
+    "claimLuo",
+    "basisWorkbench",
+    "scopeFull",
+    "scopeProtect",
+  ]);
+  const closingLocked = await lockedText();
+  assert.match(closingLocked, /按此归档结案/);
+  assert.match(closingLocked, /先选定公开范围/);
+  assert.match(closingLocked, /阿禾的证词还没有和报价便条/);
+  await snap("closing-time-closing");
+  await act("claimShen");
+  assert.match(await lockedText(), /先选定公开范围/);
+  await act("basisWorkbench");
+  await act("scopeProtect");
+  assert.equal((await available()).includes("confirmClose"), true);
+  await act("scopeFull");
+  await act("confirmClose");
   assert.equal(await title(), "待修书箱的夹层");
   assert.equal(await raw("closing-time:classic:run"), null);
-  assert.deepEqual(JSON.parse(await raw("closing-time:classic:records")), [
-    "solved",
-  ]);
+  assert.deepEqual(await records(), ["solved"]);
   await click(".archive-nav [data-archive='gallery']");
   assert.equal(
     await p.locator('[data-ending="solved"]').getAttribute("data-state"),
     "seen",
   );
-  assert.equal(
-    await p.locator('[data-ending="doubt"]').getAttribute("data-state"),
-    "missing",
-  );
+  for (const [id, label] of [
+    ["protected", "未写进案卷的名字"],
+    ["doubt", "未归档的疑点"],
+    ["misjudged", "指错了人"],
+  ]) {
+    const card = p.locator(`[data-ending="${id}"]`);
+    assert.equal(await card.getAttribute("data-state"), "missing", id);
+    assert.match(await card.innerText(), /未发现/, id);
+    assert.doesNotMatch(await card.innerText(), new RegExp(label), id);
+  }
   await snap("closing-time-ending");
   await click("[data-back]");
+
+  await restart();
+  assert.equal(await title(), "闭馆之后");
+  assert.match(await story(), /第二次调查/);
+  assert.match(await note(), /二周目/);
+  assert.deepEqual(await available(), [
+    "askLuo",
+    "askShen",
+    "showGateShen",
+    "askGu",
+    "showGateGu",
+    "readLedger",
+    "askZhou",
+    "askXu",
+    "searchOldStacks",
+    "askAhe",
+    "closeCase",
+  ]);
+  await click("[data-guide='people']");
+  assert.equal(await p.locator(".bond-map").count(), 0);
+  await click("[data-back]");
+  await act("readLedger");
+  assert.equal(await title(), "值班室的催款信");
+  assert.match(await note(), /动机/);
+  await click("[data-guide='clues']");
+  assert.match(await text(".guide .clue-list >> nth=0"), /催款信/);
+  assert.match(await text(".guide .clue-list >> nth=1"), /还没有听到/);
+  assert.match(await text(".guide .clue-list >> nth=2"), /动机/);
+  await click("[data-back]");
+  await snap("closing-time-second");
+  await act("closeCase");
+  assert.equal(await title(), "闭馆结案：写下结论");
+  assert.equal((await available()).includes("basisWorkbench"), false);
+  assert.match(await lockedText(), /还没有取得修复室的物证/);
+  await act("claimShen");
+  await act("scopeFull");
+  await act("confirmClose");
+  assert.equal(await title(), "未归档的疑点");
+  assert.match(await story(), /证据组合/);
+  assert.deepEqual(await records(), ["solved", "doubt"]);
 
   await restart();
   await act("askGu");
@@ -152,119 +245,66 @@ module.exports = async ({ p, click, text, url, snap }) => {
   assert.equal(await title(), "罗青：他 21:10 前就走了");
   await act("showCardLuo");
   assert.equal(await title(), "罗青改了口");
-  assert.match(await text(".story-transition"), /可以闭馆结案/);
-  await act("closeCase");
+  assert.match(await note(), /可以闭馆结案/);
+  await closeCase("claimShen", "basisTestimony", "scopeFull");
   assert.equal(await title(), "待修书箱的夹层");
-  assert.deepEqual(JSON.parse(await raw("closing-time:classic:records")), [
-    "solved",
-  ]);
-
-  await restart();
-  await act("askLuo");
-  await act("askGu");
-  assert.equal(await title(), "老顾只翻值班簿");
-  await act("showCardLuo");
-  assert.equal(await title(), "罗青没有松口");
-  await act("closeCase");
-  assert.equal(await title(), "未归档的疑点");
-  assert.deepEqual(JSON.parse(await raw("closing-time:classic:records")), [
-    "solved",
-    "doubt",
-  ]);
-  await click(".archive-nav [data-archive='gallery']");
-  assert.equal(await p.locator("[data-ending]:visible").count(), 2);
-  await click("[data-back]");
-  assert.equal(await p.evaluate(() => document.activeElement.tagName), "H2");
+  assert.deepEqual(await records(), ["solved", "doubt"]);
 
   await restart();
   await act("askAhe");
   assert.equal(await title(), "阿禾：我什么都没看见");
   assert.match(await note(), /下一步/);
-  assert.match(await note(), /承诺不记名/);
-  await act("askZhou");
-  assert.equal(await title(), "周岚：没有馆长签字不能查日志");
-  assert.match(await note(), /下一步/);
-  assert.match(await note(), /借阅登记卡/);
-  assert.match(await lockedText(), /先听许闻怎么说/);
-  await click("[data-guide='people']");
-  const partial = await text(".bond-map");
-  assert.match(partial, /阿禾/);
-  assert.match(partial, /师徒/);
-  assert.match(partial, /周岚/);
-  assert.match(partial, /旧书估价/);
-  assert.doesNotMatch(partial, /罗青/);
-  assert.equal(
-    await text(".guide .guide-head span"),
-    "闭馆之后 · 行动 2 / 6 · 编目室",
-  );
-  await click("[data-back]");
-  await act("askXu");
-  assert.equal(await title(), "许闻：我只是来收旧书的");
-  assert.match(await note(), /下一步/);
-  assert.match(await note(), /旧书库/);
-  await act("promiseXu");
-  assert.equal(await title(), "许闻交出了报价便条");
-  assert.match(await note(), /违背对许闻的承诺/);
-  await act("showNoteZhou");
-  assert.equal(await title(), "周岚登记了便条，许闻离馆");
-  assert.match(await note(), /许闻已经离馆/);
-  assert.match(await note(), /承诺作废/);
-  assert.equal((await available()).includes("askXu"), false);
-  const afterBreach = await lockedText();
-  assert.match(afterBreach, /询问许闻/);
-  assert.equal((await available()).includes("askXu"), false);
-  assert.equal((await available()).includes("promiseAhe"), true);
-  await click("[data-guide='people']");
-  assert.match(await text(".bond-map"), /已离馆/);
-  assert.match(await text(".bond-map"), /已核对记录/);
-  await click("[data-back]");
-  await click("[data-guide='clues']");
-  const breachedClues = await text(".guide .clue-list");
-  assert.match(breachedClues, /违背了对许闻的承诺/);
-  assert.match(breachedClues, /便条已交周岚登记/);
-  assert.match(breachedClues, /阿禾不肯开口/);
-  await click("[data-back]");
-  await act("promiseAhe");
-  assert.equal(await title(), "阿禾说出了待修书箱");
-  assert.match(await note(), /可以闭馆结案/);
-  assert.deepEqual(await available(), ["closeCase"]);
-  assert.match(await lockedText(), /闭馆铃已经响过，只能结案/);
-  await act("closeCase");
-  assert.equal(await title(), "待修书箱的夹层");
-
-  await restart();
-  await act("askAhe");
   await act("promiseAhe");
   assert.equal(await title(), "阿禾说出了待修书箱");
   await act("searchOldStacks");
   assert.equal(await title(), "待处理书堆的存根");
-  assert.equal((await available()).includes("promiseXu"), false);
-  assert.equal((await available()).includes("showNoteZhou"), true);
-  await act("showNoteZhou");
-  assert.equal(await title(), "周岚登记了便条");
-  assert.match(await note(), /可以闭馆结案/);
-  await click("[data-guide='people']");
-  const stacks = await text(".bond-map");
-  assert.match(stacks, /只在存根上见过/);
-  assert.doesNotMatch(stacks, /已离馆/);
-  await click("[data-back]");
-  await click("[data-guide='clues']");
-  assert.doesNotMatch(await text(".guide .clue-list"), /违背了对许闻/);
-  await click("[data-back]");
-  await snap("closing-time-stacks");
-  await act("closeCase");
-  assert.equal(await title(), "待修书箱的夹层");
+  await closeCase("claimShen", "basisWitness", "scopeProtect");
+  assert.equal(await title(), "未写进案卷的名字");
+  assert.match(await story(), /隐去证人与牵连者/);
+  assert.deepEqual(await records(), ["solved", "doubt", "protected"]);
 
   await restart();
-  for (const id of ["askLuo", "askShen", "askGu", "askZhou", "askXu", "askAhe"])
+  await act("askXu");
+  assert.equal(await title(), "许闻：我只是来收旧书的");
+  assert.match(await note(), /下一步/);
+  await act("promiseXu");
+  assert.equal(await title(), "许闻交出了报价便条");
+  assert.match(await note(), /违背对许闻的承诺/);
+  await closeCase("claimXu", null, "scopeFull");
+  assert.equal(await title(), "指错了人");
+  assert.match(await story(), /报价便条/);
+  assert.match(await story(), /旧书摊被查问/);
+  assert.deepEqual(await records(), [
+    "solved",
+    "doubt",
+    "protected",
+    "misjudged",
+  ]);
+  await click(".archive-nav [data-archive='gallery']");
+  assert.equal(await p.locator("[data-ending][data-state='seen']").count(), 4);
+  await click("[data-back]");
+  assert.equal(await p.evaluate(() => document.activeElement.tagName), "H2");
+
+  await restart();
+  for (const id of [
+    "askLuo",
+    "askShen",
+    "askGu",
+    "showGateGu",
+    "askZhou",
+    "askAhe",
+  ])
     await act(id);
   assert.equal(await title(), "阿禾：我什么都没看见");
   assert.deepEqual(await available(), ["closeCase"]);
   assert.match(await lockedText(), /闭馆铃已经响过，只能结案/);
-  await act("closeCase");
+  await closeCase("claimShen", null, "scopeFull");
   assert.equal(await title(), "未归档的疑点");
-  assert.deepEqual(JSON.parse(await raw("closing-time:classic:records")), [
+  assert.match(await story(), /证据组合/);
+  assert.deepEqual(await records(), [
     "solved",
     "doubt",
+    "protected",
+    "misjudged",
   ]);
 };

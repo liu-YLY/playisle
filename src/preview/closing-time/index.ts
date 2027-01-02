@@ -36,10 +36,10 @@ import {
 import {
   actionLog,
   bonds,
+  dossier,
   endingGroups,
   endingInfo,
   endingOrder,
-  findings,
   scene,
 } from "../../stories/closing-time/content.ts";
 import {
@@ -63,7 +63,7 @@ const archiveTabs = [
 
 let pendingRun: ClosingState | undefined;
 const saved = read<unknown>(keys.run, null);
-let run = restore(saved) ?? opening();
+let run = restore(saved) ?? opening(records().length > 0);
 
 function records(): ClosingEnding[] {
   const value = read<unknown>(keys.records, []);
@@ -90,13 +90,13 @@ const ui = gameShell({
   best: 0,
   tip: "",
   rules:
-    "这是悬疑调查的第一段可玩内容，不在默认大厅展示。闭馆后珍本《潮汐手稿》失窃，你有六次行动，在借阅厅、修复室、夜间值班室、编目室和旧书库之间询问、出示证物、搜查，然后闭馆结案。门禁单先交给沈砚或老顾会改变修复室访问权；先问罗青或老顾会改变后续证词；周岚、许闻和阿禾各有自己的顾虑，被拒绝时留意下一步提示，关系图只显示已经问出来的关系。没有关键证据也能以「保留疑点」结案。暂停、新开一局、重开确认、存档与回溯都由公共游戏页和阅读组件提供。",
+    "这是悬疑调查的可玩预览，不在默认大厅展示。闭馆后珍本《潮汐手稿》失窃，你有六次行动，在借阅厅、修复室、夜间值班室、编目室和旧书库之间询问、出示证物、搜查。线索页把事实、口述与玩家推断分开记录；结案时要选定主张、证据组合与公开范围，按材料落卷为查明真相、保护证人、保留疑点或误判。看过任一结局后再开局可用第二次调查的视角：值班室多一条可调阅的线索，但结论仍要靠本局证据。暂停、新开一局、重开确认、存档与回溯都由公共游戏页和阅读组件提供。",
   story: true,
   practice: false,
   storageKey: (kind) => "closing-time:classic:" + kind,
   stats: null,
   newGame: () => {
-    run = pendingRun ?? opening();
+    run = pendingRun ?? opening(records().length > 0);
     pendingRun = undefined;
     write(keys.run, ending(run) || !run.steps.length ? null : run);
     render(true);
@@ -139,7 +139,7 @@ function location(state: ClosingState) {
 function summary(mark: Bookmark<ClosingState>) {
   const state = mark.save;
   const result = ending(state);
-  const last = trail(state.steps)?.at(-1);
+  const last = trail(state.steps, state.second)?.at(-1);
   const date = new Date(mark.time).toLocaleString("zh-CN", {
     month: "numeric",
     day: "numeric",
@@ -203,7 +203,7 @@ function showArchive(view: string, route?: ClosingEnding, message = ""): void {
   if (view === "gallery") body = galleryView();
   else if (view === "rewind") {
     const state = route ? displayedBook.routes[route]! : run;
-    stops = trail(state.steps) ?? [];
+    stops = trail(state.steps, state.second) ?? [];
     body =
       (route ? `<h3>${endingInfo[route].title}</h3>` : "") + routeView(stops);
   } else body = slotsView(displayedBook, run);
@@ -304,19 +304,23 @@ function closeGuide() {
 
 function showGuide(view: string) {
   const known = bonds(run);
+  const sheet = dossier(run);
+  const group = (name: string, lines: string[], empty: string) =>
+    `<section class="guide-item"><h3>${name}</h3><ul class="clue-list">${
+      lines.length
+        ? lines.map((line) => `<li>${line}</li>`).join("")
+        : `<li>${empty}</li>`
+    }</ul></section>`;
   const body =
     view === "people"
       ? (known.length
           ? bondMap("人物关系", known)
           : '<p class="archive-tip">关系图只显示已经问出来的关系。还没问到任何人，先去各处问问。</p>') +
         '<p class="archive-tip">人物页只记录已经问过的话；同一份证物先交给谁，会改变他们后面的说法与你能进的门。</p>'
-      : `<section class="guide-item"><h3>手里的材料</h3><ul class="clue-list">${findings(
-          run,
-        )
-          .map((line) => `<li>${line}</li>`)
-          .join(
-            "",
-          )}</ul><p class="archive-tip">没有关键证据也能闭馆结案，案卷会按「保留疑点」归档。</p></section>`;
+      : group("事实", sheet.facts, "还没有取得物证或书证。") +
+        group("口述", sheet.statements, "还没有听到任何人开口。") +
+        group("推断", sheet.inferences, "还没有能写下的推断。") +
+        '<p class="archive-tip">事实是手里的物证与书证，口述是别人说过的话，推断是据此写下的判断；结案时只有事实与口述能组合成证据，推断不能当证据。</p>';
   guide.innerHTML = panelHeader(scene(run).current, "span") + body;
   for (const tab of tabs.querySelectorAll("button")) {
     const active = tab.getAttribute("data-guide") === view;
