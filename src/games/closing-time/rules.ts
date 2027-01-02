@@ -190,6 +190,18 @@ function lockFor(state: ClosingState, id: ClosingActionId, extra = "") {
   return "";
 }
 
+function showCardLuoReason(state: ClosingState): string {
+  if (investigated(state) >= maxActions) return "天快亮了，只能结案";
+  if (state.luoAdmitted) return "罗青已经改口，不用再出示";
+  if (state.steps.includes("showCardLuo"))
+    return state.guWitness || state.zhouVerified
+      ? ""
+      : "罗青看过登记卡没有松口；拿到老顾的证词或周岚的核对后可以再来";
+  return state.steps.includes("askLuo")
+    ? ""
+    : "先听罗青怎么说，再决定要不要出示";
+}
+
 function pick(selected: boolean) {
   return selected ? "已选" : "";
 }
@@ -198,7 +210,7 @@ function closingChoices(state: ClosingState): ClosingChoice[] {
   return [
     {
       id: "claimShen",
-      label: "主张：沈砚藏起手稿抵债",
+      label: "主张：沈砚藏起手稿",
       place: "案卷",
       detail: ["主张", pick(state.claim === "shen")]
         .filter(Boolean)
@@ -299,13 +311,7 @@ export function choices(state: ClosingState): ClosingChoice[] {
       label: "向罗青出示借阅登记卡",
       place: "借阅厅",
       detail: "登记卡副本上写着 21:05",
-      reason: lockFor(
-        state,
-        "showCardLuo",
-        state.steps.includes("askLuo")
-          ? ""
-          : "先听罗青怎么说，再决定要不要出示",
-      ),
+      reason: showCardLuoReason(state),
     },
     {
       id: "askShen",
@@ -318,7 +324,7 @@ export function choices(state: ClosingState): ClosingChoice[] {
       id: "showGateShen",
       label: "把门禁单交给沈砚",
       place: "修复室",
-      detail: "让他自己解释 21:20 的记录",
+      detail: "让他解释 21:20 的记录，交出后拿不回来",
       reason: lockFor(
         state,
         "showGateShen",
@@ -327,9 +333,9 @@ export function choices(state: ClosingState): ClosingChoice[] {
     },
     {
       id: "searchRepair",
-      label: "搜查修复室工作台",
+      label: "搜查修复室",
       place: "修复室",
-      detail: "查看待修书箱与抽屉",
+      detail: "查看工作台、抽屉与待修书箱",
       reason: lockFor(
         state,
         "searchRepair",
@@ -351,7 +357,7 @@ export function choices(state: ClosingState): ClosingChoice[] {
       id: "showGateGu",
       label: "把门禁单交给老顾",
       place: "夜间值班室",
-      detail: "请他按规程处理",
+      detail: "按规程封存，交出后拿不回来",
       reason: lockFor(
         state,
         "showGateGu",
@@ -405,13 +411,13 @@ export function choices(state: ClosingState): ClosingChoice[] {
       id: "promiseXu",
       label: "答应许闻不公开便条",
       place: "编目室",
-      detail: "不把报价便条交给别人",
+      detail: "不交给别人，也不写进案卷",
       reason: lockFor(
         state,
         "promiseXu",
         state.steps.includes("askXu")
           ? state.offerNote
-            ? "报价便条已经在你手里，不需要再许诺"
+            ? "报价便条已经在你手里，不必再答应许闻"
             : ""
           : "先听许闻怎么说",
       ),

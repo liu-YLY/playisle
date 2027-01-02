@@ -87,7 +87,7 @@ function library(): ClosingArchive {
 const ui = page(
   id,
   "",
-  "闭馆后珍本《潮汐手稿》失窃。你有六次行动，在借阅厅、修复室、夜间值班室、编目室和旧书库之间询问、出示证物、搜查、许下承诺。线索页把事实、口述与玩家推断分开记录；结案时选定主张、证据组合与公开范围，按材料落卷为查明真相、保护证人、保留疑点或误判。门禁单先交给谁、先问谁、对谁许诺都会改变后面的证词、访问权与行动成本。看过任一结局后再开局进入第二次调查：值班室多一条可调阅的线索，但结论仍要靠本局证据。暂停、新开一局、重开确认、存档与回溯都由公共游戏页和阅读组件提供。",
+  "闭馆后珍本《潮汐手稿》失窃。你有六次行动，在借阅厅、修复室、夜间值班室、编目室和旧书库之间询问、出示证物、搜查或许下承诺；顶部「行动 N / 6」是已经用掉的次数，闭馆结案与结案时的主张、证据组合、公开范围不占这六次。线索页把事实、口述与玩家推断分开记录；结案时选定主张、证据组合与公开范围，按材料落卷为查明真相、保护证人、保留疑点或误判，结局图鉴把「保护证人」与「查明真相」放在同一组。门禁单只有一份，交给沈砚或老顾后不能转交；先问谁、先给谁看、对谁许诺都会改变后面的证词、访问权与行动成本，暂时办不到的行动可在故事下方展开看原因。看过任一结局后再开局进入第二次调查：值班室多一条可调阅的线索，但结论仍要靠本局证据。暂停、新开一局、重开确认、存档与回溯都由公共游戏页和阅读组件提供。",
   () => {
     run = pendingRun ?? opening(records().length > 0);
     pendingRun = undefined;
@@ -185,7 +185,7 @@ function galleryView() {
       })
       .join(""),
   }));
-  return `<p class="archive-tip">已发现结局 ${seen.length} / ${endingOrder.length} · 归档 ${displayedBook.rounds} 次</p>${galleryFilters(blocks, { groupLabel: "类型" })}${blocks.map(galleryGroup).join("")}`;
+  return `<p class="archive-tip">已发现结局 ${seen.length} / ${endingOrder.length} · 归档 ${displayedBook.rounds} 次；「保护证人」与「查明真相」同组。</p>${galleryFilters(blocks, { groupLabel: "类型" })}${blocks.map(galleryGroup).join("")}`;
 }
 
 function showArchive(view: string, route?: ClosingEnding, message = ""): void {
@@ -375,9 +375,9 @@ function render(focus = false) {
   ui.board.innerHTML = `${sceneHtml(scene(run), { large: type.active })}
     ${actionsHtml(buttons)}`;
   reference.innerHTML = `
-    ${lockedCount ? `<details class="story-locked"><summary>查看暂时办不到的安排（${lockedCount}）</summary><ul>${lockedChoices(list)}</ul></details>` : ""}
+    ${lockedCount ? `<details class="story-locked"><summary>暂时办不到的行动（${lockedCount} 项，展开看原因）</summary><ul>${lockedChoices(list)}</ul></details>` : ""}
     <details class="story-log"${logOpen ? " open" : ""}>
-      <summary>本局行动（${history.length}）</summary>
+      <summary>本局记录（${history.length}）</summary>
       ${history.length ? `<ul>${history.map((note) => `<li><strong>${note.title}</strong><p>${note.text}</p></li>`).join("")}</ul>` : "<p>第一次行动后会记在这里。</p>"}
       ${seen.length ? `<p class="story-archive">已发现结局：${seen.map((id) => endingInfo[id].title).join("、")}</p>` : ""}
     </details>`;
