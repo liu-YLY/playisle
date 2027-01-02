@@ -1,9 +1,15 @@
 const assert = require("node:assert/strict");
 
 module.exports = async ({ p, click, text, url, snap }) => {
-  const pageUrl = url + "preview/closing-time/";
-  await p.goto(pageUrl);
+  const pageUrl = url + "play/closing-time/";
+  await p.goto(url);
+  await p.waitForSelector(".wall a");
+  const card = p.locator('.wall a[href*="play/closing-time/"]');
+  assert.equal(await card.count(), 1);
+  assert.match(await card.innerText(), /闭馆之后/);
+  await click('.wall a[href*="play/closing-time/"]');
   await p.waitForSelector(".story-scene h2");
+  assert.equal(p.url(), pageUrl);
   const title = () => text(".story-scene h2");
   const note = () => text(".story-transition");
   const story = () => text(".story-text");
@@ -152,7 +158,7 @@ module.exports = async ({ p, click, text, url, snap }) => {
   await click("[data-back]");
   await click(".archive-nav [data-archive='slots']");
   await click('[data-save="1"]');
-  assert.match(await raw("closing-time:classic:archive"), /slots/);
+  assert.match(await raw("closing-time:classic:checkpoints"), /slots/);
   await click("[data-back]");
 
   await act("closeCase");
@@ -196,7 +202,14 @@ module.exports = async ({ p, click, text, url, snap }) => {
     assert.doesNotMatch(await card.innerText(), new RegExp(label), id);
   }
   await snap("closing-time-ending");
-  await click("[data-back]");
+  await click('[data-ending="solved"] summary');
+  await click('[data-route="solved"]');
+  assert.match(await text(".guide"), /待修书箱的夹层/);
+  await click('.guide [data-rewind="1"]');
+  assert.equal(await title(), "沈砚交出了钥匙");
+  assert.deepEqual(JSON.parse(await raw("closing-time:classic:run")).steps, [
+    "showGateShen",
+  ]);
 
   await restart();
   assert.equal(await title(), "闭馆之后");
@@ -297,7 +310,7 @@ module.exports = async ({ p, click, text, url, snap }) => {
     await act(id);
   assert.equal(await title(), "阿禾：我什么都没看见");
   assert.deepEqual(await available(), ["closeCase"]);
-  assert.match(await lockedText(), /闭馆铃已经响过，只能结案/);
+  assert.match(await lockedText(), /天快亮了，只能结案/);
   await closeCase("claimShen", null, "scopeFull");
   assert.equal(await title(), "未归档的疑点");
   assert.match(await story(), /证据组合/);
@@ -307,4 +320,69 @@ module.exports = async ({ p, click, text, url, snap }) => {
     "protected",
     "misjudged",
   ]);
+
+  await p.goto(url + "stats/");
+  await p.waitForSelector("#backup");
+  await click("#backup");
+  await p.waitForSelector("#manage[open]");
+  const download = p.waitForEvent("download");
+  await click("#download");
+  const contents = await require("node:fs/promises").readFile(
+    await (await download).path(),
+  );
+  const exported = JSON.parse(contents);
+  assert.deepEqual(exported.data["closing-time:classic:records"], [
+    "solved",
+    "doubt",
+    "protected",
+    "misjudged",
+  ]);
+  assert.equal(exported.data["closing-time:classic:best"], 4);
+  assert.ok(exported.data["closing-time:classic:checkpoints"].rounds > 0);
+  await click("#close");
+  await p.evaluate(() => {
+    for (const k of Object.keys(localStorage))
+      if (k.startsWith("arcade:v1:closing-time:")) localStorage.removeItem(k);
+  });
+  assert.equal(await raw("closing-time:classic:records"), null);
+  await click("#backup");
+  await p.waitForSelector("#manage[open]");
+  const broken = JSON.parse(contents.toString());
+  broken.data["closing-time:classic:records"] = ["unknown"];
+  await p.setInputFiles("#file", {
+    buffer: Buffer.from(JSON.stringify(broken)),
+    name: "broken.json",
+    mimeType: "application/json",
+  });
+  await p.waitForFunction(() =>
+    document.querySelector("#message").textContent.includes("无法识别或损坏"),
+  );
+  assert.equal(await raw("closing-time:classic:records"), null);
+  await p.setInputFiles("#file", {
+    buffer: contents,
+    name: "closing-backup.json",
+    mimeType: "application/json",
+  });
+  await p.waitForSelector("#apply");
+  await Promise.all([p.waitForNavigation(), click("#apply")]);
+  await p.waitForSelector("#manage[open]");
+  await click("#close");
+  assert.deepEqual(await records(), [
+    "solved",
+    "doubt",
+    "protected",
+    "misjudged",
+  ]);
+  assert.match(await raw("closing-time:classic:checkpoints"), /"rounds"/);
+  await p.goto(url);
+  await p.waitForSelector(".wall a");
+  assert.match(
+    await p.locator('.wall a[href*="play/closing-time/"]').innerText(),
+    /已发现 4 个结局/,
+  );
+  await click('.wall a[href*="play/closing-time/"]');
+  await p.waitForSelector(".story-scene h2");
+  assert.match(await story(), /第二次调查/);
+  await click(".archive-nav [data-archive='gallery']");
+  assert.equal(await p.locator("[data-ending][data-state='seen']").count(), 4);
 };

@@ -26,13 +26,13 @@ import {
 } from "../../shared/story/reader.ts";
 import "../../shared/story/reader.css";
 import { $, read, tone, write } from "../../shared/ui/base.ts";
-import { gameShell } from "../../shared/ui/game.ts";
+import { page } from "../../shared/ui/game.ts";
 import {
   type ClosingArchive,
   emptyClosingArchive,
   keys,
   validArchive,
-} from "../../stories/closing-time/archive.ts";
+} from "./archive.ts";
 import {
   actionLog,
   bonds,
@@ -41,7 +41,7 @@ import {
   endingInfo,
   endingOrder,
   scene,
-} from "../../stories/closing-time/content.ts";
+} from "./content.ts";
 import {
   advance,
   choices,
@@ -52,9 +52,10 @@ import {
   opening,
   restore,
   trail,
-} from "../../stories/closing-time/rules.ts";
+} from "./rules.ts";
 import "./style.css";
 
+const id = "closing-time";
 const archiveTabs = [
   { id: "slots", label: "存档" },
   { id: "rewind", label: "回溯" },
@@ -63,7 +64,10 @@ const archiveTabs = [
 
 let pendingRun: ClosingState | undefined;
 const saved = read<unknown>(keys.run, null);
-let run = restore(saved) ?? opening(records().length > 0);
+const restored = restore(saved);
+let run =
+  (restored && !ending(restored) ? restored : null) ??
+  opening(records().length > 0);
 
 function records(): ClosingEnding[] {
   const value = read<unknown>(keys.records, []);
@@ -80,28 +84,17 @@ function library(): ClosingArchive {
   return validArchive(value) ? value : emptyClosingArchive();
 }
 
-const ui = gameShell({
-  title: "闭馆之后",
-  art: "closing-time",
-  gameLabel: "闭馆之后 · 预览样例",
-  labels: ["本局进度", "已完成结局"],
-  metric: null,
-  value: String,
-  best: 0,
-  tip: "",
-  rules:
-    "这是悬疑调查的可玩预览，不在默认大厅展示。闭馆后珍本《潮汐手稿》失窃，你有六次行动，在借阅厅、修复室、夜间值班室、编目室和旧书库之间询问、出示证物、搜查。线索页把事实、口述与玩家推断分开记录；结案时要选定主张、证据组合与公开范围，按材料落卷为查明真相、保护证人、保留疑点或误判。看过任一结局后再开局可用第二次调查的视角：值班室多一条可调阅的线索，但结论仍要靠本局证据。暂停、新开一局、重开确认、存档与回溯都由公共游戏页和阅读组件提供。",
-  story: true,
-  practice: false,
-  storageKey: (kind) => "closing-time:classic:" + kind,
-  stats: null,
-  newGame: () => {
+const ui = page(
+  id,
+  "",
+  "闭馆后珍本《潮汐手稿》失窃。你有六次行动，在借阅厅、修复室、夜间值班室、编目室和旧书库之间询问、出示证物、搜查、许下承诺。线索页把事实、口述与玩家推断分开记录；结案时选定主张、证据组合与公开范围，按材料落卷为查明真相、保护证人、保留疑点或误判。门禁单先交给谁、先问谁、对谁许诺都会改变后面的证词、访问权与行动成本。看过任一结局后再开局进入第二次调查：值班室多一条可调阅的线索，但结论仍要靠本局证据。暂停、新开一局、重开确认、存档与回溯都由公共游戏页和阅读组件提供。",
+  () => {
     run = pendingRun ?? opening(records().length > 0);
     pendingRun = undefined;
-    write(keys.run, ending(run) || !run.steps.length ? null : run);
     render(true);
   },
-});
+  { labels: ["本局进度", "已发现结局"] },
+);
 
 ui.board.insertAdjacentHTML(
   "afterend",
@@ -147,7 +140,7 @@ function summary(mark: Bookmark<ClosingState>) {
     minute: "2-digit",
     hour12: false,
   });
-  return `<p>${result ? "结局" : "已行动 " + investigated(state) + " 步"} · ${date}</p><small>${result ? endingInfo[result].title : last ? last.choice.label : "还没开始调查"}</small>`;
+  return `<p>${result ? "结局" : "已行动 " + investigated(state) + " 次"} · ${date}</p><small>${result ? endingInfo[result].title : last ? last.choice.label : "还没开始调查"}</small>`;
 }
 
 function slotsView(book: ClosingArchive, state: ClosingState) {
@@ -231,7 +224,7 @@ function changeBook(update: (book: ClosingArchive) => void, message: string) {
 function switchRoute(next: ClosingState, label: string) {
   if (guide.hidden) displayedBook = library();
   const previous = run;
-  const active = previous.steps.length > 0;
+  const active = previous.steps.length > 0 && !ending(previous);
   const apply = () => {
     if (
       active &&
@@ -242,7 +235,7 @@ function switchRoute(next: ClosingState, label: string) {
       return;
     pendingRun = next;
     ui.restart();
-    if (next.steps.length > 0) ui.start();
+    if (next.steps.length > 0 && !ending(next)) ui.start();
   };
   confirmSwitchRun(ui, active, label, apply);
 }
@@ -363,6 +356,9 @@ guide.addEventListener("click", (event) => {
 function render(focus = false) {
   closeGuide();
   const list = choices(run);
+  const seen = records();
+  const active = ending(run) || !run.steps.length ? null : run;
+  ui.update(investigated(run), active, true, seen.length);
   const logOpen =
     reference.querySelector<HTMLDetailsElement>(".story-log")?.open;
   const buttons = list
@@ -376,7 +372,6 @@ function render(focus = false) {
     );
   const lockedCount = list.filter((choice) => choice.reason).length;
   const history = actionLog(run);
-  const seen = records();
   ui.board.innerHTML = `${sceneHtml(scene(run), { large: type.active })}
     ${actionsHtml(buttons)}`;
   reference.innerHTML = `
@@ -419,7 +414,6 @@ function choose(decision: string) {
     ui.finish();
   }
   run = next;
-  write(keys.run, result ? null : run);
   tone();
   render(true);
 }

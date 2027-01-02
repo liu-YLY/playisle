@@ -55,3 +55,5 @@
 2. 运行 `npm run games:sync` 生成 `play/<id>/index.html` 与注册文件；`vite.config.js` 不再需要单独的预览入口。
 3. 对照 [schema.ts](../src/platform/storage/schema.ts) 与生成的存档校验表，验证备份导入、导出与撤回；同步[玩家指南](playing.md)、[来源与致谢](credits.md)和[站内关于页](../src/pages/credits/index.ts)。
 4. 沿用本页的最小序列、坏档样本与浏览器场景，改指向 `play/<id>/` 并补首屏与触屏回归。示例目录与预览入口保留为边界夹具，不随正式游戏注册。
+
+《闭馆之后》已按上述步骤完成正式接入，可对照 `src/games/closing-time/` 与[首案记录](story-v2-closing-time.md)的接入、存档校验与校对记录。

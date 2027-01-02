@@ -185,7 +185,7 @@ export function ending(state: ClosingState): ClosingEnding | undefined {
 
 function lockFor(state: ClosingState, id: ClosingActionId, extra = "") {
   if (state.steps.includes(id)) return "这件事已经做过了";
-  if (investigated(state) >= maxActions) return "闭馆铃已经响过，只能结案";
+  if (investigated(state) >= maxActions) return "天快亮了，只能结案";
   if (extra) return extra;
   return "";
 }
@@ -291,7 +291,7 @@ export function choices(state: ClosingState): ClosingChoice[] {
       id: "askLuo",
       label: "询问罗青",
       place: "借阅厅",
-      detail: "沈砚昨晚几点离馆",
+      detail: "沈砚几点离馆",
       reason: lockFor(state, "askLuo"),
     },
     {
@@ -311,7 +311,7 @@ export function choices(state: ClosingState): ClosingChoice[] {
       id: "askShen",
       label: "询问沈砚",
       place: "修复室",
-      detail: "昨晚何时离馆、进过修复室没有",
+      detail: "何时离馆、进过修复室没有",
       reason: lockFor(state, "askShen"),
     },
     {
@@ -394,7 +394,7 @@ export function choices(state: ClosingState): ClosingChoice[] {
       id: "askXu",
       label: "询问许闻",
       place: "编目室",
-      detail: "旧书商昨晚来做什么",
+      detail: "旧书商来馆里做什么",
       reason: lockFor(
         state,
         "askXu",
@@ -403,7 +403,7 @@ export function choices(state: ClosingState): ClosingChoice[] {
     },
     {
       id: "promiseXu",
-      label: "答应许闻不记名",
+      label: "答应许闻不公开便条",
       place: "编目室",
       detail: "不把报价便条交给别人",
       reason: lockFor(
