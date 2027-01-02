@@ -1,4 +1,4 @@
-import { bondMap } from "../../shared/story/reader.ts";
+import { type Bond, bondMap } from "../../shared/story/reader.ts";
 import { districts, winters } from "./after.ts";
 import { type Accord, type Campaign, type RecordId } from "./campaign.ts";
 import { lastWords, memoryNotes } from "./finale.ts";
@@ -7,8 +7,6 @@ import { contracts } from "./second.ts";
 import { handovers } from "./third.ts";
 import { farewells } from "./decade.ts";
 import { seal } from "./weave.ts";
-
-type Bond = { from: string; via: string; to: string; detail: string };
 
 export function bonds({ save, accord }: Campaign): Bond[] {
   const third = save.decade?.third ?? save.third;
